@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
-import { CapacitorPedometer } from "@capgo/capacitor-pedometer";
 
 const week = [
   { day: "Пн", steps: 8200 }, { day: "Вт", steps: 10400 }, { day: "Ср", steps: 7300 },
@@ -29,7 +28,7 @@ export default function App() {
   const [goal, setGoal] = useState(() => Number(localStorage.getItem("wiw_goal")) || 12000);
   const [coins, setCoins] = useState(() => Number(localStorage.getItem("wiw_coins")) || 240);
   const [notice, setNotice] = useState("");
-  const [sensorState, setSensorState] = useState("starting");
+  const [sensorState, setSensorState] = useState("ready");
   const [profileName, setProfileName] = useState(() => localStorage.getItem("wiw_name") || "Куп Гокуп");
   const [avatar, setAvatar] = useState(() => localStorage.getItem("wiw_avatar") || "");
   const lastSensorSteps = { current: 0 };
@@ -40,6 +39,7 @@ export default function App() {
   useEffect(() => { if (avatar) localStorage.setItem("wiw_avatar", avatar); else localStorage.removeItem("wiw_avatar"); }, [avatar]);
   const startSensor = async () => {
     try {
+      const { CapacitorPedometer } = await import("@capgo/capacitor-pedometer");
       const permission = await CapacitorPedometer.checkPermissions();
       if (permission.activityRecognition !== "granted") {
         const requested = await CapacitorPedometer.requestPermissions();
@@ -59,14 +59,13 @@ export default function App() {
       setSensorState("active");
     } catch (error) { console.warn("Pedometer unavailable", error); setSensorState("unavailable"); }
   };
-  useEffect(() => { startSensor(); return () => { CapacitorPedometer.stopMeasurementUpdates().catch(() => {}); CapacitorPedometer.removeAllListeners().catch(() => {}); }; }, []);
   const progress = Math.min(100, steps / goal * 100);
   const distance = (steps * .00072).toFixed(1);
   const calories = Math.round(steps * .045);
   const showNotice = (message) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
   const addSteps = (amount) => { setSteps((v) => v + amount); setCoins((v) => v + Math.round(amount / 1000)); showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`); };
   const stats = useMemo(() => [{ icon: "shoe", value: steps.toLocaleString("ru-RU"), label: "шагов", tone: "blue" }, { icon: "target", value: `${distance} км`, label: "расстояние", tone: "green" }, { icon: "flame", value: calories, label: "ккал", tone: "orange" }], [steps, distance, calories]);
-  const sensorLabel = sensorState === "active" ? "Датчик работает — шаги считаются автоматически" : sensorState === "denied" ? "Нет разрешения на физическую активность" : sensorState === "unavailable" ? "Датчик шагов не найден на телефоне" : "Подключаем датчик шагов…";
+  const sensorLabel = sensorState === "active" ? "Датчик работает — шаги считаются автоматически" : sensorState === "denied" ? "Нет разрешения на физическую активность" : sensorState === "unavailable" ? "Датчик шагов не найден на телефоне" : "Нажмите «Включить шагомер», чтобы начать подсчёт";
   const home = <><section className="hero-card"><div className="hero-top"><div><p className="eyebrow">ПОНЕДЕЛЬНИК, 14 ДЕКАБРЯ</p><h2>Двигайся в своём ритме</h2></div><button className="round-button"><Icon name="bell" size={19}/></button></div><div className="hero-main"><ProgressRing progress={progress}/><div className="hero-number"><span>{steps.toLocaleString("ru-RU")}</span><small>из {goal.toLocaleString("ru-RU")} шагов</small><div className="goal-line"><span style={{width: `${progress}%`}}/></div><p>{goal - steps > 0 ? `Осталось ${(goal - steps).toLocaleString("ru-RU")} шагов` : "Цель выполнена — отлично!"}</p></div></div><div className="hero-actions"><button onClick={() => setGoal(goal === 12000 ? 10000 : 12000)}><Icon name="target" size={17}/> Цель: {goal.toLocaleString("ru-RU")}</button><button onClick={startSensor}><Icon name="shoe" size={17}/> {sensorState === "active" ? "Шагомер включён" : "Включить шагомер"}</button></div></section><div className={`sensor-banner ${sensorState}`}><span className="sensor-dot"/><span>{sensorLabel}</span></div><div className="stat-grid">{stats.map((item) => <div className="stat-card" key={item.label}><div className={`stat-icon ${item.tone}`}><Icon name={item.icon} size={19}/></div><strong>{item.value}</strong><span>{item.label}</span></div>)}</div><section className="section-heading"><div><p className="eyebrow">ПРОГРЕСС</p><h3>Твоя активность</h3></div><button className="link-button" onClick={() => setActive("stats")}>Вся статистика <span>→</span></button></section><div className="streak-card"><div className="streak-icon"><Icon name="flame" size={25}/></div><div><strong>7 дней подряд</strong><p>Продолжай — ещё 3 дня до нового рекорда</p></div><span className="streak-badge">+24</span></div><section className="section-heading compact"><h3>Быстрые действия</h3></section><div className="quick-grid"><button onClick={startSensor}><span className="quick-icon blue"><Icon name="shoe"/></span><b>Шагомер</b><small>{sensorState === "active" ? "Считает шаги" : "Подключить датчик"}</small></button><button onClick={() => showNotice("Напоминание включено на 18:00")}><span className="quick-icon purple"><Icon name="bell"/></span><b>Напомнить</b><small>В 18:00 сегодня</small></button></div></>;
   const statsPage = <><div className="page-title"><p className="eyebrow">АНАЛИТИКА</p><h2>Статистика</h2><p>Смотри, как меняется твоя активность</p></div><WeekChart data={week} today={steps}/><div className="insight-card"><span className="insight-mark">✦</span><div><strong>Ты на правильном пути</strong><p>В среднем за неделю ты проходишь больше 10 000 шагов в день.</p></div></div><div className="detail-list"><div><span>Среднее за день</span><b>10 414 шагов</b></div><div><span>Лучший день</span><b>Суббота · 15 000</b></div><div><span>Всего за неделю</span><b>72 900 шагов</b></div></div></>;
   const rewards = <><div className="page-title"><p className="eyebrow">МОТИВАЦИЯ</p><h2>Награды</h2><p>Обменивай шаги на приятные бонусы</p></div><div className="balance-card"><div><span>Твой баланс</span><strong>{coins} <small>монет</small></strong></div><div className="coin">●</div></div><div className="section-heading compact"><h3>Магазин</h3></div><div className="reward-grid"><button onClick={() => coins >= 100 ? (setCoins(coins - 100), showNotice("Купон на кофе добавлен")) : showNotice(`Нужно ещё ${100 - coins} монет`)}><span className="reward-emoji">☕</span><b>Кофе</b><small>100 монет</small><em>Получить</em></button><button onClick={() => coins >= 300 ? (setCoins(coins - 300), showNotice("Награда получена")) : showNotice(`Нужно ещё ${300 - coins} монет`)}><span className="reward-emoji">🎧</span><b>Музыка</b><small>300 монет</small><em>Получить</em></button><button onClick={() => showNotice("Скоро будет доступно")}><span className="reward-emoji">🌿</span><b>Эко-бонус</b><small>500 монет</small><em>Скоро</em></button></div></>;
