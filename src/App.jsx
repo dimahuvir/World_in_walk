@@ -1,17 +1,15 @@
-import { useState, useEffect } from "react";
-import Dashboard from "./components/Dashboard";
-import RewardStore from "./components/RewardStore";
+import { useEffect, useState } from "react";
 
 export default function App() {
   const [steps, setSteps] = useState(0);
   const [coins, setCoins] = useState(0);
 
   useEffect(() => {
-    const savedSteps = localStorage.getItem("steps");
-    const savedCoins = localStorage.getItem("coins");
+    const savedSteps = Number(localStorage.getItem("steps")) || 0;
+    const savedCoins = Number(localStorage.getItem("coins")) || 0;
 
-    if (savedSteps) setSteps(Number(savedSteps));
-    if (savedCoins) setCoins(Number(savedCoins));
+    setSteps(savedSteps);
+    setCoins(savedCoins);
   }, []);
 
   useEffect(() => {
@@ -20,26 +18,46 @@ export default function App() {
   }, [steps, coins]);
 
   const addSteps = () => {
-    const newSteps = steps + 1000;
+    setSteps((prev) => prev + 1000);
+    setCoins((prev) => prev + 10);
+  };
 
-    setSteps(newSteps);
-    setCoins(coins + 10);
+  const buyCoffee = () => {
+    if (coins < 100) {
+      alert("Недостаточно монет");
+      return;
+    }
+
+    setCoins((prev) => prev - 100);
+
+    alert("Вы получили купон на кофе");
   };
 
   return (
     <div className="container">
-      <h1>Walk & Earn</h1>
+      <h1>🚶 Walk & Earn</h1>
 
-      <Dashboard
-        steps={steps}
-        coins={coins}
-        onAddSteps={addSteps}
-      />
+      <div className="card">
+        <h2>Статистика</h2>
 
-      <RewardStore
-        coins={coins}
-        setCoins={setCoins}
-      />
+        <p>Шагов: {steps}</p>
+
+        <p>Монет: {coins}</p>
+
+        <button onClick={addSteps}>
+          Добавить 1000 шагов
+        </button>
+      </div>
+
+      <div className="card">
+        <h2>Награды</h2>
+
+        <p>☕ Кофе - 100 монет</p>
+
+        <button onClick={buyCoffee}>
+          Купить
+        </button>
+      </div>
     </div>
   );
 }
