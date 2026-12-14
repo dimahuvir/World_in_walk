@@ -56,6 +56,21 @@ jobs:
           EOF
           sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@drawable/ww_sneakers"#; s#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@drawable/ww_sneakers"#' android/app/src/main/AndroidManifest.xml
 
+      - name: Apply crisp World in Walk splash screen
+        run: |
+          find android/app/src/main/res -name 'splash.png' -delete
+          cat > android/app/src/main/res/drawable/splash.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+            <path android:fillColor="#f5f7fb" android:pathData="M0,0h288v288h-288z"/>
+            <path android:fillColor="#ffffff" android:strokeColor="#17202b" android:strokeWidth="4" android:pathData="M48,91C69,87 83,119 111,151L205,177C226,183 239,207 224,222L59,222C35,222 27,198 42,181L80,150L58,105C53,92 43,88 48,91Z"/>
+            <path android:fillColor="#eef4ff" android:strokeColor="#17202b" android:strokeWidth="4" android:pathData="M95,61C116,57 130,89 158,121L252,147C273,153 286,177 271,192L106,192C82,192 74,168 89,151L127,120L105,75C100,62 90,58 95,61Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M100,145L145,168L137,180L91,157Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M147,115L192,138L184,150L138,127Z"/>
+            <path android:fillColor="#c8f467" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M44,214L224,214L224,226L44,226Z"/>
+            <path android:fillColor="#c8f467" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M91,184L271,184L271,196L91,196Z"/>
+          </vector>
+          EOF
+
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
