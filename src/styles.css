@@ -38,3 +38,37 @@ button {
 button:hover {
   background: #1d4ed8;
 }
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  display: flex;
+
+  background: white;
+
+  border-top: 1px solid #ddd;
+}
+
+.bottom-nav button {
+  flex: 1;
+  border: none;
+  background: white;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+
+  padding: 12px;
+}
+
+.bottom-nav button.active {
+  color: #2563eb;
+  font-weight: bold;
+}
+
+.container {
+  padding-bottom: 100px;
+}
