@@ -49,6 +49,7 @@ export default function App() {
   const [wheelRotation, setWheelRotation] = useState(0);
   const [wheelMessage, setWheelMessage] = useState("");
   const [wheelDate, setWheelDate] = useState(() => localStorage.getItem("wiw_wheel_date") || "");
+  const [wheelSpinning, setWheelSpinning] = useState(false);
   const [claimedGoals, setClaimedGoals] = useState(() => { try { return JSON.parse(localStorage.getItem("wiw_goal_cards") || "[]"); } catch { return []; } });
   const lastSensorSteps = useRef(0);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
@@ -129,24 +130,27 @@ export default function App() {
   const useCoupon = (id) => setCoupons((items) => items.map((coupon) => coupon.id === id ? { ...coupon, status: "used" } : coupon));
   const calories = Math.round(steps * .045);
   const wheelPrizes = [
-    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
+    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1 },
     { label: "0", type: "nothing", value: 0 },
     { label: L("−10 монет", "−10 coins"), type: "coins", value: -10 },
-    { label: L("+5 монет", "+5 coins"), type: "coins", value: 5 },
     { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
-    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1 },
-    { label: L("+10 XP", "+10 XP"), type: "xp", value: 10 },
+    { label: L("+2 XP", "+2 XP"), type: "xp", value: 2 },
     { label: L("−1000 шагов", "−1000 steps"), type: "steps", value: -1000 },
-    { label: L("+3 монеты", "+3 coins"), type: "coins", value: 3 },
+    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
     { label: L("Купон", "Coupon"), type: "coupon", value: 0 },
   ];
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
+  const spinCost = 10;
+  const canSpinWheel = wheelAvailable || coins >= spinCost;
   const spinWheel = () => {
-    if (!wheelAvailable) { showNotice(L("Колесо уже использовано сегодня", "The wheel is already used today")); return; }
+    if (wheelSpinning) return;
+    if (!wheelAvailable && coins < spinCost) { showNotice(L(`Нужно ${spinCost} монет для дополнительного прокрута`, `${spinCost} coins needed for an extra spin`)); return; }
+    if (!wheelAvailable) setCoins((value) => value - spinCost);
+    setWheelSpinning(true);
     const index = Math.floor(Math.random() * wheelPrizes.length);
     const prize = wheelPrizes[index];
-    setWheelRotation((value) => value + 1440 + (360 - index * (360 / wheelPrizes.length)) + 18);
+    setWheelRotation((value) => value + 1440 + (360 - index * (360 / wheelPrizes.length)) + 22);
     setWheelDate(todayKey);
     window.setTimeout(() => {
       if (prize.type === "coins") setCoins((value) => Math.max(0, value + prize.value));
@@ -154,9 +158,10 @@ export default function App() {
       if (prize.type === "xp") setBonusXp((value) => value + prize.value);
       if (prize.type === "coupon") setCoupons((items) => [{ id: `${Date.now()}-wheel`, title: L("Приз колеса фортуны", "Fortune wheel prize"), status: "unused", createdAt: new Date().toLocaleDateString() }, ...items]);
       setWheelMessage(prize.label);
+      setWheelSpinning(false);
     }, 1700);
   };
-  const fortuneCard = <><div className="section-heading compact"><h3>{L("Колесо фортуны", "Fortune wheel")}</h3></div><div className="fortune-card"><div className="fortune-stage"><div className="wheel-pointer"/><div className="fortune-wheel" style={{transform: `rotate(${wheelRotation}deg)`}}><div className="wheel-center">WW</div>{wheelPrizes.map((prize, index) => <span key={index} style={{transform: `rotate(${index * 36}deg) translateY(-47px) rotate(${-index * 36}deg)`}}>{prize.label}</span>)}</div></div><div className="fortune-copy"><b>{wheelAvailable ? L("Испытай удачу", "Try your luck") : L("До завтра", "Come back tomorrow")}</b><small>{L("Один бесплатный прокрут в день. Призы небольшие, экономика сохраняется.", "One free spin per day. Small prizes keep the economy balanced.")}</small><button onClick={spinWheel} disabled={!wheelAvailable}><Icon name="wheel" size={15}/> {L("Крутить колесо", "Spin the wheel")}</button>{wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}</div></div></>;
+  const fortuneCard = <><div className="section-heading compact"><h3>{L("Колесо фортуны", "Fortune wheel")}</h3></div><div className="fortune-card"><div className="fortune-stage"><div className="wheel-pointer"/><div className="fortune-wheel" style={{transform: `rotate(${wheelRotation}deg)`}}><div className="wheel-center">WW</div>{wheelPrizes.map((prize, index) => <span key={index} style={{"--angle": `${index * 45}deg`, "--counter-angle": `${-index * 45}deg`}}>{prize.label}</span>)}</div></div><div className="fortune-copy"><b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b><small>{wheelAvailable ? L("Один прокрут в день. Остальные стоят 10 монет.", "One spin per day. Extra spins cost 10 coins.") : L("Шанс на приз небольшой — за прокрут 10 монет.", "Small chance to win — 10 coins per spin.")}</small><button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}><Icon name="wheel" size={15}/> {wheelSpinning ? L("Крутится...", "Spinning...") : wheelAvailable ? L("Крутить бесплатно", "Free spin") : L("Крутить за 10 монет", "Spin for 10 coins")}</button>{wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}</div></div></>;
   const showNotice = (message) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
   const addSteps = (amount) => { setSteps((v) => v + amount); setCoins((v) => v + Math.floor(amount / 100)); showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`); };
   const stats = useMemo(() => [{ icon: "feet", value: steps.toLocaleString("ru-RU"), label: L("шагов", "steps"), tone: "blue" }, { icon: "route", value: `${distance} км`, label: L("расстояние", "distance"), tone: "green" }, { icon: "flame", value: calories, label: "ккал", tone: "orange" }], [steps, distance, calories, lang]);
