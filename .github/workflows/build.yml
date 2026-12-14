@@ -1,4 +1,4 @@
-name: Android APK Build
+name: Android Test
 
 on:
   push:
@@ -6,32 +6,24 @@ on:
       - main
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+      - run: npm install
 
-      - name: Install
-        run: npm install
+      - run: npm run build
 
-      - name: Build React
-        run: npm run build
+      - run: npx cap --version
 
-      - name: Create Dist Artifact
+      - name: Upload dist
         uses: actions/upload-artifact@v4
         with:
-          name: worldinwalk-build
+          name: dist
           path: dist
