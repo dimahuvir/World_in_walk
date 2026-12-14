@@ -2,6 +2,9 @@ package com.worldinwalk.stepcounter;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
@@ -63,6 +66,13 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
   }
 
   @PluginMethod public void isAvailable(PluginCall call) { JSObject result = new JSObject(); result.put("stepCounting", sensor != null); call.resolve(result); }
+
+  @PluginMethod public void openSettings(PluginCall call) {
+    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+    intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+    getContext().startActivity(intent);
+    call.resolve();
+  }
 
   @PluginMethod public void startMeasurementUpdates(PluginCall call) {
     if (sensor == null) { call.reject("STEP_SENSOR_NOT_AVAILABLE"); return; }
