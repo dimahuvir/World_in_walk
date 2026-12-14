@@ -1,63 +1,100 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import "./styles.css";
+import BottomNav from "./components/BottomNav";
 
 export default function App() {
-  const [steps, setSteps] = useState(0);
-  const [coins, setCoins] = useState(0);
+  const [active, setActive] = useState("home");
 
-  useEffect(() => {
-    const savedSteps = Number(localStorage.getItem("steps")) || 0;
-    const savedCoins = Number(localStorage.getItem("coins")) || 0;
+  const steps = 10000;
+  const goal = 12000;
+  const coins = 240;
 
-    setSteps(savedSteps);
-    setCoins(savedCoins);
-  }, []);
+  const progress = Math.round(
+    (steps / goal) * 100
+  );
 
-  useEffect(() => {
-    localStorage.setItem("steps", steps);
-    localStorage.setItem("coins", coins);
-  }, [steps, coins]);
+  const renderPage = () => {
+    switch (active) {
+      case "stats":
+        return (
+          <div className="card">
+            <h2>📊 Статистика</h2>
 
-  const addSteps = () => {
-    setSteps((prev) => prev + 1000);
-    setCoins((prev) => prev + 10);
-  };
+            <p>Сегодня: 10 000</p>
 
-  const buyCoffee = () => {
-    if (coins < 100) {
-      alert("Недостаточно монет");
-      return;
+            <p>Неделя: 58 000</p>
+
+            <p>Месяц: 210 000</p>
+
+            <p>Общий путь: 158 км</p>
+          </div>
+        );
+
+      case "profile":
+        return (
+          <div className="card">
+            <h2>👤 Профиль</h2>
+
+            <p>Уровень: 2</p>
+
+            <p>Монет: {coins}</p>
+
+            <p>Серия: 7 дней</p>
+          </div>
+        );
+
+      default:
+        return (
+          <>
+            <div className="card">
+              <h2>🚶 Сегодня</h2>
+
+              <h1>{steps.toLocaleString()}</h1>
+
+              <p>шагов</p>
+
+              <div className="progress">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${progress}%`
+                  }}
+                />
+              </div>
+
+              <p>
+                Цель {goal.toLocaleString()} шагов
+              </p>
+            </div>
+
+            <div className="card">
+              <h2>🔥 Серия</h2>
+
+              <p>7 дней подряд</p>
+            </div>
+
+            <div className="card">
+              <h2>💰 Монеты</h2>
+
+              <p>{coins}</p>
+            </div>
+          </>
+        );
     }
-
-    setCoins((prev) => prev - 100);
-
-    alert("Вы получили купон на кофе");
   };
 
   return (
     <div className="container">
-      <h1>🚶 Walk & Earn</h1>
+      <h1 className="logo">
+        🚶 World In Walk
+      </h1>
 
-      <div className="card">
-        <h2>Статистика</h2>
+      {renderPage()}
 
-        <p>Шагов: {steps}</p>
-
-        <p>Монет: {coins}</p>
-
-        <button onClick={addSteps}>
-          Добавить 1000 шагов
-        </button>
-      </div>
-
-      <div className="card">
-        <h2>Награды</h2>
-
-        <p>☕ Кофе - 100 монет</p>
-
-        <button onClick={buyCoffee}>
-          Купить
-        </button>
-      </div>
+      <BottomNav
+        active={active}
+        setActive={setActive}
+      />
     </div>
   );
 }
