@@ -61,8 +61,7 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
   private void resolvePermission(PluginCall call) { JSObject result = new JSObject(); result.put("activityRecognition", permissionState()); call.resolve(result); }
   private String permissionState() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "granted";
-    PermissionState state = getPermissionState(Manifest.permission.ACTIVITY_RECOGNITION);
-    return state == PermissionState.GRANTED ? "granted" : state == PermissionState.DENIED ? "denied" : "prompt";
+    return getContext().checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED ? "granted" : "denied";
   }
 
   @PluginMethod public void isAvailable(PluginCall call) { JSObject result = new JSObject(); result.put("stepCounting", sensor != null); call.resolve(result); }
