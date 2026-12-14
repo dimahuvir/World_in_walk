@@ -1,0 +1,13 @@
+apply plugin: 'com.android.library'
+
+def safeExtGet = { prop, fallback -> rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback }
+
+android {
+    namespace 'com.worldinwalk.stepcounter'
+    compileSdk safeExtGet('compileSdkVersion', 35)
+    defaultConfig { minSdk safeExtGet('minSdkVersion', 23) }
+}
+
+repositories { google(); mavenCentral() }
+
+dependencies { implementation project(':capacitor-android') }

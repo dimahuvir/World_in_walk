@@ -11,7 +11,7 @@
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
-    "@capgo/capacitor-pedometer": "^7.2.5",
+    "@world-in-walk/step-counter": "file:plugins/step-counter",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

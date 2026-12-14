@@ -1,5 +1,6 @@
-export default function WeekChart({ data = [], today }) {
+export default function WeekChart({ data = [], today, lang = "ru" }) {
   const values = data.map((item) => item.steps);
   const max = Math.max(...values, today || 0, 1);
-  return <section className="chart-card"><div className="chart-head"><div><p className="eyebrow">ПОСЛЕДНИЕ 7 ДНЕЙ</p><h3>Шаги по дням</h3></div><span>цель 12к</span></div><div className="chart">{data.map((item, index) => { const isToday = index === data.length - 1; const value = isToday && today ? today : item.steps; return <div className={`bar-wrap ${isToday ? "active" : ""}`} key={item.day}><div className={`bar ${isToday ? "today" : ""}`} style={{ height: `${Math.max(9, value / max * 108)}px` }} /><span>{item.day}</span></div>; })}</div></section>;
+  const labels = lang === "ru" ? ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return <section className="chart-card"><div className="chart-head"><div><p className="eyebrow">{lang === "ru" ? "ПОСЛЕДНИЕ 7 ДНЕЙ" : "LAST 7 DAYS"}</p><h3>{lang === "ru" ? "Шаги по дням" : "Steps by day"}</h3></div><span>{lang === "ru" ? "цель 12к" : "12k goal"}</span></div><div className="chart">{data.map((item, index) => { const isToday = index === data.length - 1; const value = isToday && today ? today : item.steps; return <div className={`bar-wrap ${isToday ? "active" : ""}`} key={item.day}><div className={`bar ${isToday ? "today" : ""}`} style={{ height: `${Math.max(9, value / max * 108)}px` }} /><span>{labels[index] || item.day}</span></div>; })}</div></section>;
 }

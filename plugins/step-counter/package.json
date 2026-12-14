@@ -1,0 +1,11 @@
+{
+  "name": "@world-in-walk/step-counter",
+  "version": "1.0.0",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/definitions.d.ts",
+  "files": ["android/src/main", "android/build.gradle", "dist"],
+  "capacitor": { "android": { "src": "android" } },
+  "keywords": ["capacitor", "android", "steps"],
+  "peerDependencies": { "@capacitor/core": ">=7.0.0" }
+}
