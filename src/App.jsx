@@ -63,12 +63,18 @@ export default function App() {
       if (permission.activityRecognition !== "granted") { setSensorState("denied"); showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings")); return; }
       const available = await WorldStepCounter.isAvailable();
       if (!available.stepCounting) { setSensorState("unavailable"); return; }
+      const currentMeasurement = await WorldStepCounter.getMeasurement();
+      const currentDaySteps = Math.max(0, Number(currentMeasurement.numberOfSteps || 0));
+      lastSensorSteps.current = currentDaySteps;
+      coinRemainder.current = currentDaySteps % 1000;
+      localStorage.setItem("wiw_coin_remainder", String(coinRemainder.current));
+      setSteps(currentDaySteps);
       await WorldStepCounter.removeAllListeners();
       await WorldStepCounter.addListener("measurement", (measurement) => {
         const live = Math.max(0, Number(measurement.numberOfSteps || 0));
         const previous = lastSensorSteps.current;
         const delta = live >= previous ? live - previous : live;
-        if (delta > 0 && delta < 1000) {
+        if (delta > 0 && delta < 100000) {
           setSteps((value) => value + delta);
           coinRemainder.current += delta;
           const earned = Math.floor(coinRemainder.current / 1000);
