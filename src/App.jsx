@@ -25,7 +25,7 @@ function ProgressRing({ progress }) { const r = 92; const c = 2 * Math.PI * r; r
 
 export default function App() {
   const [active, setActive] = useState("home");
-  const [steps, setSteps] = useState(() => Number(localStorage.getItem("wiw_steps")) || 10000);
+  const [steps, setSteps] = useState(() => { if (localStorage.getItem("wiw_sensor_ready") !== "1") { localStorage.setItem("wiw_sensor_ready", "1"); return 0; } return Number(localStorage.getItem("wiw_steps")) || 0; });
   const [goal, setGoal] = useState(() => Number(localStorage.getItem("wiw_goal")) || 12000);
   const [coins, setCoins] = useState(() => Number(localStorage.getItem("wiw_coins")) || 240);
   const [notice, setNotice] = useState("");
