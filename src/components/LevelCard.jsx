@@ -1,47 +1,40 @@
-import levels from "../data/levels";
+export default function LevelCard({
+  xp,
+  level,
+  levelProgress
+}) {
+  const nextLevel = level + 1;
 
-export default function LevelCard() {
-  const currentXP = 0;
-
-  const nextLevel =
-    levels.find(item => item.xp > currentXP) ||
-    levels[levels.length - 1];
-
-  const currentLevel =
-    [...levels]
-      .reverse()
-      .find(item => item.xp <= currentXP);
-
-  const progress =
-    (currentXP / nextLevel.xp) * 100;
+  const needXP =
+    500 - (xp % 500);
 
   return (
     <div className="xp-card">
-      <div className="xp-header">
-        <span>Опыт</span>
+      <div className="xp-head">
+        <div>
+          <span>Опыт</span>
 
-        <span>
-          До уровня {nextLevel.level}:{" "}
-          {nextLevel.xp} XP
-        </span>
+          <strong>
+            {xp} XP
+          </strong>
+        </div>
+
+        <div className="xp-level">
+          Уровень {level}
+        </div>
       </div>
 
-      <div className="xp-progress">
-        <div
-          className="xp-fill"
+      <div className="xp-track">
+        <span
           style={{
-            width: `${progress}%`
+            width: `${levelProgress}%`
           }}
         />
       </div>
 
-      <div className="xp-footer">
-        <span>{currentXP} XP</span>
-
-        <span>
-          Уровень {currentLevel.level}
-        </span>
-      </div>
+      <small>
+        До уровня {nextLevel}: {needXP} XP
+      </small>
     </div>
   );
 }
