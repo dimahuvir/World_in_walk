@@ -131,37 +131,170 @@ export default function App() {
   const useCoupon = (id) => setCoupons((items) => items.map((coupon) => coupon.id === id ? { ...coupon, status: "used" } : coupon));
   const calories = Math.round(steps * .045);
   const wheelPrizes = [
-    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1 },
-    { label: "0", type: "nothing", value: 0 },
-    { label: L("−10 монет", "−10 coins"), type: "coins", value: -10 },
-    { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
-    { label: L("+2 XP", "+2 XP"), type: "xp", value: 2 },
-    { label: L("−1000 шагов", "−1000 steps"), type: "steps", value: -1000 },
-    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
-    { label: L("Купон", "Coupon"), type: "coupon", value: 0 },
-  ];
+    const wheelPrizes = [
+  {
+    label: L("Пусто", "Empty"),
+    type: "nothing",
+    value: 0
+  },
+  {
+    label: "+10 WW",
+    type: "coins",
+    value: 10
+  },
+  {
+    label: L("Пусто", "Empty"),
+    type: "nothing",
+    value: 0
+  },
+  {
+    label: "+20 WW",
+    type: "coins",
+    value: 20
+  },
+  {
+    label: "x2 XP",
+    type: "xp",
+    value: 50
+  },
+  {
+    label: L("Пусто", "Empty"),
+    type: "nothing",
+    value: 0
+  },
+  {
+    label: "+50 WW",
+    type: "coins",
+    value: 50
+  },
+  {
+    label: L("Сюрприз", "Surprise"),
+    type: "surprise",
+    value: 0
+  }
+];
+  
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
   const spinCost = 10;
-  const canSpinWheel = wheelAvailable || coins >= spinCost;
-  const spinWheel = () => {
-    if (wheelSpinning) return;
-    if (!wheelAvailable && coins < spinCost) { showNotice(L(`Нужно ${spinCost} монет для дополнительного прокрута`, `${spinCost} coins needed for an extra spin`)); return; }
-    if (!wheelAvailable) setCoins((value) => value - spinCost);
-    setWheelSpinning(true);
-    const index = Math.floor(Math.random() * wheelPrizes.length);
-    const prize = wheelPrizes[index];
-    setWheelRotation((value) => value + 1440 + (360 - index * (360 / wheelPrizes.length)) + 22);
-    setWheelDate(todayKey);
-    window.setTimeout(() => {
-      if (prize.type === "coins") setCoins((value) => Math.max(0, value + prize.value));
-      if (prize.type === "steps") setSteps((value) => Math.max(0, value + prize.value));
-      if (prize.type === "xp") setBonusXp((value) => value + prize.value);
-      if (prize.type === "coupon") setCoupons((items) => [{ id: `${Date.now()}-wheel`, title: L("Приз колеса фортуны", "Fortune wheel prize"), status: "unused", createdAt: new Date().toLocaleDateString() }, ...items]);
-      setWheelMessage(prize.label);
+const spinWheel = () => {
+  if (wheelSpinning) return;
+
+  if (!wheelAvailable && coins < spinCost) {
+    showNotice(
+      L(
+        `Нужно ${spinCost} монет для дополнительного прокрута`,
+        `${spinCost} coins needed for an extra spin`
+      )
+    );
+    return;
+  }
+
+  if (!wheelAvailable) {
+    setCoins((value) => value - spinCost);
+  }
+
+  setWheelSpinning(true);
+
+  const index = Math.floor(
+    Math.random() * wheelPrizes.length
+  );
+
+  const prize = wheelPrizes[index];
+
+  setWheelRotation(
+    (value) =>
+      value +
+      2880 +
+      (360 -
+        index *
+          (360 / wheelPrizes.length)) +
+      22
+  );
+
+  setWheelDate(todayKey);
+
+  window.setTimeout(() => {
+    if (prize.type === "coins") {
+      setCoins(
+        (value) =>
+          Math.max(
+            0,
+            value + prize.value
+          )
+      );
+    }
+
+    if (prize.type === "xp") {
+      setBonusXp(
+        (value) =>
+          value + prize.value
+      );
+    }
+
+    if (prize.type === "surprise") {
+      const surprise =
+        Math.floor(
+          Math.random() * 4
+        );
+
+      if (surprise === 0) {
+        setCoins((v) => v + 100);
+        setWheelMessage(
+          "🎉 +100 WW"
+        );
+      }
+
+      if (surprise === 1) {
+        setBonusXp(
+          (v) => v + 150
+        );
+        setWheelMessage(
+          "🎉 +150 XP"
+        );
+      }
+
+      if (surprise === 2) {
+        setCoins((v) => v + 75);
+        setWheelMessage(
+          "🎁 +75 WW"
+        );
+      }
+
+      if (surprise === 3) {
+        setWheelMessage(
+          "🏆 Редкий приз"
+        );
+      }
+
       setWheelSpinning(false);
-    }, 1700);
-  };
+      return;
+    }
+
+    if (prize.type === "coupon") {
+      setCoupons((items) => [
+        {
+          id: `${Date.now()}-wheel`,
+          title: L(
+            "Приз колеса фортуны",
+            "Fortune wheel prize"
+          ),
+          status: "unused",
+          createdAt:
+            new Date().toLocaleDateString()
+        },
+        ...items
+      ]);
+    }
+
+    setWheelMessage(
+      prize.label
+    );
+
+    setWheelSpinning(false);
+  }, 4500);
+};
+        
   const fortuneCard = <><div className="section-heading compact"><h3>{L("Колесо фортуны", "Fortune wheel")}</h3></div><div className="fortune-card"><div className="fortune-stage"><div className="wheel-pointer"/><div className="fortune-wheel" style={{transform: `rotate(${wheelRotation}deg)`}}><div className="wheel-center">WW</div>{wheelPrizes.map((prize, index) => <span key={index} style={{"--angle": `${index * 45}deg`, "--counter-angle": `${-index * 45}deg`}}>{prize.label}</span>)}</div></div><div className="fortune-copy"><b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b><small>{wheelAvailable ? L("Один прокрут в день. Остальные стоят 10 монет.", "One spin per day. Extra spins cost 10 coins.") : L("Шанс на приз небольшой — за прокрут 10 монет.", "Small chance to win — 10 coins per spin.")}</small><button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}><Icon name="wheel" size={15}/> {wheelSpinning ? L("Крутится...", "Spinning...") : wheelAvailable ? L("Крутить бесплатно", "Free spin") : L("Крутить за 10 монет", "Spin for 10 coins")}</button>{wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}</div></div></>;
   const showNotice = (message) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
   const addSteps = (amount) => { setSteps((v) => v + amount); setCoins((v) => v + Math.floor(amount / 100)); showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`); };
