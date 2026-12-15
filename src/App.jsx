@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
+import LevelCard from "./components/LevelCard";
 
 const week = [
   { day: "Пн", steps: 0 }, { day: "Вт", steps: 0 }, { day: "Ср", steps: 0 },
