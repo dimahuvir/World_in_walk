@@ -131,7 +131,6 @@ export default function App() {
   const useCoupon = (id) => setCoupons((items) => items.map((coupon) => coupon.id === id ? { ...coupon, status: "used" } : coupon));
   const calories = Math.round(steps * .045);
   const wheelPrizes = [
-    const wheelPrizes = [
   {
     label: L("Пусто", "Empty"),
     type: "nothing",
