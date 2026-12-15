@@ -7,6 +7,7 @@ const week = [
   { day: "Пн", steps: 0 }, { day: "Вт", steps: 0 }, { day: "Ср", steps: 0 },
   { day: "Чт", steps: 0 }, { day: "Пт", steps: 0 }, { day: "Сб", steps: 0 }, { day: "Вс", steps: 0 },
 ];
+
 const paths = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
   chart: <><path d="M4 19V5M4 19h17m-14-4 3-4 3 2 5-7"/></>,
@@ -24,16 +25,76 @@ const paths = {
   book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></>,
   wheel: <><circle cx="12" cy="12" r="9"/><path d="m12 3 1.8 6.2L18 12l-4.2 2.8L12 21l-1.8-6.2L6 12l4.2-2.8L12 3Z"/></>,
 };
-function Icon({ name, size = 22 }) { return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>; }
-function ProgressRing({ progress, lang = "ru", walking = false }) { const r = 92; const c = 2 * Math.PI * r; return <div className="ring-wrap"><svg className="progress-ring" viewBox="0 0 220 220"><circle className="ring-track" cx="110" cy="110" r={r}/><circle className="ring-value" cx="110" cy="110" r={r} strokeDasharray={c} strokeDashoffset={c - Math.min(progress, 100) / 100 * c}/></svg><div className="ring-content"><span className="ring-number">{Math.round(progress)}%</span><span className="ring-caption">{lang === "ru" ? "цель дня" : "daily goal"}</span><SneakerPair walking={walking}/></div></div>; }
 
-function CoinWW() { return <div className="coin-ww" aria-label="WW coin"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="#f5c854" stroke="#8b6016" strokeWidth="2"/><circle cx="40" cy="40" r="29" fill="none" stroke="#d99c28" strokeWidth="2"/><path d="M27 63C15 55 12 41 20 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round"/><path d="M53 63C65 55 68 41 60 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round"/><path d="M21 51c-6 0-10-3-13-8 6-1 11 1 14 5M17 40c-5-2-8-6-9-11 6 1 10 4 12 8M19 29c-3-4-3-9-1-13 5 3 7 7 6 12M59 51c6 0 10-3 13-8-6-1-11 1-14 5M63 40c5-2 8-6 9-11-6 1-10 4-12 8M61 29c3-4 3-9 1-13-5 3-7 7-6 12" fill="none" stroke="#9a6a18" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><text x="40" y="46" textAnchor="middle" fontSize="17" fontWeight="900" fill="#754d10" letterSpacing="-1">WW</text></svg></div>; }
+function Icon({ name, size = 22 }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {paths[name]}
+    </svg>
+  );
+}
 
-function SneakerPair({ walking, variant = "" }) { return <div className={`sneaker-pair ${walking ? "walking" : ""} ${variant ? `sneaker-${variant}` : ""}`} aria-label="Two sneakers"><svg className="sneaker sneaker-one" viewBox="0 0 44 32"><path d="M8 5c4 1 7 7 12 12l15 4c3 1 4 5 0 6H8c-5 0-7-4-4-7l7-6-3-7c-1-2-1-3 0-2Z" fill="#f8fbff"/><path d="m16 16 8 4M21 20l6 2" stroke="#7198d7" strokeWidth="2" strokeLinecap="round"/><path d="M5 26h29" stroke="#c8f467" strokeWidth="2" strokeLinecap="round"/></svg><svg className="sneaker sneaker-two" viewBox="0 0 44 32"><path d="M8 5c4 1 7 7 12 12l15 4c3 1 4 5 0 6H8c-5 0-7-4-4-7l7-6-3-7c-1-2-1-3 0-2Z" fill="#eef4ff"/><path d="m16 16 8 4M21 20l6 2" stroke="#7198d7" strokeWidth="2" strokeLinecap="round"/><path d="M5 26h29" stroke="#c8f467" strokeWidth="2" strokeLinecap="round"/></svg></div>; }
+function ProgressRing({ progress, lang = "ru", walking = false }) {
+  const r = 92;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="ring-wrap">
+      <svg className="progress-ring" viewBox="0 0 220 220">
+        <circle className="ring-track" cx="110" cy="110" r={r} />
+        <circle className="ring-value" cx="110" cy="110" r={r} strokeDasharray={c} strokeDashoffset={c - Math.min(progress, 100) / 100 * c} />
+      </svg>
+      <div className="ring-content">
+        <span className="ring-number">{Math.round(progress)}%</span>
+        <span className="ring-caption">{lang === "ru" ? "цель дня" : "daily goal"}</span>
+        <SneakerPair walking={walking} />
+      </div>
+    </div>
+  );
+}
+
+function CoinWW() {
+  return (
+    <div className="coin-ww" aria-label="WW coin">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="36" fill="#f5c854" stroke="#8b6016" strokeWidth="2" />
+        <circle cx="40" cy="40" r="29" fill="none" stroke="#d99c28" strokeWidth="2" />
+        <path d="M27 63C15 55 12 41 20 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M53 63C65 55 68 41 60 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M21 51c-6 0-10-3-13-8 6-1 11 1 14 5M17 40c-5-2-8-6-9-11 6 1 10 4 12 8M19 29c-3-4-3-9-1-13 5 3 7 7 6 12M59 51c6 0 10-3 13-8-6-1-11 1-14 5M63 40c5-2 8-6 9-11-6 1-10 4-12 8M61 29c3-4 3-9 1-13-5 3-7 7-6 12" fill="none" stroke="#9a6a18" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="40" y="46" textAnchor="middle" fontSize="17" fontWeight="900" fill="#754d10" letterSpacing="-1">WW</text>
+      </svg>
+    </div>
+  );
+}
+
+function SneakerPair({ walking, variant = "" }) {
+  return (
+    <div className={`sneaker-pair ${walking ? "walking" : ""} ${variant ? `sneaker-${variant}` : ""}`} aria-label="Two sneakers">
+      <svg className="sneaker sneaker-one" viewBox="0 0 44 32">
+        <path d="M8 5c4 1 7 7 12 12l15 4c3 1 4 5 0 6H8c-5 0-7-4-4-7l7-6-3-7c-1-2-1-3 0-2Z" fill="#f8fbff" />
+        <path d="m16 16 8 4M21 20l6 2" stroke="#7198d7" strokeWidth="2" strokeLinecap="round" />
+        <path d="M5 26h29" stroke="#c8f467" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <svg className="sneaker sneaker-two" viewBox="0 0 44 32">
+        <path d="M8 5c4 1 7 7 12 12l15 4c3 1 4 5 0 6H8c-5 0-7-4-4-7l7-6-3-7c-1-2-1-3 0-2Z" fill="#eef4ff" />
+        <path d="m16 16 8 4M21 20l6 2" stroke="#7198d7" strokeWidth="2" strokeLinecap="round" />
+        <path d="M5 26h29" stroke="#c8f467" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
 
 export default function App() {
   const [active, setActive] = useState("home");
-  const [steps, setSteps] = useState(() => { if (localStorage.getItem("wiw_progress_version") !== "2") { ["wiw_steps", "wiw_coins", "wiw_sensor_ready"].forEach((key) => localStorage.removeItem(key)); localStorage.setItem("wiw_progress_version", "2"); return 0; } return Number(localStorage.getItem("wiw_steps")) || 0; });
+  const [steps, setSteps] = useState(() => {
+    if (localStorage.getItem("wiw_progress_version") !== "2") {
+      ["wiw_steps", "wiw_coins", "wiw_sensor_ready"].forEach((key) => localStorage.removeItem(key));
+      localStorage.setItem("wiw_progress_version", "2");
+      return 0;
+    }
+    return Number(localStorage.getItem("wiw_steps")) || 0;
+  });
+
   const [goal, setGoal] = useState(() => Number(localStorage.getItem("wiw_goal")) || 12000);
   const [coins, setCoins] = useState(() => Number(localStorage.getItem("wiw_coins")) || 0);
   const [notice, setNotice] = useState("");
@@ -44,37 +105,71 @@ export default function App() {
   const [profileMenu, setProfileMenu] = useState(false);
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem("wiw_reminder") || "18:00");
   const [walking, setWalking] = useState(false);
-  const [coupons, setCoupons] = useState(() => { try { return JSON.parse(localStorage.getItem("wiw_coupons") || "[]"); } catch { return []; } });
+  const [coupons, setCoupons] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("wiw_coupons") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [couponFilter, setCouponFilter] = useState("all");
   const [bonusXp, setBonusXp] = useState(() => Number(localStorage.getItem("wiw_bonus_xp")) || 0);
   const [wheelRotation, setWheelRotation] = useState(0);
   const [wheelMessage, setWheelMessage] = useState("");
   const [wheelDate, setWheelDate] = useState(() => localStorage.getItem("wiw_wheel_date") || "");
   const [wheelSpinning, setWheelSpinning] = useState(false);
-  const [claimedGoals, setClaimedGoals] = useState(() => { try { return JSON.parse(localStorage.getItem("wiw_goal_cards") || "[]"); } catch { return []; } });
+  const [claimedGoals, setClaimedGoals] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("wiw_goal_cards") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
   const lastSensorSteps = useRef(0);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
-  const L = (ru, en) => lang === "ru" ? ru : en;
+  const L = (ru, en) => (lang === "ru" ? ru : en);
+
   useEffect(() => localStorage.setItem("wiw_steps", steps), [steps]);
   useEffect(() => localStorage.setItem("wiw_goal", goal), [goal]);
   useEffect(() => localStorage.setItem("wiw_coins", coins), [coins]);
   useEffect(() => localStorage.setItem("wiw_name", profileName), [profileName]);
   useEffect(() => localStorage.setItem("wiw_lang", lang), [lang]);
-  useEffect(() => { if (avatar) localStorage.setItem("wiw_avatar", avatar); else localStorage.removeItem("wiw_avatar"); }, [avatar]);
+  useEffect(() => {
+    if (avatar) localStorage.setItem("wiw_avatar", avatar);
+    else localStorage.removeItem("wiw_avatar");
+  }, [avatar]);
   useEffect(() => localStorage.setItem("wiw_reminder", reminderTime), [reminderTime]);
   useEffect(() => localStorage.setItem("wiw_coupons", JSON.stringify(coupons)), [coupons]);
   useEffect(() => localStorage.setItem("wiw_bonus_xp", bonusXp), [bonusXp]);
   useEffect(() => localStorage.setItem("wiw_wheel_date", wheelDate), [wheelDate]);
   useEffect(() => localStorage.setItem("wiw_goal_cards", JSON.stringify(claimedGoals)), [claimedGoals]);
+
+  const showNotice = (message) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2600);
+  };
+
   const startSensor = async () => {
     try {
       const { WorldStepCounter } = await import("@world-in-walk/step-counter");
       let permission = await WorldStepCounter.checkPermissions();
-      if (permission.activityRecognition !== "granted") permission = await WorldStepCounter.requestPermissions();
-      if (permission.activityRecognition !== "granted") { permission = await WorldStepCounter.checkPermissions(); }
-      if (permission.activityRecognition !== "granted") { setSensorState("denied"); showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings")); return; }
+      if (permission.activityRecognition !== "granted") {
+        permission = await WorldStepCounter.requestPermissions();
+      }
+      if (permission.activityRecognition !== "granted") {
+        permission = await WorldStepCounter.checkPermissions();
+      }
+      if (permission.activityRecognition !== "granted") {
+        setSensorState("denied");
+        showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings"));
+        return;
+      }
       const available = await WorldStepCounter.isAvailable();
-      if (!available.stepCounting) { setSensorState("unavailable"); return; }
+      if (!available.stepCounting) {
+        setSensorState("unavailable");
+        return;
+      }
       const currentMeasurement = await WorldStepCounter.getMeasurement();
       const currentDaySteps = Math.max(0, Number(currentMeasurement.numberOfSteps || 0));
       lastSensorSteps.current = currentDaySteps;
@@ -90,7 +185,7 @@ export default function App() {
           setSteps((value) => value + delta);
           coinRemainder.current += delta;
           const earned = Math.floor(coinRemainder.current / 100);
-          coinRemainder.current %= 1000;
+          coinRemainder.current %= 100;
           localStorage.setItem("wiw_coin_remainder", String(coinRemainder.current));
           if (earned > 0) setCoins((value) => value + earned);
           setWalking(true);
@@ -101,15 +196,22 @@ export default function App() {
       });
       await WorldStepCounter.startMeasurementUpdates();
       setSensorState("active");
-    } catch (error) { console.warn("Pedometer unavailable", error); setSensorState("unavailable"); }
+    } catch (error) {
+      console.warn("Pedometer unavailable", error);
+      setSensorState("unavailable");
+    }
   };
-  const progress = Math.min(100, steps / goal * 100);
+
+  const progress = Math.min(100, (steps / goal) * 100);
   const xp = Math.floor(steps / 10) + bonusXp;
   const level = 1 + Math.floor(xp / 500);
-  const levelNames = lang === "ru" ? ["Новичок", "Исследователь", "Следопыт", "Покоритель", "Марафонец"] : ["Starter", "Explorer", "Trailblazer", "Conqueror", "Marathoner"];
+  const levelNames = lang === "ru"
+    ? ["Новичок", "Исследователь", "Следопыт", "Покоритель", "Марафонец"]
+    : ["Starter", "Explorer", "Trailblazer", "Conqueror", "Marathoner"];
   const levelName = levelNames[Math.min(level - 1, levelNames.length - 1)];
   const levelProgress = Math.min(100, Math.round(((xp % 500) / 500) * 100));
   const goalOptions = [1000, 3000, 5000, 8000, 10000, 12000, 20000];
+
   const goalCards = [
     { steps: 1000, title: L("Первый шаг", "First Step"), subtitle: L("Карта начала пути", "The beginning of the journey"), tone: "mint" },
     { steps: 3000, title: L("Городской ходок", "City Walker"), subtitle: L("Карта ритма города", "The city rhythm card"), tone: "blue" },
@@ -119,198 +221,602 @@ export default function App() {
     { steps: 12000, title: L("Мастер движения", "Movement Master"), subtitle: L("Карта выносливости", "The endurance card"), tone: "teal" },
     { steps: 20000, title: "MAX", subtitle: L("Легендарная карта", "The legendary card"), tone: "red" },
   ];
+
   useEffect(() => {
     const unlocked = goalCards.filter((card) => steps >= card.steps && !claimedGoals.includes(card.steps));
-    if (unlocked.length) { setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]); showNotice(L(`Новая карточка: ${unlocked[0].title}`, `New card: ${unlocked[0].title}`)); }
+    if (unlocked.length) {
+      setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]);
+      showNotice(L(`Новая карточка: ${unlocked[0].title}`, `New card: ${unlocked[0].title}`));
+    }
   }, [steps]);
+
   const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString("ru-RU");
-  const cycleGoal = () => { const index = goalOptions.indexOf(goal); setGoal(goalOptions[(index + 1) % goalOptions.length]); };
-  const distance = (steps * .00072).toFixed(1);
+  const cycleGoal = () => {
+    const index = goalOptions.indexOf(goal);
+    setGoal(goalOptions[(index + 1) % goalOptions.length]);
+  };
+
+  const distance = (steps * 0.00072).toFixed(1);
   const filteredCoupons = coupons.filter((coupon) => couponFilter === "all" || coupon.status === couponFilter);
-  const buyCoupon = (title, cost) => { if (coins < cost) { showNotice(L(`Нужно ещё ${cost - coins} монет`, `${cost - coins} more coins needed`)); return; } setCoins((value) => value - cost); setCoupons((items) => [{ id: `${Date.now()}-${title}`, title, status: "unused", createdAt: new Date().toLocaleDateString() }, ...items]); showNotice(L("Купон сохранён в разделе ниже", "Coupon saved below")); };
-  const useCoupon = (id) => setCoupons((items) => items.map((coupon) => coupon.id === id ? { ...coupon, status: "used" } : coupon));
-  const calories = Math.round(steps * .045);
+
+  const buyCoupon = (title, cost) => {
+    if (coins < cost) {
+      showNotice(L(`Нужно ещё ${cost - coins} монет`, `${cost - coins} more coins needed`));
+      return;
+    }
+    setCoins((value) => value - cost);
+    setCoupons((items) => [
+      { id: `${Date.now()}-${title}`, title, status: "unused", createdAt: new Date().toLocaleDateString() },
+      ...items,
+    ]);
+    showNotice(L("Купон сохранён в разделе ниже", "Coupon saved below"));
+  };
+
+  const useCoupon = (id) => {
+    setCoupons((items) => items.map((coupon) => (coupon.id === id ? { ...coupon, status: "used" } : coupon)));
+  };
+
+  const calories = Math.round(steps * 0.045);
+
   const wheelPrizes = [
-  {
-    label: L("Пусто", "Empty"),
-    type: "nothing",
-    value: 0
-  },
-  {
-    label: "+10 WW",
-    type: "coins",
-    value: 10
-  },
-  {
-    label: L("Пусто", "Empty"),
-    type: "nothing",
-    value: 0
-  },
-  {
-    label: "+20 WW",
-    type: "coins",
-    value: 20
-  },
-  {
-    label: "x2 XP",
-    type: "xp",
-    value: 50
-  },
-  {
-    label: L("Пусто", "Empty"),
-    type: "nothing",
-    value: 0
-  },
-  {
-    label: "+50 WW",
-    type: "coins",
-    value: 50
-  },
-  {
-    label: L("Сюрприз", "Surprise"),
-    type: "surprise",
-    value: 0
-  }
-];
-  
+    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
+    { label: "+10 WW", type: "coins", value: 10 },
+    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
+    { label: "+20 WW", type: "coins", value: 20 },
+    { label: "x2 XP", type: "xp", value: 50 },
+    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
+    { label: "+50 WW", type: "coins", value: 50 },
+    { label: L("Сюрприз", "Surprise"), type: "surprise", value: 0 },
+  ];
+
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
   const spinCost = 10;
-const spinWheel = () => {
-  if (wheelSpinning) return;
+  const canSpinWheel = wheelAvailable || coins >= spinCost;
 
-  if (!wheelAvailable && coins < spinCost) {
-    showNotice(
-      L(
-        `Нужно ${spinCost} монет для дополнительного прокрута`,
-        `${spinCost} coins needed for an extra spin`
-      )
-    );
-    return;
-  }
+  const spinWheel = () => {
+    if (wheelSpinning) return;
 
-  if (!wheelAvailable) {
-    setCoins((value) => value - spinCost);
-  }
-
-  setWheelSpinning(true);
-
-  const index = Math.floor(
-    Math.random() * wheelPrizes.length
-  );
-
-  const prize = wheelPrizes[index];
-
-  setWheelRotation(
-    (value) =>
-      value +
-      2880 +
-      (360 -
-        index *
-          (360 / wheelPrizes.length)) +
-      22
-  );
-
-  setWheelDate(todayKey);
-
-  window.setTimeout(() => {
-    if (prize.type === "coins") {
-      setCoins(
-        (value) =>
-          Math.max(
-            0,
-            value + prize.value
-          )
-      );
-    }
-
-    if (prize.type === "xp") {
-      setBonusXp(
-        (value) =>
-          value + prize.value
-      );
-    }
-
-    if (prize.type === "surprise") {
-      const surprise =
-        Math.floor(
-          Math.random() * 4
-        );
-
-      if (surprise === 0) {
-        setCoins((v) => v + 100);
-        setWheelMessage(
-          "🎉 +100 WW"
-        );
-      }
-
-      if (surprise === 1) {
-        setBonusXp(
-          (v) => v + 150
-        );
-        setWheelMessage(
-          "🎉 +150 XP"
-        );
-      }
-
-      if (surprise === 2) {
-        setCoins((v) => v + 75);
-        setWheelMessage(
-          "🎁 +75 WW"
-        );
-      }
-
-      if (surprise === 3) {
-        setWheelMessage(
-          "🏆 Редкий приз"
-        );
-      }
-
-      setWheelSpinning(false);
+    if (!wheelAvailable && coins < spinCost) {
+      showNotice(L(`Нужно ${spinCost} монет для дополнительного прокрута`, `${spinCost} coins needed for an extra spin`));
       return;
     }
 
-    if (prize.type === "coupon") {
-      setCoupons((items) => [
-        {
-          id: `${Date.now()}-wheel`,
-          title: L(
-            "Приз колеса фортуны",
-            "Fortune wheel prize"
-          ),
-          status: "unused",
-          createdAt:
-            new Date().toLocaleDateString()
-        },
-        ...items
-      ]);
+    if (!wheelAvailable) {
+      setCoins((value) => value - spinCost);
     }
 
-    setWheelMessage(
-      prize.label
+    setWheelSpinning(true);
+
+    const index = Math.floor(Math.random() * wheelPrizes.length);
+    const prize = wheelPrizes[index];
+
+    setWheelRotation(
+      (value) => value + 2880 + (360 - index * (360 / wheelPrizes.length)) + 22
     );
 
-    setWheelSpinning(false);
-  }, 4500);
-};
-        
-  const fortuneCard = <><div className="section-heading compact"><h3>{L("Колесо фортуны", "Fortune wheel")}</h3></div><div className="fortune-card"><div className="fortune-stage"><div className="wheel-pointer"/><div className="fortune-wheel" style={{transform: `rotate(${wheelRotation}deg)`}}><div className="wheel-center">WW</div>{wheelPrizes.map((prize, index) => <span key={index} style={{"--angle": `${index * 45}deg`, "--counter-angle": `${-index * 45}deg`}}>{prize.label}</span>)}</div></div><div className="fortune-copy"><b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b><small>{wheelAvailable ? L("Один прокрут в день. Остальные стоят 10 монет.", "One spin per day. Extra spins cost 10 coins.") : L("Шанс на приз небольшой — за прокрут 10 монет.", "Small chance to win — 10 coins per spin.")}</small><button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}><Icon name="wheel" size={15}/> {wheelSpinning ? L("Крутится...", "Spinning...") : wheelAvailable ? L("Крутить бесплатно", "Free spin") : L("Крутить за 10 монет", "Spin for 10 coins")}</button>{wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}</div></div></>;
-  const showNotice = (message) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
-  const addSteps = (amount) => { setSteps((v) => v + amount); setCoins((v) => v + Math.floor(amount / 100)); showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`); };
-  const stats = useMemo(() => [{ icon: "feet", value: steps.toLocaleString("ru-RU"), label: L("шагов", "steps"), tone: "blue" }, { icon: "route", value: `${distance} км`, label: L("расстояние", "distance"), tone: "green" }, { icon: "flame", value: calories, label: "ккал", tone: "orange" }], [steps, distance, calories, lang]);
-  const sensorLabel = sensorState === "active" ? L("Датчик работает — шаги считаются автоматически", "Sensor is active — steps are counted automatically") : sensorState === "denied" ? L("Нет разрешения на физическую активность", "Physical activity permission is missing") : sensorState === "unavailable" ? L("Датчик шагов не найден на телефоне", "Step sensor is not available") : L("Нажмите «Включить шагомер», чтобы начать подсчёт", "Tap Enable step counter to start");
-  const openPermissionSettings = async () => { try { const { WorldStepCounter } = await import("@world-in-walk/step-counter"); await WorldStepCounter.openSettings(); } catch (error) { console.warn("Cannot open app settings", error); } };
-  const home = <><section className="hero-card"><div className="hero-top"><div><p className="eyebrow">{L("ПОНЕДЕЛЬНИК, 14 ДЕКАБРЯ", "MONDAY, DECEMBER 14")}</p><h2>{L("Двигайся в своём ритме", "Move at your own pace")}</h2></div><button className="round-button profile-hero-avatar" onClick={() => setActive("profile")} aria-label={L("Открыть профиль", "Open profile")} style={avatar ? {backgroundImage: `url(${avatar})`} : {}}>{!avatar && profileName.trim().slice(0, 1).toUpperCase()}</button><span className="hero-level-label">{L(`Уровень ${level}`, `Level ${level}`)}</span></div><div className="hero-main"><ProgressRing progress={progress} lang={lang} walking={walking}/><div className="hero-number"><span>{steps.toLocaleString("ru-RU")}</span><small>{L("из", "of")} {goal.toLocaleString("ru-RU")} {L("шагов", "steps")}</small><div className="goal-line"><span style={{width: `${progress}%`}}/></div><p>{goal - steps > 0 ? `Осталось ${(goal - steps).toLocaleString("ru-RU")} шагов` : L("Цель выполнена — отлично!", "Goal complete — great job!")}</p></div></div><div className="hero-actions"><button onClick={cycleGoal}><Icon name="target" size={17}/> {L("Цель:", "Goal:")} {goalLabel}</button><button onClick={startSensor}><SneakerPair walking={walking}/> {sensorState === "active" ? L("Шагомер включён", "Step counter on") : L("Включить шагомер", "Enable step counter")}</button></div></section>{fortuneCard}
-<LevelCard
-  xp={xp}
-  level={level}
-  levelProgress={levelProgress}
-/>
-<div className={`sensor-banner ${sensorState}`}>
-    <span className="sensor-dot"/><span>{sensorLabel}</span>{sensorState === "denied" && <button className="permission-button" onClick={openPermissionSettings}>{L("Открыть настройки", "Open settings")}</button>}</div><div className="stat-grid">{stats.map((item) => <div className={`stat-card ${walking ? "motion" : ""}`} key={item.label}><div className={`stat-icon ${item.tone}`}>{item.icon === "feet" ? <SneakerPair walking={walking}/> : <Icon name={item.icon} size={19}/>}</div><strong>{item.value}</strong><span>{item.label}</span>{item.icon === "route" && <div className="metric-track"><span style={{width: `${Math.min(100, steps / goal * 100)}%`}}/></div>}</div>)}</div><section className="section-heading"><div><p className="eyebrow">ПРОГРЕСС</p><h3>{L("Твоя активность", "Your activity")}</h3></div><button className="link-button" onClick={() => setActive("stats")}>{L("Вся статистика", "View all stats")} <span>→</span></button></section><div className="streak-card"><div className="streak-icon"><Icon name="flame" size={25}/></div><div><strong>{steps > 0 ? L("Активность началась", "Activity started") : L("Начни первый день", "Start your first day")}</strong><p>{steps > 0 ? L("Продолжай ходить — прогресс сохраняется", "Keep walking — your progress is saved") : L("Каждый шаг будет записан здесь", "Every step will be recorded here")}</p></div><span className="streak-badge">+{coins}</span></div><section className="section-heading compact"><h3>{L("Напоминание", "Reminder")}</h3></section><div className="reminder-card"><Icon name="bell" size={20}/><div><b>{L("Время напоминания", "Reminder time")}</b><small>{L("Можно изменить в профиле", "Change it in Profile")}</small></div><strong>{reminderTime}</strong></div></>;
-  const statsPage = <><div className="page-title"><p className="eyebrow">{L("АНАЛИТИКА", "ANALYTICS")}</p><h2>{L("Статистика", "Statistics")}</h2><p>{L("Смотри, как меняется твоя активность", "See how your activity changes")}</p></div><WeekChart data={week} today={steps} lang={lang} goal={goalLabel}/><div className="insight-card"><span className="insight-mark">✦</span><div><strong>{L("Ты на правильном пути", "You are on the right track")}</strong><p>{L("Здесь появится твоя статистика после первых шагов.", "Your weekly statistics will appear after your first steps.")}</p></div></div><div className="detail-list"><div><span>{L("Сегодня", "Today")}</span><b>{steps.toLocaleString("ru-RU")} {L("шагов", "steps")}</b></div><div><span>{L("Расстояние", "Distance")}</span><b>{distance} км</b></div><div><span>{L("Монеты за сегодня", "Coins today")}</span><b>{coins}</b></div></div></>;
-  const rewards = <><div className="page-title"><p className="eyebrow">{L("МОТИВАЦИЯ", "MOTIVATION")}</p><h2>{L("Награды", "Rewards")}</h2><p>{L("1 монета за 100 шагов · XP за каждый шаг", "1 coin per 100 steps · XP for every step")}</p></div><div className="balance-card"><div><span>{L("Твой баланс", "Your balance")}</span><strong>{coins} <small>{L("монет", "coins")}</small></strong></div><CoinWW/></div><div className="section-heading compact"><h3>{L("Магазин", "Store")}</h3></div><div className="reward-grid"><button onClick={() => buyCoupon(L("Кофе", "Coffee"), 100)}><span className="reward-emoji">☕</span><b>{L("Кофе", "Coffee")}</b><small>100 {L("монет", "coins")}</small><em>{L("Получить купон", "Get coupon")}</em></button><button onClick={() => buyCoupon(L("Музыка", "Music"), 300)}><span className="reward-emoji">🎧</span><b>{L("Музыка", "Music")}</b><small>300 {L("монет", "coins")}</small><em>{L("Получить купон", "Get coupon")}</em></button><button onClick={() => buyCoupon(L("Эко-бонус", "Eco bonus"), 500)}><span className="reward-emoji">🌿</span><b>{L("Эко-бонус", "Eco bonus")}</b><small>500 {L("монет", "coins")}</small><em>{L("Получить купон", "Get coupon")}</em></button></div><div className="section-heading compact"><h3>{L("Мои купоны", "My coupons")}</h3></div><div className="coupon-tabs"><button className={couponFilter === "all" ? "active" : ""} onClick={() => setCouponFilter("all")}>{L("Все", "All")} ({coupons.length})</button><button className={couponFilter === "unused" ? "active" : ""} onClick={() => setCouponFilter("unused")}>{L("Не использованы", "Unused")} ({coupons.filter((coupon) => coupon.status === "unused").length})</button><button className={couponFilter === "used" ? "active" : ""} onClick={() => setCouponFilter("used")}>{L("Использованы", "Used")} ({coupons.filter((coupon) => coupon.status === "used").length})</button></div><div className="coupon-list">{filteredCoupons.length === 0 ? <div className="empty-coupon">{L("Купонов пока нет", "No coupons yet")}</div> : filteredCoupons.map((coupon) => <div className={`coupon-card ${coupon.status}`} key={coupon.id}><span className="coupon-icon">{coupon.status === "used" ? "✓" : "●"}</span><div><b>{coupon.title}</b><small>{coupon.status === "used" ? L("Использован", "Used") : L("Не использован", "Unused")} · {coupon.createdAt}</small></div>{coupon.status === "unused" && <button onClick={() => useCoupon(coupon.id)}>{L("Использовать", "Use")}</button>}</div>)}</div></>;
-  const books = <><div className="page-title"><p className="eyebrow">{L("КОЛЛЕКЦИЯ", "COLLECTION")}</p><h2>{L("Карточки", "Cards")}</h2><p>{L("За каждую выполненную цель ты получаешь новую медаль-карту", "Complete goals to collect a new medal card")}</p></div><div className="collection-grid">{goalCards.filter((card) => claimedGoals.includes(card.steps)).map((card) => <article className={`goal-card ${card.tone}`} key={card.steps}><div className="goal-card-top"><span className="goal-medal">WW</span><span className="goal-card-steps">{card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString("ru-RU")} ${L("шагов", "steps")}`}</span></div><div className="goal-card-sneakers"><SneakerPair walking={false} variant={card.tone}/></div><h3>{card.title}</h3><p>{card.subtitle}</p><b>{L("Цель выполнена", "Goal completed")}</b></article>)}{claimedGoals.length === 0 && <div className="empty-coupon">{L("Выполни первую цель — здесь появится твоя карточка", "Complete your first goal and your card will appear here")}</div>}</div></>;
-  const profile = <><div className="profile-header"><div className="avatar" style={avatar ? {backgroundImage: `url(${avatar})`} : {}}>{!avatar && profileName.trim().slice(0, 1).toUpperCase()}</div><div><p className="eyebrow">{L("ТВОЙ ПРОФИЛЬ", "YOUR PROFILE")}</p><h2>{profileName}</h2><p>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</p></div><button className="round-button" onClick={() => setProfileMenu(true)} aria-label={L("Открыть меню профиля", "Open profile menu")}><Icon name="more" size={19}/></button></div>{profileMenu && <div className="profile-menu"><div className="profile-menu-head"><b>{L("Настройки профиля", "Profile settings")}</b><button onClick={() => setProfileMenu(false)}>×</button></div><div className="profile-menu-controls"><label>{L("Имя", "Name")}<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={28}/></label><label className="avatar-upload">{avatar ? L("Фото", "Photo") : L("Аватар", "Avatar")}<input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setAvatar(String(reader.result)); reader.readAsDataURL(file); }}/></label><button className="language-button" onClick={() => setLang(lang === "ru" ? "en" : "ru")}>{lang === "ru" ? "ENG" : "РУС"}</button></div></div>}<div className="level-card"><div className="level-row"><b>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</b><span>{xp % 500} / 500 XP</span></div><div className="level-line"><span style={{width: `${levelProgress}%`}}/></div><p>{L(`Ещё ${100 - levelProgress} XP до следующего уровня`, `${100 - levelProgress} XP to the next level`)}</p></div><div className="settings-list"><button onClick={cycleGoal}><span className="settings-icon blue"><Icon name="target"/></span><span><b>{L("Цель шагов", "Daily step goal")}</b><small>{goalLabel} {L("в день", "per day")}</small></span><strong>›</strong></button><label className="reminder-setting"><span className="settings-icon purple"><Icon name="bell"/></span><span><b>{L("Напоминания", "Reminders")}</b><small>{L("Выбери удобное время", "Choose a convenient time")}</small></span><input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)}/></label><button onClick={() => { setSteps(0); showNotice("Данные за сегодня сброшены"); }}><span className="settings-icon orange"><Icon name="more"/></span><span><b>{L("Сбросить сегодня", "Reset today")}</b><small>{L("Начать день заново", "Start the day over")}</small></span><strong>›</strong></button></div></>;
-  return <div className="app-shell"><header className="topbar"><div className="brand"><span className="brand-mark ww-mark">WW</span><span>World in Walk</span></div><div className="online-dot"><span/> синхронизировано</div></header><main>{active === "home" && home}{active === "stats" && statsPage}{active === "rewards" && rewards}{active === "books" && books}{active === "profile" && profile}</main>{notice && <div className="toast"><Icon name="check" size={17}/>{notice}</div>}<nav className="bottom-nav">{[["home", L("Сегодня", "Today"), "home"], ["stats", L("Статистика", "Stats"), "chart"], ["rewards", L("Награды", "Rewards"), "gift"], ["books", L("Книги", "Books"), "book"], ["profile", L("Профиль", "Profile"), "user"]].map(([id, label, icon]) => <button className={active === id ? "active" : ""} key={id} onClick={() => setActive(id)}><Icon name={icon} size={21}/><span>{label}</span></button>)}</nav></div>;
-}
+    setWheelDate(todayKey);
+
+    window.setTimeout(() => {
+      if (prize.type === "coins") {
+        setCoins((value) => Math.max(0, value + prize.value));
+      }
+
+      if (prize.type === "xp") {
+        setBonusXp((value) => value + prize.value);
+      }
+
+      if (prize.type === "surprise") {
+        const surprise = Math.floor(Math.random() * 4);
+
+        if (surprise === 0) {
+          setCoins((v) => v + 100);
+          setWheelMessage("🎉 +100 WW");
+        }
+        if (surprise === 1) {
+          setBonusXp((v) => v + 150);
+          setWheelMessage("🎉 +150 XP");
+        }
+        if (surprise === 2) {
+          setCoins((v) => v + 75);
+          setWheelMessage("🎁 +75 WW");
+        }
+        if (surprise === 3) {
+          setWheelMessage("🏆 Редкий приз");
+        }
+
+        setWheelSpinning(false);
+        return;
+      }
+
+      if (prize.type === "coupon") {
+        setCoupons((items) => [
+          {
+            id: `${Date.now()}-wheel`,
+            title: L("Приз колеса фортуны", "Fortune wheel prize"),
+            status: "unused",
+            createdAt: new Date().toLocaleDateString(),
+          },
+          ...items,
+        ]);
+      }
+
+      setWheelMessage(prize.label);
+      setWheelSpinning(false);
+    }, 4500);
+  };
+
+  const fortuneCard = (
+    <>
+      <div className="section-heading compact">
+        <h3>{L("Колесо фортуны", "Fortune wheel")}</h3>
+      </div>
+      <div className="fortune-card">
+        <div className="fortune-stage">
+          <div className="wheel-pointer" />
+          <div className="fortune-wheel" style={{ transform: `rotate(${wheelRotation}deg)` }}>
+            <div className="wheel-center">WW</div>
+            {wheelPrizes.map((prize, index) => (
+              <span
+                key={index}
+                style={{
+                  "--angle": `${index * 45}deg`,
+                  "--counter-angle": `${-index * 45}deg`,
+                }}
+              >
+                {prize.label}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="fortune-copy">
+          <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
+          <small>
+            {wheelAvailable
+              ? L("Один прокрут в день. Остальные стоят 10 монет.", "One spin per day. Extra spins cost 10 coins.")
+              : L("Шанс на приз небольшой — за прокрут 10 монет.", "Small chance to win — 10 coins per spin.")}
+          </small>
+          <button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}>
+            <Icon name="wheel" size={15} />{" "}
+            {wheelSpinning
+              ? L("Крутится...", "Spinning...")
+              : wheelAvailable
+                ? L("Крутить бесплатно", "Free spin")
+                : L("Крутить за 10 монет", "Spin for 10 coins")}
+          </button>
+          {wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}
+        </div>
+      </div>
+    </>
+  );
+
+  const addSteps = (amount) => {
+    setSteps((v) => v + amount);
+    setCoins((v) => v + Math.floor(amount / 100));
+    showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`);
+  };
+
+  const stats = useMemo(
+    () => [
+      { icon: "feet", value: steps.toLocaleString("ru-RU"), label: L("шагов", "steps"), tone: "blue" },
+      { icon: "route", value: `${distance} км`, label: L("расстояние", "distance"), tone: "green" },
+      { icon: "flame", value: calories, label: "ккал", tone: "orange" },
+    ],
+    [steps, distance, calories, lang]
+  );
+
+  const sensorLabel =
+    sensorState === "active"
+      ? L("Датчик работает — шаги считаются автоматически", "Sensor is active — steps are counted automatically")
+      : sensorState === "denied"
+        ? L("Нет разрешения на физическую активность", "Physical activity permission is missing")
+        : sensorState === "unavailable"
+          ? L("Датчик шагов не найден на телефоне", "Step sensor is not available")
+          : L("Нажмите «Включить шагомер», чтобы начать подсчёт", "Tap Enable step counter to start");
+
+  const openPermissionSettings = async () => {
+    try {
+      const { WorldStepCounter } = await import("@world-in-walk/step-counter");
+      await WorldStepCounter.openSettings();
+    } catch (error) {
+      console.warn("Cannot open app settings", error);
+    }
+  };
+const home = (
+    <>
+      <section className="hero-card">
+        <div className="hero-top">
+          <div>
+            <p className="eyebrow">{L("ПОНЕДЕЛЬНИК, 14 ДЕКАБРЯ", "MONDAY, DECEMBER 14")}</p>
+            <h2>{L("Двигайся в своём ритме", "Move at your own pace")}</h2>
+          </div>
+          <button
+            className="round-button profile-hero-avatar"
+            onClick={() => setActive("profile")}
+            aria-label={L("Открыть профиль", "Open profile")}
+            style={avatar ? { backgroundImage: `url(${avatar})` } : {}}
+          >
+            {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+          </button>
+          <span className="hero-level-label">{L(`Уровень ${level}`, `Level ${level}`)}</span>
+        </div>
+        <div className="hero-main">
+          <ProgressRing progress={progress} lang={lang} walking={walking} />
+          <div className="hero-number">
+            <span>{steps.toLocaleString("ru-RU")}</span>
+            <small>{L("из", "of")} {goal.toLocaleString("ru-RU")} {L("шагов", "steps")}</small>
+            <div className="goal-line">
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <p>
+              {goal - steps > 0
+                ? `Осталось ${(goal - steps).toLocaleString("ru-RU")} шагов`
+                : L("Цель выполнена — отлично!", "Goal complete — great job!")}
+            </p>
+          </div>
+        </div>
+        <div className="hero-actions">
+          <button onClick={cycleGoal}>
+            <Icon name="target" size={17} /> {L("Цель:", "Goal:")} {goalLabel}
+          </button>
+          <button onClick={startSensor}>
+            <SneakerPair walking={walking} />{" "}
+            {sensorState === "active" ? L("Шагомер включён", "Step counter on") : L("Включить шагомер", "Enable step counter")}
+          </button>
+        </div>
+      </section>
+
+      {fortuneCard}
+
+      <LevelCard xp={xp} level={level} levelProgress={levelProgress} />
+
+      <div className={`sensor-banner ${sensorState}`}>
+        <span className="sensor-dot" />
+        <span>{sensorLabel}</span>
+        {sensorState === "denied" && (
+          <button className="permission-button" onClick={openPermissionSettings}>
+            {L("Открыть настройки", "Open settings")}
+          </button>
+        )}
+      </div>
+
+      <div className="stat-grid">
+        {stats.map((item) => (
+          <div className={`stat-card ${walking ? "motion" : ""}`} key={item.label}>
+            <div className={`stat-icon ${item.tone}`}>
+              {item.icon === "feet" ? <SneakerPair walking={walking} /> : <Icon name={item.icon} size={19} />}
+            </div>
+            <strong>{item.value}</strong>
+            <span>{item.label}</span>
+            {item.icon === "route" && (
+              <div className="metric-track">
+                <span style={{ width: `${Math.min(100, (steps / goal) * 100)}%` }} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <section className="section-heading">
+        <div>
+          <p className="eyebrow">ПРОГРЕСС</p>
+          <h3>{L("Твоя активность", "Your activity")}</h3>
+        </div>
+        <button className="link-button" onClick={() => setActive("stats")}>
+          {L("Вся статистика", "View all stats")} <span>→</span>
+        </button>
+      </section>
+
+      <div className="streak-card">
+        <div className="streak-icon">
+          <Icon name="flame" size={25} />
+        </div>
+        <div>
+          <strong>{steps > 0 ? L("Активность началась", "Activity started") : L("Начни первый день", "Start your first day")}</strong>
+          <p>
+            {steps > 0
+              ? L("Продолжай ходить — прогресс сохраняется", "Keep walking — your progress is saved")
+              : L("Каждый шаг будет записан здесь", "Every step will be recorded here")}
+          </p>
+        </div>
+        <span className="streak-badge">+{coins}</span>
+      </div>
+
+      <section className="section-heading compact">
+        <h3>{L("Напоминание", "Reminder")}</h3>
+      </section>
+      <div className="reminder-card">
+        <Icon name="bell" size={20} />
+        <div>
+          <b>{L("Время напоминания", "Reminder time")}</b>
+          <small>{L("Можно изменить в профиле", "Change it in Profile")}</small>
+        </div>
+        <strong>{reminderTime}</strong>
+      </div>
+    </>
+  );
+
+  const statsPage = (
+    <>
+      <div className="page-title">
+        <p className="eyebrow">{L("АНАЛИТИКА", "ANALYTICS")}</p>
+        <h2>{L("Статистика", "Statistics")}</h2>
+        <p>{L("Смотри, как меняется твоя активность", "See how your activity changes")}</p>
+      </div>
+      <WeekChart data={week} today={steps} lang={lang} goal={goalLabel} />
+      <div className="insight-card">
+        <span className="insight-mark">✦</span>
+        <div>
+          <strong>{L("Ты на правильном пути", "You are on the right track")}</strong>
+          <p>{L("Здесь появится твоя статистика после первых шагов.", "Your weekly statistics will appear after your first steps.")}</p>
+        </div>
+      </div>
+      <div className="detail-list">
+        <div>
+          <span>{L("Сегодня", "Today")}</span>
+          <b>{steps.toLocaleString("ru-RU")} {L("шагов", "steps")}</b>
+        </div>
+        <div>
+          <span>{L("Расстояние", "Distance")}</span>
+          <b>{distance} км</b>
+        </div>
+        <div>
+          <span>{L("Монеты за сегодня", "Coins today")}</span>
+          <b>{coins}</b>
+        </div>
+      </div>
+    </>
+  );
+
+  const rewards = (
+    <>
+      <div className="page-title">
+        <p className="eyebrow">{L("МОТИВАЦИЯ", "MOTIVATION")}</p>
+        <h2>{L("Награды", "Rewards")}</h2>
+        <p>{L("1 монета за 100 шагов · XP за каждый шаг", "1 coin per 100 steps · XP for every step")}</p>
+      </div>
+      <div className="balance-card">
+        <div>
+          <span>{L("Твой баланс", "Your balance")}</span>
+          <strong>{coins} <small>{L("монет", "coins")}</small></strong>
+        </div>
+        <CoinWW />
+      </div>
+
+      <div className="section-heading compact">
+        <h3>{L("Магазин", "Store")}</h3>
+      </div>
+      <div className="reward-grid">
+        <button onClick={() => buyCoupon(L("Кофе", "Coffee"), 100)}>
+          <span className="reward-emoji">☕</span>
+          <b>{L("Кофе", "Coffee")}</b>
+          <small>100 {L("монет", "coins")}</small>
+          <em>{L("Получить купон", "Get coupon")}</em>
+        </button>
+        <button onClick={() => buyCoupon(L("Музыка", "Music"), 300)}>
+          <span className="reward-emoji">🎧</span>
+          <b>{L("Музыка", "Music")}</b>
+          <small>300 {L("монет", "coins")}</small>
+          <em>{L("Получить купон", "Get coupon")}</em>
+        </button>
+        <button onClick={() => buyCoupon(L("Эко-бонус", "Eco bonus"), 500)}>
+          <span className="reward-emoji">🌿</span>
+          <b>{L("Эко-бонус", "Eco bonus")}</b>
+          <small>500 {L("монет", "coins")}</small>
+          <em>{L("Получить купон", "Get coupon")}</em>
+        </button>
+      </div>
+
+      <div className="section-heading compact">
+        <h3>{L("Мои купоны", "My coupons")}</h3>
+      </div>
+      <div className="coupon-tabs">
+        <button className={couponFilter === "all" ? "active" : ""} onClick={() => setCouponFilter("all")}>
+          {L("Все", "All")} ({coupons.length})
+        </button>
+        <button className={couponFilter === "unused" ? "active" : ""} onClick={() => setCouponFilter("unused")}>
+          {L("Не использованы", "Unused")} ({coupons.filter((coupon) => coupon.status === "unused").length})
+        </button>
+        <button className={couponFilter === "used" ? "active" : ""} onClick={() => setCouponFilter("used")}>
+          {L("Использованы", "Used")} ({coupons.filter((coupon) => coupon.status === "used").length})
+        </button>
+      </div>
+      <div className="coupon-list">
+        {filteredCoupons.length === 0 ? (
+          <div className="empty-coupon">{L("Купонов пока нет", "No coupons yet")}</div>
+        ) : (
+          filteredCoupons.map((coupon) => (
+            <div className={`coupon-card ${coupon.status}`} key={coupon.id}>
+              <span className="coupon-icon">{coupon.status === "used" ? "✓" : "●"}</span>
+              <div>
+                <b>{coupon.title}</b>
+                <small>
+                  {coupon.status === "used" ? L("Использован", "Used") : L("Не использован", "Unused")} · {coupon.createdAt}
+                </small>
+              </div>
+              {coupon.status === "unused" && (
+                <button onClick={() => useCoupon(coupon.id)}>{L("Использовать", "Use")}</button>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </>
+  );
+
+  const books = (
+    <>
+      <div className="page-title">
+        <p className="eyebrow">{L("КОЛЛЕКЦИЯ", "COLLECTION")}</p>
+        <h2>{L("Карточки", "Cards")}</h2>
+        <p>{L("За каждую выполненную цель ты получаешь новую медаль-карту", "Complete goals to collect a new medal card")}</p>
+      </div>
+      <div className="collection-grid">
+        {goalCards
+          .filter((card) => claimedGoals.includes(card.steps))
+          .map((card) => (
+            <article className={`goal-card ${card.tone}`} key={card.steps}>
+              <div className="goal-card-top">
+                <span className="goal-medal">WW</span>
+                <span className="goal-card-steps">
+                  {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString("ru-RU")} ${L("шагов", "steps")}`}
+                </span>
+              </div>
+              <div className="goal-card-sneakers">
+                <SneakerPair walking={false} variant={card.tone} />
+              </div>
+              <h3>{card.title}</h3>
+              <p>{card.subtitle}</p>
+              <b>{L("Цель выполнена", "Goal completed")}</b>
+            </article>
+          ))}
+        {claimedGoals.length === 0 && (
+          <div className="empty-coupon">
+            {L("Выполни первую цель — здесь появится твоя карточка", "Complete your first goal and your card will appear here")}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  const profile = (
+    <>
+      <div className="profile-header">
+        <div className="avatar" style={avatar ? { backgroundImage: `url(${avatar})` } : {}}>
+          {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+        </div>
+        <div>
+          <p className="eyebrow">{L("ТВОЙ ПРОФИЛЬ", "YOUR PROFILE")}</p>
+          <h2>{profileName}</h2>
+          <p>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</p>
+        </div>
+        <button
+          className="round-button"
+          onClick={() => setProfileMenu(true)}
+          aria-label={L("Открыть меню профиля", "Open profile menu")}
+        >
+          <Icon name="more" size={19} />
+        </button>
+      </div>
+
+      {profileMenu && (
+        <div className="profile-menu">
+          <div className="profile-menu-head">
+            <b>{L("Настройки профиля", "Profile settings")}</b>
+            <button onClick={() => setProfileMenu(false)}>×</button>
+          </div>
+          <div className="profile-menu-controls">
+            <label>
+              {L("Имя", "Name")}
+              <input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={28} />
+            </label>
+            <label className="avatar-upload">
+              {avatar ? L("Фото", "Photo") : L("Аватар", "Avatar")}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setAvatar(String(reader.result));
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+            <button className="language-button" onClick={() => setLang(lang === "ru" ? "en" : "ru")}>
+              {lang === "ru" ? "ENG" : "РУС"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="level-card">
+        <div className="level-row">
+          <b>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</b>
+          <span>{xp % 500} / 500 XP</span>
+        </div>
+        <div className="level-line">
+          <span style={{ width: `${levelProgress}%` }} />
+        </div>
+        <p>{L(`Ещё ${100 - levelProgress} XP до следующего уровня`, `${100 - levelProgress} XP to the next level`)}</p>
+      </div>
+
+      <div className="settings-list">
+        <button onClick={cycleGoal}>
+          <span className="settings-icon blue"><Icon name="target" /></span>
+          <span>
+            <b>{L("Цель шагов", "Daily step goal")}</b>
+            <small>{goalLabel} {L("в день", "per day")}</small>
+          </span>
+          <strong>›</strong>
+        </button>
+        <label className="reminder-setting">
+          <span className="settings-icon purple"><Icon name="bell" /></span>
+          <span>
+            <b>{L("Напоминания", "Reminders")}</b>
+            <small>{L("Выбери удобное время", "Choose a convenient time")}</small>
+          </span>
+          <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} />
+        </label>
+        <button
+          onClick={() => {
+            setSteps(0);
+            showNotice("Данные за сегодня сброшены");
+          }}
+        >
+          <span className="settings-icon orange"><Icon name="more" /></span>
+          <span>
+            <b>{L("Сбросить сегодня", "Reset today")}</b>
+            <small>{L("Начать день заново", "Start the day over")}</small>
+          </span>
+          <strong>›</strong>
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark ww-mark">WW</span>
+          <span>World in Walk</span>
+        </div>
+        <div className="online-dot">
+          <span /> синхронизировано
+        </div>
+      </header>
+
+      <main>
+        {active === "home" && home}
+        {active === "stats" && statsPage}
+        {active === "rewards" && rewards}
+        {active === "books" && books}
+        {active === "profile" && profile}
+      </main>
+
+      {notice && (
+        <div className="toast">
+          <Icon name="check" size={17} />
+          {notice}
+        </div>
+      )}
+
+      <nav className="bottom-nav">
+        {[
+          ["home", L("Сегодня", "Today"), "home"],
+          ["stats", L("Статистика", "Stats"), "chart"],
+          ["rewards", L("Награды", "Rewards"), "gift"],
+          ["books", L("Книги", "Books"), "book"],
+          ["profile", L("Профиль", "Profile"), "user"],
+        ].map(([id, label, icon]) => (
+          <button className={active === id ? "active" : ""} key={id} onClick={() => setActive(id)}>
+            <Icon name={icon} size={21} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+                                                }
