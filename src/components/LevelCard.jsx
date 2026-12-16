@@ -5,8 +5,7 @@ export default function LevelCard({
 }) {
   const nextLevel = level + 1;
 
-  const needXP =
-    500 - (xp % 500);
+  const needXP = 500 - (xp % 500);
 
   return (
     <div className="xp-card">
@@ -14,9 +13,7 @@ export default function LevelCard({
         <div>
           <span>Опыт</span>
 
-          <strong>
-            {xp} XP
-          </strong>
+          <strong>{xp} XP</strong>
         </div>
 
         <div className="xp-level">
