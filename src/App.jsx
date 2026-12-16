@@ -302,6 +302,10 @@ export default function App() {
         setCoins((value) => Math.max(0, value + prize.value));
       }
 
+      if (prize.type === "steps") {
+        setSteps((value) => Math.max(0, value + prize.value));
+      }
+
       if (prize.type === "xp") {
         setBonusXp((value) => value + prize.value);
       }
