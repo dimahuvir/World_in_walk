@@ -274,6 +274,10 @@ export default function App() {
     { label: "0", type: "nothing", value: 0 },
     { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
   ];
+  const wheelLabels = [
+    L("+1", "+1"), "0", "−10", "−100", "+2 XP", "−1000", "+2",
+    L("Купон", "Coupon"), "0", "−100",
+  ];
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
@@ -375,7 +379,7 @@ export default function App() {
                   "--counter-angle": `${-index * 36}deg`,
                 }}
               >
-                {prize.label}
+                {wheelLabels[index]}
               </span>
             ))}
           </div>
