@@ -213,13 +213,13 @@ export default function App() {
   const goalOptions = [1000, 3000, 5000, 8000, 10000, 12000, 20000];
 
   const goalCards = [
-    { steps: 1000, title: L("Первый шаг", "First Step"), subtitle: L("Карта начала пути", "The beginning of the journey"), tone: "mint" },
-    { steps: 3000, title: L("Городской ходок", "City Walker"), subtitle: L("Карта ритма города", "The city rhythm card"), tone: "blue" },
-    { steps: 5000, title: L("Следопыт", "Trail Seeker"), subtitle: L("Карта уверенного маршрута", "The confident route card"), tone: "orange" },
-    { steps: 8000, title: L("Покоритель дня", "Day Conqueror"), subtitle: L("Карта большой цели", "The big goal card"), tone: "purple" },
-    { steps: 10000, title: L("Марафонец", "Marathoner"), subtitle: L("Карта десяти тысяч шагов", "The ten-thousand-step card"), tone: "gold" },
-    { steps: 12000, title: L("Мастер движения", "Movement Master"), subtitle: L("Карта выносливости", "The endurance card"), tone: "teal" },
-    { steps: 20000, title: "MAX", subtitle: L("Легендарная карта", "The legendary card"), tone: "red" },
+    { steps: 1000, title: L("Первый шаг", "First Step"), subtitle: L("Карта начала пути", "The beginning of the journey"), tone: "mint", asset: "/cards/winged-mint.png" },
+    { steps: 3000, title: L("Городской ходок", "City Walker"), subtitle: L("Карта ритма города", "The city rhythm card"), tone: "blue", asset: "/cards/winged-blue.png" },
+    { steps: 5000, title: L("Следопыт", "Trail Seeker"), subtitle: L("Карта уверенного маршрута", "The confident route card"), tone: "orange", asset: "/cards/winged-orange.png" },
+    { steps: 8000, title: L("Покоритель дня", "Day Conqueror"), subtitle: L("Карта большой цели", "The big goal card"), tone: "purple", asset: "/cards/winged-purple.png" },
+    { steps: 10000, title: L("Марафонец", "Marathoner"), subtitle: L("Карта десяти тысяч шагов", "The ten-thousand-step card"), tone: "gold", asset: "/cards/winged-orange.png", assetClass: "gold-wings" },
+    { steps: 12000, title: L("Мастер движения", "Movement Master"), subtitle: L("Карта выносливости", "The endurance card"), tone: "teal", asset: "/cards/winged-blue.png", assetClass: "teal-wings" },
+    { steps: 20000, title: "MAX", subtitle: L("Легендарная карта", "The legendary card"), tone: "red", asset: "/cards/winged-orange.png", assetClass: "red-wings" },
   ];
 
   useEffect(() => {
@@ -259,14 +259,14 @@ export default function App() {
   const calories = Math.round(steps * 0.045);
 
   const wheelPrizes = [
-    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
-    { label: "+10 WW", type: "coins", value: 10 },
-    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
-    { label: "+20 WW", type: "coins", value: 20 },
-    { label: "x2 XP", type: "xp", value: 50 },
-    { label: L("Пусто", "Empty"), type: "nothing", value: 0 },
-    { label: "+50 WW", type: "coins", value: 50 },
-    { label: L("Сюрприз", "Surprise"), type: "surprise", value: 0 },
+    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1 },
+    { label: "0", type: "nothing", value: 0 },
+    { label: L("−10 монет", "−10 coins"), type: "coins", value: -10 },
+    { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
+    { label: L("+2 XP", "+2 XP"), type: "xp", value: 2 },
+    { label: L("−1000 шагов", "−1000 steps"), type: "steps", value: -1000 },
+    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
+    { label: L("Купон", "Coupon"), type: "coupon", value: 0 },
   ];
 
   const todayKey = new Date().toISOString().slice(0, 10);
@@ -345,6 +345,7 @@ export default function App() {
       setWheelSpinning(false);
     }, 4500);
   };
+
 
   const fortuneCard = (
     <>
@@ -663,7 +664,7 @@ const home = (
                 </span>
               </div>
               <div className="goal-card-sneakers">
-                <SneakerPair walking={false} variant={card.tone} />
+                <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} />
               </div>
               <h3>{card.title}</h3>
               <p>{card.subtitle}</p>
@@ -820,3 +821,4 @@ const home = (
     </div>
   );
                                                 }
+
