@@ -34,6 +34,10 @@ function Icon({ name, size = 22 }) {
   );
 }
 
+function WingedLogo({ walking = false, className = "" }) {
+  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} src="/cards/winged-mint.png" alt="Winged sandals" />;
+}
+
 function ProgressRing({ progress, lang = "ru", walking = false }) {
   const r = 92;
   const c = 2 * Math.PI * r;
@@ -46,7 +50,7 @@ function ProgressRing({ progress, lang = "ru", walking = false }) {
       <div className="ring-content">
         <span className="ring-number">{Math.round(progress)}%</span>
         <span className="ring-caption">{lang === "ru" ? "цель дня" : "daily goal"}</span>
-        <SneakerPair walking={walking} />
+        <WingedLogo walking={walking} className="ring-winged-logo" />
       </div>
     </div>
   );
@@ -267,11 +271,13 @@ export default function App() {
     { label: L("−1000 шагов", "−1000 steps"), type: "steps", value: -1000 },
     { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
     { label: L("Купон", "Coupon"), type: "coupon", value: 0 },
+    { label: "0", type: "nothing", value: 0 },
+    { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
   ];
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
-  const spinCost = 10;
+  const spinCost = 5;
   const canSpinWheel = wheelAvailable || coins >= spinCost;
 
   const spinWheel = () => {
@@ -365,8 +371,8 @@ export default function App() {
               <span
                 key={index}
                 style={{
-                  "--angle": `${index * 45}deg`,
-                  "--counter-angle": `${-index * 45}deg`,
+                  "--angle": `${index * 36}deg`,
+                  "--counter-angle": `${-index * 36}deg`,
                 }}
               >
                 {prize.label}
@@ -378,8 +384,8 @@ export default function App() {
           <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
           <small>
             {wheelAvailable
-              ? L("Один прокрут в день. Остальные стоят 10 монет.", "One spin per day. Extra spins cost 10 coins.")
-              : L("Шанс на приз небольшой — за прокрут 10 монет.", "Small chance to win — 10 coins per spin.")}
+              ? L("Один прокрут в день. Дополнительные — за 5 монет.", "One spin per day. Extra spins cost 5 coins.")
+              : L("Шанс выигрыша — 40%. Каждый дополнительный прокрут стоит 5 монет.", "Win chance is 40%. Each extra spin costs 5 coins.")}
           </small>
           <button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}>
             <Icon name="wheel" size={15} />{" "}
@@ -387,7 +393,7 @@ export default function App() {
               ? L("Крутится...", "Spinning...")
               : wheelAvailable
                 ? L("Крутить бесплатно", "Free spin")
-                : L("Крутить за 10 монет", "Spin for 10 coins")}
+                : <><span>{L("Играть за 5", "Play for 5")}</span><span className="coin-symbol">WW</span></>}
           </button>
           {wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}
         </div>
@@ -404,7 +410,7 @@ export default function App() {
   const stats = useMemo(
     () => [
       { icon: "feet", value: steps.toLocaleString("ru-RU"), label: L("шагов", "steps"), tone: "blue" },
-      { icon: "route", value: `${distance} км`, label: L("расстояние", "distance"), tone: "green" },
+      { icon: "route", value: distance, label: "км", tone: "green" },
       { icon: "flame", value: calories, label: "ккал", tone: "orange" },
     ],
     [steps, distance, calories, lang]
@@ -465,7 +471,7 @@ const home = (
             <Icon name="target" size={17} /> {L("Цель:", "Goal:")} {goalLabel}
           </button>
           <button onClick={startSensor}>
-            <SneakerPair walking={walking} />{" "}
+            <WingedLogo walking={walking} className="action-winged-logo" />{" "}
             {sensorState === "active" ? L("Шагомер включён", "Step counter on") : L("Включить шагомер", "Enable step counter")}
           </button>
         </div>
@@ -489,7 +495,7 @@ const home = (
         {stats.map((item) => (
           <div className={`stat-card ${walking ? "motion" : ""}`} key={item.label}>
             <div className={`stat-icon ${item.tone}`}>
-              {item.icon === "feet" ? <SneakerPair walking={walking} /> : <Icon name={item.icon} size={19} />}
+              {item.icon === "feet" ? <WingedLogo walking={walking} className="stat-winged-logo" /> : <Icon name={item.icon} size={19} />}
             </div>
             <strong>{item.value}</strong>
             <span>{item.label}</span>
@@ -785,7 +791,7 @@ const home = (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark ww-mark">WW</span>
+          <span className="brand-mark winged-brand"><WingedLogo /></span>
           <span>World in Walk</span>
         </div>
         <div className="online-dot">
