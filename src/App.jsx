@@ -136,6 +136,7 @@ export default function App() {
   });
 
   const lastSensorSteps = useRef(0);
+  const sensorActiveRef = useRef(false);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
   const L = (ru, en) => (lang === "ru" ? ru : en);
 
@@ -219,6 +220,7 @@ export default function App() {
       await WorldStepCounter.removeAllListeners();
       await WorldStepCounter.addListener("measurement", (measurement) => applySensorTotal(measurement.numberOfSteps));
       await WorldStepCounter.startMeasurementUpdates();
+      sensorActiveRef.current = true;
       setSensorState("active");
     } catch (error) {
       console.warn("Pedometer unavailable", error);
@@ -233,7 +235,21 @@ export default function App() {
       if (document.visibilityState === "visible") startSensor(true);
     };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    // Подстраховка: раз в секунду сверяемся с датчиком, чтобы ни один шаг не потерялся
+    const poll = window.setInterval(async () => {
+      if (!sensorActiveRef.current || document.visibilityState !== "visible") return;
+      try {
+        const { WorldStepCounter } = await import("@world-in-walk/step-counter");
+        const measurement = await WorldStepCounter.getMeasurement();
+        applySensorTotal(measurement.numberOfSteps);
+      } catch (error) {
+        /* ничего: следующая проверка через секунду */
+      }
+    }, 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(poll);
+    };
   }, []);
 
   const progress = Math.min(100, (steps / goal) * 100);
@@ -559,16 +575,11 @@ const home = (
       <div className="stat-grid">
         {stats.map((item) => (
           <div className={`stat-card ${walking ? "motion" : ""}`} key={item.label}>
-            <div className={`stat-icon ${item.tone}`}>
+            <div className={`stat-icon ${item.tone}`} style={{ width: 40, height: 38, borderRadius: 14, marginBottom: 9, flex: "none" }}>
               {item.icon === "feet" ? <WingedLogo walking={walking} className="stat-winged-logo" /> : <Icon name={item.icon} size={19} />}
             </div>
             <strong>{item.value}</strong>
             <span>{item.label}</span>
-            {item.icon === "route" && (
-              <div className="metric-track">
-                <span style={{ width: `${Math.min(100, (steps / goal) * 100)}%` }} />
-              </div>
-            )}
           </div>
         ))}
       </div>
