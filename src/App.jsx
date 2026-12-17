@@ -388,10 +388,10 @@ export default function App() {
         <h3>{L("Колесо фортуны", "Fortune wheel")}</h3>
       </div>
       <div className="fortune-card">
-        <div className="fw-stage">
-          <div className="fw-pointer" />
-          <div className="fw-rim">
-            <svg className="fw-wheel" viewBox="0 0 200 200" style={{ transform: `rotate(${wheelRotation}deg)` }}>
+        <div className="fw-stage" style={{ position: "relative", flex: "none", width: 156, height: 156, marginTop: 10 }}>
+          <div className="fw-pointer" style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", zIndex: 3, width: 0, height: 0, borderLeft: "10px solid transparent", borderRight: "10px solid transparent", borderTop: "20px solid #fff" }} />
+          <div className="fw-rim" style={{ width: "100%", height: "100%", boxSizing: "border-box", borderRadius: "50%", padding: 6, background: "linear-gradient(180deg,#f8d77a,#c8932b)", boxShadow: "0 4px 0 #a5731c" }}>
+            <svg className="fw-wheel" viewBox="0 0 200 200" style={{ display: "block", width: "100%", height: "100%", borderRadius: "50%", transform: `rotate(${wheelRotation}deg)`, transition: "transform 4.2s cubic-bezier(.12,.6,.08,1)", boxShadow: "0 0 0 3px #fff3c4" }}>
               {wheelPrizes.map((prize, index) => {
                 const face = wheelFaces[index];
                 const mid = index * wheelStep + wheelStep / 2;
@@ -400,11 +400,11 @@ export default function App() {
                     <path d={wheelSector(index)} fill={wheelColors[index]} stroke="#fff8d6" strokeWidth="1.6" />
                     <g transform={`rotate(${mid - 90} 100 100)`} fill="#14214d" textAnchor="end" fontWeight="800">
                       {face.length === 1 ? (
-                        <text x="87" y="100" dominantBaseline="central" fontSize="13">{face[0]}</text>
+                        <text x="186" y="100" dominantBaseline="central" fontSize="13">{face[0]}</text>
                       ) : (
                         <>
-                          <text x="87" y="93" dominantBaseline="central" fontSize="14">{face[0]}</text>
-                          <text x="87" y="107" dominantBaseline="central" fontSize="10.5">{face[1]}</text>
+                          <text x="186" y="93" dominantBaseline="central" fontSize="14">{face[0]}</text>
+                          <text x="186" y="107" dominantBaseline="central" fontSize="10.5">{face[1]}</text>
                         </>
                       )}
                     </g>
@@ -413,7 +413,7 @@ export default function App() {
               })}
             </svg>
           </div>
-          <div className="fw-hub">WW</div>
+          <div className="fw-hub" style={{ position: "absolute", top: "50%", left: "50%", width: 34, height: 34, transform: "translate(-50%,-50%)", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "#1b2f66", border: "3px solid #fff3c4", boxSizing: "border-box", color: "#fff", fontSize: 11, fontWeight: 800 }}>WW</div>
         </div>
         <div className="fortune-copy">
           <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
