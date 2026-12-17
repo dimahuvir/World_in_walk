@@ -274,10 +274,26 @@ export default function App() {
     { label: "0", type: "nothing", value: 0 },
     { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
   ];
-  const wheelLabels = [
-    L("+1", "+1"), "0", "−10", "−100", "+2 XP", "−1000", "+2",
-    L("Купон", "Coupon"), "0", "−100",
+  const wheelFaces = [
+    [L("+1", "+1"), L("монета", "coin")],
+    ["0"],
+    ["−10", L("монет", "coins")],
+    ["−100", L("шагов", "steps")],
+    ["+2", "XP"],
+    ["−1000", L("шагов", "steps")],
+    ["+2", L("монеты", "coins")],
+    [L("Купон", "Coupon")],
+    ["0"],
+    ["−100", L("шагов", "steps")],
   ];
+  const wheelColors = ["#ef9a72", "#7ca5e5", "#e8b44e", "#e56f6f", "#a98be0", "#6cc3a5", "#a9d95c", "#ef9a72", "#7ca5e5", "#e8b44e"];
+  const wheelStep = 360 / wheelPrizes.length;
+  const wheelPoint = (angle, radius) => {
+    const rad = (angle * Math.PI) / 180;
+    return `${(100 + radius * Math.sin(rad)).toFixed(2)} ${(100 - radius * Math.cos(rad)).toFixed(2)}`;
+  };
+  const wheelSector = (index) =>
+    `M100 100 L${wheelPoint(index * wheelStep, 94)} A94 94 0 0 1 ${wheelPoint((index + 1) * wheelStep, 94)} Z`;
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const wheelAvailable = wheelDate !== todayKey;
@@ -301,9 +317,14 @@ export default function App() {
     const index = Math.floor(Math.random() * wheelPrizes.length);
     const prize = wheelPrizes[index];
 
-    setWheelRotation(
-      (value) => value + 2880 + (360 - index * (360 / wheelPrizes.length)) + 22
-    );
+    const sectorCenter = index * wheelStep + wheelStep / 2;
+    const jitter = (Math.random() - 0.5) * wheelStep * 0.6;
+    setWheelRotation((value) => {
+      const current = ((value % 360) + 360) % 360;
+      const target = (((-(sectorCenter + jitter)) % 360) + 360) % 360;
+      const delta = (((target - current) % 360) + 360) % 360;
+      return value + 360 * 5 + delta;
+    });
 
     setWheelDate(todayKey);
 
@@ -367,22 +388,32 @@ export default function App() {
         <h3>{L("Колесо фортуны", "Fortune wheel")}</h3>
       </div>
       <div className="fortune-card">
-        <div className="fortune-stage">
-          <div className="wheel-pointer" />
-          <div className="fortune-wheel" style={{ transform: `rotate(${wheelRotation}deg)` }}>
-            <div className="wheel-center">WW</div>
-            {wheelPrizes.map((prize, index) => (
-              <span
-                key={index}
-                style={{
-                  "--angle": `${index * 36}deg`,
-                  "--counter-angle": `${-index * 36}deg`,
-                }}
-              >
-                {wheelLabels[index]}
-              </span>
-            ))}
+        <div className="fw-stage">
+          <div className="fw-pointer" />
+          <div className="fw-rim">
+            <svg className="fw-wheel" viewBox="0 0 200 200" style={{ transform: `rotate(${wheelRotation}deg)` }}>
+              {wheelPrizes.map((prize, index) => {
+                const face = wheelFaces[index];
+                const mid = index * wheelStep + wheelStep / 2;
+                return (
+                  <g key={index}>
+                    <path d={wheelSector(index)} fill={wheelColors[index]} stroke="#fff8d6" strokeWidth="1.6" />
+                    <g transform={`rotate(${mid - 90} 100 100)`} fill="#14214d" textAnchor="end" fontWeight="800">
+                      {face.length === 1 ? (
+                        <text x="87" y="100" dominantBaseline="central" fontSize="13">{face[0]}</text>
+                      ) : (
+                        <>
+                          <text x="87" y="93" dominantBaseline="central" fontSize="14">{face[0]}</text>
+                          <text x="87" y="107" dominantBaseline="central" fontSize="10.5">{face[1]}</text>
+                        </>
+                      )}
+                    </g>
+                  </g>
+                );
+              })}
+            </svg>
           </div>
+          <div className="fw-hub">WW</div>
         </div>
         <div className="fortune-copy">
           <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
