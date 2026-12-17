@@ -305,16 +305,16 @@ export default function App() {
     { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
   ];
   const wheelFaces = [
-    [L("+1", "+1"), L("монета", "coin")],
+    ["+1", L("мон.", "coin")],
     ["0"],
-    ["−10", L("монет", "coins")],
-    ["−100", L("шагов", "steps")],
+    ["−10", L("мон.", "coins")],
+    ["−100", L("шаг", "steps")],
     ["+2", "XP"],
-    ["−1000", L("шагов", "steps")],
-    ["+2", L("монеты", "coins")],
+    ["−1000", L("шаг", "steps")],
+    ["+2", L("мон.", "coins")],
     [L("Купон", "Coupon")],
     ["0"],
-    ["−100", L("шагов", "steps")],
+    ["−100", L("шаг", "steps")],
   ];
   const wheelColors = ["#ef9a72", "#7ca5e5", "#e8b44e", "#e56f6f", "#a98be0", "#6cc3a5", "#a9d95c", "#ef9a72", "#7ca5e5", "#e8b44e"];
   const wheelStep = 360 / wheelPrizes.length;
@@ -417,8 +417,8 @@ export default function App() {
       <div className="section-heading compact">
         <h3>{L("Колесо фортуны", "Fortune wheel")}</h3>
       </div>
-      <div className="fortune-card">
-        <div className="fw-stage" style={{ position: "relative", flex: "none", width: 170, height: 170, marginTop: 6 }}>
+      <div className="fortune-card" style={{ gap: 12 }}>
+        <div className="fw-stage" style={{ position: "relative", flex: "none", width: 160, height: 160, marginTop: 6 }}>
           <div className="fw-pointer" style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", zIndex: 3, width: 0, height: 0, borderLeft: "10px solid transparent", borderRight: "10px solid transparent", borderTop: "20px solid #fff" }} />
           <div className="fw-rim" style={{ width: "100%", height: "100%", boxSizing: "border-box", borderRadius: "50%", padding: 6, background: "linear-gradient(180deg,#f8d77a,#c8932b)", boxShadow: "0 4px 0 #a5731c" }}>
             <svg className="fw-wheel" viewBox="0 0 200 200" style={{ display: "block", width: "100%", height: "100%", borderRadius: "50%", transform: `rotate(${wheelRotation}deg)`, transition: "transform 4.2s cubic-bezier(.12,.6,.08,1)", boxShadow: "0 0 0 3px #fff3c4" }}>
@@ -430,11 +430,11 @@ export default function App() {
                     <path d={wheelSector(index)} fill={wheelColors[index]} stroke="#fff8d6" strokeWidth="1.6" />
                     <g transform={`rotate(${mid - 90} 100 100)`} fill="#14214d" textAnchor="end" fontWeight="800">
                       {face.length === 1 ? (
-                        <text x="186" y="100" dominantBaseline="central" fontSize="17">{face[0]}</text>
+                        <text x="186" y="100" dominantBaseline="central" fontSize="19">{face[0]}</text>
                       ) : (
                         <>
-                          <text x="186" y="92" dominantBaseline="central" fontSize="17">{face[0]}</text>
-                          <text x="186" y="110" dominantBaseline="central" fontSize="13">{face[1]}</text>
+                          <text x="186" y="90" dominantBaseline="central" fontSize="20">{face[0]}</text>
+                          <text x="186" y="110" dominantBaseline="central" fontSize="15">{face[1]}</text>
                         </>
                       )}
                     </g>
@@ -445,14 +445,14 @@ export default function App() {
           </div>
           <div className="fw-hub" style={{ position: "absolute", top: "50%", left: "50%", width: 38, height: 38, transform: "translate(-50%,-50%)", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "#1b2f66", border: "3px solid #fff3c4", boxSizing: "border-box", color: "#fff", fontSize: 12, fontWeight: 800 }}>WW</div>
         </div>
-        <div className="fortune-copy">
+        <div className="fortune-copy" style={{ flex: "1 1 0", minWidth: 0 }}>
           <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
           <small>
             {wheelAvailable
               ? L("Один прокрут в день. Дополнительные — за 5 монет.", "One spin per day. Extra spins cost 5 coins.")
               : L("Шанс выигрыша — 40%. Каждый дополнительный прокрут стоит 5 монет.", "Win chance is 40%. Each extra spin costs 5 coins.")}
           </small>
-          <button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning}>
+          <button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning} style={{ minWidth: 0, width: "100%", maxWidth: "100%", boxSizing: "border-box", justifyContent: "center", padding: "9px 6px", gap: 4, fontSize: 11, whiteSpace: "nowrap" }}>
             <Icon name="wheel" size={15} />{" "}
             {wheelSpinning
               ? L("Крутится...", "Spinning...")
