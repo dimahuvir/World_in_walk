@@ -88,6 +88,11 @@ function SneakerPair({ walking, variant = "" }) {
   );
 }
 
+function localDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function App() {
   const [active, setActive] = useState("home");
   const [steps, setSteps] = useState(() => {
@@ -154,11 +159,46 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2600);
   };
 
-  const startSensor = async () => {
+  // Принимает "шаги за сегодня" от датчика и добавляет к шагам только разницу,
+  // поэтому бонусные шаги с колеса не пропадают, а шаги, пройденные при закрытом
+  // приложении, догоняются при следующем запуске.
+  const applySensorTotal = (rawValue) => {
+    const live = Math.max(0, Number(rawValue || 0));
+    const day = localDay();
+    const savedDay = localStorage.getItem("wiw_sensor_day");
+    const saved = Number(localStorage.getItem("wiw_sensor_last")) || 0;
+    let delta = 0;
+    if (savedDay === day) {
+      delta = live >= saved ? live - saved : live;
+      if (delta > 0 && delta < 100000) setSteps((value) => value + delta);
+      else delta = 0;
+    } else {
+      delta = savedDay ? live : 0;
+      setSteps(live);
+      if (!savedDay) coinRemainder.current = live % 100;
+    }
+    localStorage.setItem("wiw_sensor_day", day);
+    localStorage.setItem("wiw_sensor_last", String(live));
+    lastSensorSteps.current = live;
+    if (delta > 0) {
+      coinRemainder.current += delta;
+      const earned = Math.floor(coinRemainder.current / 100);
+      coinRemainder.current %= 100;
+      localStorage.setItem("wiw_coin_remainder", String(coinRemainder.current));
+      if (earned > 0) setCoins((value) => value + earned);
+      setWalking(true);
+      window.clearTimeout(window.__wiwWalkTimer);
+      window.__wiwWalkTimer = window.setTimeout(() => setWalking(false), 900);
+    }
+  };
+
+  // silent = true: запуск без запросов и сообщений (при открытии приложения)
+  const startSensor = async (silent = false) => {
     try {
       const { WorldStepCounter } = await import("@world-in-walk/step-counter");
       let permission = await WorldStepCounter.checkPermissions();
       if (permission.activityRecognition !== "granted") {
+        if (silent) return;
         permission = await WorldStepCounter.requestPermissions();
       }
       if (permission.activityRecognition !== "granted") {
@@ -166,7 +206,7 @@ export default function App() {
       }
       if (permission.activityRecognition !== "granted") {
         setSensorState("denied");
-        showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings"));
+        if (!silent) showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings"));
         return;
       }
       const available = await WorldStepCounter.isAvailable();
@@ -175,36 +215,26 @@ export default function App() {
         return;
       }
       const currentMeasurement = await WorldStepCounter.getMeasurement();
-      const currentDaySteps = Math.max(0, Number(currentMeasurement.numberOfSteps || 0));
-      lastSensorSteps.current = currentDaySteps;
-      coinRemainder.current = currentDaySteps % 100;
-      localStorage.setItem("wiw_coin_remainder", String(coinRemainder.current));
-      setSteps(currentDaySteps);
+      applySensorTotal(currentMeasurement.numberOfSteps);
       await WorldStepCounter.removeAllListeners();
-      await WorldStepCounter.addListener("measurement", (measurement) => {
-        const live = Math.max(0, Number(measurement.numberOfSteps || 0));
-        const previous = lastSensorSteps.current;
-        const delta = live >= previous ? live - previous : live;
-        if (delta > 0 && delta < 100000) {
-          setSteps((value) => value + delta);
-          coinRemainder.current += delta;
-          const earned = Math.floor(coinRemainder.current / 100);
-          coinRemainder.current %= 100;
-          localStorage.setItem("wiw_coin_remainder", String(coinRemainder.current));
-          if (earned > 0) setCoins((value) => value + earned);
-          setWalking(true);
-          window.clearTimeout(window.__wiwWalkTimer);
-          window.__wiwWalkTimer = window.setTimeout(() => setWalking(false), 900);
-        }
-        lastSensorSteps.current = live;
-      });
+      await WorldStepCounter.addListener("measurement", (measurement) => applySensorTotal(measurement.numberOfSteps));
       await WorldStepCounter.startMeasurementUpdates();
       setSensorState("active");
     } catch (error) {
       console.warn("Pedometer unavailable", error);
-      setSensorState("unavailable");
+      if (!silent) setSensorState("unavailable");
     }
   };
+
+  // Шагомер включается сам при открытии приложения и при возврате в него
+  useEffect(() => {
+    startSensor(true);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") startSensor(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   const progress = Math.min(100, (steps / goal) * 100);
   const xp = Math.floor(steps / 10) + bonusXp;
@@ -295,7 +325,7 @@ export default function App() {
   const wheelSector = (index) =>
     `M100 100 L${wheelPoint(index * wheelStep, 94)} A94 94 0 0 1 ${wheelPoint((index + 1) * wheelStep, 94)} Z`;
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = localDay();
   const wheelAvailable = wheelDate !== todayKey;
   const spinCost = 5;
   const canSpinWheel = wheelAvailable || coins >= spinCost;
@@ -473,7 +503,7 @@ const home = (
       <section className="hero-card">
         <div className="hero-top">
           <div>
-            <p className="eyebrow">{L("ПОНЕДЕЛЬНИК, 14 ДЕКАБРЯ", "MONDAY, DECEMBER 14")}</p>
+            <p className="eyebrow">{new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</p>
             <h2>{L("Двигайся в своём ритме", "Move at your own pace")}</h2>
           </div>
           <button
@@ -505,7 +535,7 @@ const home = (
           <button onClick={cycleGoal}>
             <Icon name="target" size={17} /> {L("Цель:", "Goal:")} {goalLabel}
           </button>
-          <button onClick={startSensor}>
+          <button onClick={() => startSensor(false)}>
             <WingedLogo walking={walking} className="action-winged-logo" />{" "}
             {sensorState === "active" ? L("Шагомер включён", "Step counter on") : L("Включить шагомер", "Enable step counter")}
           </button>
