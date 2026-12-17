@@ -135,6 +135,63 @@ function SneakerPair({ walking, variant = "" }) {
   );
 }
 
+// Слоганы на главном экране: для каждого диапазона шагов по 3 разных.
+// Какой из трёх показать, зависит от прогресса внутри диапазона (первая, вторая или последняя треть).
+const SLOGANS = [
+  { from: 0, items: [
+    ["Двигайся в своём ритме", "Move at your own pace"],
+    ["Каждый шаг — это начало", "Every step is a start"],
+    ["Разогрей ноги, день ждёт", "Warm up, the day awaits"],
+  ] },
+  { from: 1000, items: [
+    ["Ты уже в движении", "You're already moving"],
+    ["Хороший темп — так держать", "Nice pace — keep it up"],
+    ["Шаг за шагом к цели", "Step by step to the goal"],
+  ] },
+  { from: 3000, items: [
+    ["Ты набираешь ход", "You're picking up speed"],
+    ["Ноги в ритме, голова свободна", "Legs in rhythm, mind free"],
+    ["Отличный день для прогулки", "A great day for a walk"],
+  ] },
+  { from: 5000, items: [
+    ["Отличный темп, продолжай", "Great tempo, keep going"],
+    ["Ты в потоке — не сбавляй", "You're in the flow"],
+    ["Ещё немного — и разгон", "A bit more and you fly"],
+  ] },
+  { from: 7000, items: [
+    ["Ты сегодня в форме", "You're in great shape today"],
+    ["Сила в каждом шаге", "Strength in every step"],
+    ["Тебя уже не остановить", "You're unstoppable"],
+  ] },
+  { from: 9000, items: [
+    ["Финишная прямая близко", "The finish line is near"],
+    ["Цель уже видно", "The goal is in sight"],
+    ["Давай, ещё чуть-чуть", "Come on, just a little more"],
+  ] },
+  { from: 12000, items: [
+    ["Ты сегодня чемпион", "You're a champion today"],
+    ["Вот это шагов!", "That's a lot of steps!"],
+    ["Легенда ходьбы", "A walking legend"],
+  ] },
+  { from: 15000, items: [
+    ["Крылья на ногах", "Wings on your feet"],
+    ["Рекордный день", "A record-breaking day"],
+    ["Ты просто машина", "You're a machine"],
+  ] },
+];
+
+function sloganFor(steps, lang) {
+  const value = Math.max(0, Number(steps) || 0);
+  let index = 0;
+  SLOGANS.forEach((range, i) => {
+    if (value >= range.from) index = i;
+  });
+  const start = SLOGANS[index].from;
+  const end = SLOGANS[index + 1] ? SLOGANS[index + 1].from : start + 3000;
+  const part = Math.min(2, Math.floor(((value - start) / (end - start)) * 3));
+  return SLOGANS[index].items[part][lang === "ru" ? 0 : 1];
+}
+
 function localDay() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -567,7 +624,7 @@ const home = (
         <div className="hero-top">
           <div>
             <p className="eyebrow">{new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</p>
-            <h2>{L("Двигайся в своём ритме", "Move at your own pace")}</h2>
+            <h2>{sloganFor(steps, lang)}</h2>
           </div>
           <button
             className="round-button profile-hero-avatar"
