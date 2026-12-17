@@ -57,15 +57,62 @@ function ProgressRing({ progress, lang = "ru", walking = false }) {
 }
 
 function CoinWW() {
+  const beads = Array.from({ length: 40 }, (_, i) => {
+    const a = (i * 9 * Math.PI) / 180;
+    return [50 + 45.2 * Math.cos(a), 50 + 45.2 * Math.sin(a)];
+  });
+  const leaves = [];
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 7; i += 1) {
+      const deg = 90 + side * (22 + i * 20);
+      const rad = (deg * Math.PI) / 180;
+      const grow = side === 1 ? deg + 90 : deg - 90;
+      [[30.5, side === 1 ? -32 : 32], [35.5, side === 1 ? 32 : -32]].forEach(([r, tilt], k) => {
+        leaves.push({
+          key: `${side}-${i}-${k}`,
+          x: 50 + r * Math.cos(rad),
+          y: 50 + r * Math.sin(rad),
+          rot: grow + tilt,
+        });
+      });
+    }
+  });
   return (
-    <div className="coin-ww" aria-label="WW coin">
-      <svg viewBox="0 0 80 80" aria-hidden="true">
-        <circle cx="40" cy="40" r="36" fill="#f5c854" stroke="#8b6016" strokeWidth="2" />
-        <circle cx="40" cy="40" r="29" fill="none" stroke="#d99c28" strokeWidth="2" />
-        <path d="M27 63C15 55 12 41 20 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M53 63C65 55 68 41 60 25" fill="none" stroke="#9a6a18" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M21 51c-6 0-10-3-13-8 6-1 11 1 14 5M17 40c-5-2-8-6-9-11 6 1 10 4 12 8M19 29c-3-4-3-9-1-13 5 3 7 7 6 12M59 51c6 0 10-3 13-8-6-1-11 1-14 5M63 40c5-2 8-6 9-11-6 1-10 4-12 8M61 29c3-4 3-9 1-13-5 3-7 7-6 12" fill="none" stroke="#9a6a18" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="40" y="46" textAnchor="middle" fontSize="17" fontWeight="900" fill="#754d10" letterSpacing="-1">WW</text>
+    <div className="coin-ww" aria-label="WW coin" style={{ width: 80, height: 80, border: 0, borderRadius: "50%", background: "none", boxShadow: "none", overflow: "visible", filter: "drop-shadow(0 6px 6px rgba(5,14,40,.45))" }}>
+      <svg viewBox="0 0 100 100" aria-hidden="true" style={{ width: "100%", height: "100%", display: "block" }}>
+        <defs>
+          <radialGradient id="coinFace" cx="34%" cy="28%" r="85%">
+            <stop offset="0" stopColor="#fff3b8" />
+            <stop offset=".35" stopColor="#f0c04a" />
+            <stop offset=".75" stopColor="#c58b22" />
+            <stop offset="1" stopColor="#8d5d12" />
+          </radialGradient>
+          <linearGradient id="coinRim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff0a8" />
+            <stop offset=".5" stopColor="#d9a031" />
+            <stop offset="1" stopColor="#7a4e0e" />
+          </linearGradient>
+          <radialGradient id="coinCenter" cx="40%" cy="32%" r="80%">
+            <stop offset="0" stopColor="#f9dc7c" />
+            <stop offset="1" stopColor="#b97f1d" />
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="49" fill="url(#coinRim)" />
+        <circle cx="50" cy="50" r="47.5" fill="url(#coinFace)" stroke="#6f470b" strokeWidth=".8" />
+        {beads.map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="1.35" fill="#8a5a10" opacity=".85" />
+        ))}
+        <circle cx="50" cy="50" r="41" fill="none" stroke="#7a4e0e" strokeWidth="1.1" />
+        <circle cx="50" cy="50" r="39.6" fill="none" stroke="#ffe99a" strokeWidth=".7" opacity=".8" />
+        {leaves.map((leaf) => (
+          <ellipse key={leaf.key} cx={leaf.x} cy={leaf.y} rx="4.4" ry="1.9" transform={`rotate(${leaf.rot} ${leaf.x} ${leaf.y})`} fill="#8a5a10" stroke="#ffe08a" strokeWidth=".35" />
+        ))}
+        <circle cx="50" cy="50" r="24" fill="url(#coinCenter)" stroke="#6f470b" strokeWidth="1" />
+        <circle cx="50" cy="50" r="21.5" fill="none" stroke="#fff0a8" strokeWidth=".6" opacity=".8" />
+        <text x="50.8" y="57.6" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontSize="20" fontWeight="900" fill="#fff0a8" opacity=".75" letterSpacing="-1.5">WW</text>
+        <text x="50" y="56.8" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontSize="20" fontWeight="900" fill="#5e3a08" letterSpacing="-1.5">WW</text>
+        <path d="M44.5 33l2.4 2 3.1-2.7 3.1 2.7 2.4-2-1.2 4h-8.6z" fill="#6f470b" />
+        <path d="M12 22C24 8 38 4 50 4" fill="none" stroke="#fff6c8" strokeWidth="2.2" strokeLinecap="round" opacity=".55" />
       </svg>
     </div>
   );
