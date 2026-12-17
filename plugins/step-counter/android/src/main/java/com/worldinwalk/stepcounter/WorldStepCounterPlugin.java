@@ -29,8 +29,10 @@ import com.getcapacitor.annotation.PermissionCallback;
 })
 public class WorldStepCounterPlugin extends Plugin implements SensorEventListener {
   private SensorManager sensorManager;
-  private Sensor sensor;
+  private Sensor sensor;          // TYPE_STEP_COUNTER: точный, но приходит с задержкой
+  private Sensor detector;        // TYPE_STEP_DETECTOR: каждый шаг сразу
   private boolean listening = false;
+  private long pending = 0;       // шаги, уже засчитанные детектором, но ещё не подтверждённые счётчиком
   private SharedPreferences prefs;
   private static final String PREFS = "world_in_walk_steps";
   private static final String TOTAL = "sensor_total";
@@ -39,7 +41,10 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
 
   @Override public void load() {
     sensorManager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
-    if (sensorManager != null) sensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+    if (sensorManager != null) {
+      sensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+      detector = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
+    }
     prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     resetIfNewDay();
   }
@@ -64,7 +69,7 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
     return getContext().checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED ? "granted" : "denied";
   }
 
-  @PluginMethod public void isAvailable(PluginCall call) { JSObject result = new JSObject(); result.put("stepCounting", sensor != null); call.resolve(result); }
+  @PluginMethod public void isAvailable(PluginCall call) { JSObject result = new JSObject(); result.put("stepCounting", sensor != null || detector != null); call.resolve(result); }
 
   @PluginMethod public void openSettings(PluginCall call) {
     Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
@@ -74,9 +79,15 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
   }
 
   @PluginMethod public void startMeasurementUpdates(PluginCall call) {
-    if (sensor == null) { call.reject("STEP_SENSOR_NOT_AVAILABLE"); return; }
+    if (sensor == null && detector == null) { call.reject("STEP_SENSOR_NOT_AVAILABLE"); return; }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !"granted".equals(permissionState())) { call.reject("ACTIVITY_RECOGNITION_PERMISSION_REQUIRED"); return; }
-    if (!listening) { listening = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI); }
+    if (!listening) {
+      boolean ok = false;
+      // maxReportLatency = 0 — без пакетной задержки, события приходят сразу
+      if (sensor != null) ok = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME, 0) || ok;
+      if (detector != null) ok = sensorManager.registerListener(this, detector, SensorManager.SENSOR_DELAY_GAME, 0) || ok;
+      listening = ok;
+    }
     if (listening) call.resolve(); else call.reject("STEP_SENSOR_START_FAILED");
   }
 
@@ -85,16 +96,36 @@ public class WorldStepCounterPlugin extends Plugin implements SensorEventListene
   @PluginMethod public void getMeasurement(PluginCall call) { resetIfNewDay(); JSObject result = new JSObject(); result.put("numberOfSteps", prefs.getLong(DAY, 0)); call.resolve(result); }
 
   @Override public void onSensorChanged(SensorEvent event) {
-    if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER || prefs == null) return;
+    if (prefs == null) return;
     resetIfNewDay();
+    int type = event.sensor.getType();
+    long daySteps = prefs.getLong(DAY, 0);
+
+    if (type == Sensor.TYPE_STEP_DETECTOR) {
+      // каждый шаг сразу, без ожидания счётчика
+      daySteps += 1;
+      pending = Math.min(pending + 1, 30);
+      prefs.edit().putLong(DAY, daySteps).apply();
+      JSObject fast = new JSObject(); fast.put("numberOfSteps", daySteps); notifyListeners("measurement", fast);
+      return;
+    }
+
+    if (type != Sensor.TYPE_STEP_COUNTER) return;
     long total = (long) event.values[0];
     long previous = prefs.getLong(TOTAL, -1);
-    long daySteps = prefs.getLong(DAY, 0);
-    if (previous >= 0 && total >= previous) daySteps += total - previous;
+    if (previous >= 0 && total >= previous) {
+      long delta = total - previous;
+      long extra = delta - pending;          // то, что детектор ещё не успел засчитать
+      if (extra < 0) extra = 0;
+      pending = Math.max(0, pending - delta);
+      daySteps += extra;
+    } else {
+      pending = 0;
+    }
     prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).apply();
     JSObject result = new JSObject(); result.put("numberOfSteps", daySteps); notifyListeners("measurement", result);
   }
   @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
   @Override protected void handleOnDestroy() { if (sensorManager != null) sensorManager.unregisterListener(this); listening = false; super.handleOnDestroy(); }
-  private void resetIfNewDay() { String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); if (!today.equals(prefs.getString(DAY_KEY, ""))) prefs.edit().putString(DAY_KEY, today).putLong(DAY, 0).apply(); }
+  private void resetIfNewDay() { String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); if (!today.equals(prefs.getString(DAY_KEY, ""))) { prefs.edit().putString(DAY_KEY, today).putLong(DAY, 0).apply(); pending = 0; } }
 }
