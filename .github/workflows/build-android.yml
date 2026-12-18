@@ -1,0 +1,91 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Create Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Apply World in Walk app icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ww_sneakers.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#dceaff" android:pathData="M14,0L94,0Q108,0 108,14L108,94Q108,108 94,108L14,108Q0,108 0,94L0,14Q0,0 14,0Z"/>
+            <path android:fillColor="#ffffff" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M19,31C28,29 34,43 45,55L75,64C83,66 88,75 82,81L22,81C13,81 10,72 16,66L30,54L22,37C20,32 17,31 19,31Z"/>
+            <path android:fillColor="#ffffff" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M34,21C43,19 49,33 60,45L90,54C98,56 103,65 97,71L37,71C28,71 25,62 31,56L45,44L37,27C35,22 32,21 34,21Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="1" android:pathData="M39,52L55,60L52,64L35,57Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="1" android:pathData="M54,42L70,50L67,54L50,47Z"/>
+            <path android:fillColor="#c8f467" android:pathData="M18,78L82,78L82,83L18,83Z"/>
+            <path android:fillColor="#c8f467" android:pathData="M33,68L97,68L97,73L33,73Z"/>
+          </vector>
+          XML
+          sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@drawable/ww_sneakers"#; s#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@drawable/ww_sneakers"#' android/app/src/main/AndroidManifest.xml
+
+      - name: Apply crisp World in Walk splash screen
+        run: |
+          find android/app/src/main/res -name 'splash.png' -delete
+          cat > android/app/src/main/res/drawable/splash.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+            <path android:fillColor="#f5f7fb" android:pathData="M0,0h288v288h-288z"/>
+            <path android:fillColor="#ffffff" android:strokeColor="#17202b" android:strokeWidth="4" android:pathData="M48,91C69,87 83,119 111,151L205,177C226,183 239,207 224,222L59,222C35,222 27,198 42,181L80,150L58,105C53,92 43,88 48,91Z"/>
+            <path android:fillColor="#eef4ff" android:strokeColor="#17202b" android:strokeWidth="4" android:pathData="M95,61C116,57 130,89 158,121L252,147C273,153 286,177 271,192L106,192C82,192 74,168 89,151L127,120L105,75C100,62 90,58 95,61Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M100,145L145,168L137,180L91,157Z"/>
+            <path android:fillColor="#6b91dc" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M147,115L192,138L184,150L138,127Z"/>
+            <path android:fillColor="#c8f467" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M44,214L224,214L224,226L44,226Z"/>
+            <path android:fillColor="#c8f467" android:strokeColor="#17202b" android:strokeWidth="2" android:pathData="M91,184L271,184L271,196L91,196Z"/>
+          </vector>
+          XML
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Fixed signing key (updates install over the old app)
+        run: |
+          mkdir -p ~/.android
+          echo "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" | base64 -d > ~/.android/debug.keystore
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-in-walk-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
