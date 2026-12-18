@@ -196,9 +196,39 @@ function sloganFor(steps, lang) {
   return SLOGANS[index].items[part][lang === "ru" ? 0 : 1];
 }
 
+function dayKeyOf(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 function localDay() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayKeyOf(new Date());
+}
+
+function addDays(key, amount) {
+  const [y, m, d] = key.split("-").map(Number);
+  return dayKeyOf(new Date(y, m - 1, d + amount));
+}
+
+function readJson(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Вероятности призов колеса (в том же порядке, что и призы)
+const WHEEL_WEIGHTS = [22, 18, 14, 2, 14, 8, 8, 3, 7, 4];
+
+function pickWheelIndex() {
+  const total = WHEEL_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+  let roll = Math.random() * total;
+  for (let i = 0; i < WHEEL_WEIGHTS.length; i += 1) {
+    roll -= WHEEL_WEIGHTS[i];
+    if (roll < 0) return i;
+  }
+  return 0;
 }
 
 export default function App() {
@@ -209,7 +239,24 @@ export default function App() {
       localStorage.setItem("wiw_progress_version", "2");
       return 0;
     }
-    return Number(localStorage.getItem("wiw_steps")) || 0;
+    const stored = Number(localStorage.getItem("wiw_steps")) || 0;
+    const storedDay = localStorage.getItem("wiw_steps_day");
+    if (storedDay && storedDay !== localDay()) {
+      if (stored > 0) {
+        const saved = readJson("wiw_history", {});
+        saved[storedDay] = Math.max(saved[storedDay] || 0, stored);
+        localStorage.setItem("wiw_history", JSON.stringify(saved));
+        if (stored >= (Number(localStorage.getItem("wiw_goal")) || 12000)) {
+          const done = readJson("wiw_done_days", []);
+          if (!done.includes(storedDay)) {
+            done.push(storedDay);
+            localStorage.setItem("wiw_done_days", JSON.stringify(done));
+          }
+        }
+      }
+      return 0;
+    }
+    return stored;
   });
 
   const [goal, setGoal] = useState(() => Number(localStorage.getItem("wiw_goal")) || 12000);
@@ -244,6 +291,12 @@ export default function App() {
     }
   });
 
+  const [history, setHistory] = useState(() => readJson("wiw_history", {}));
+  const [doneDays, setDoneDays] = useState(() => readJson("wiw_done_days", []));
+  const [questClaimed, setQuestClaimed] = useState(() => readJson("wiw_quest_claimed", { day: "", ids: [] }));
+
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
   const lastSensorSteps = useRef(0);
   const sensorActiveRef = useRef(false);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
@@ -264,10 +317,54 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_bonus_xp", bonusXp), [bonusXp]);
   useEffect(() => localStorage.setItem("wiw_wheel_date", wheelDate), [wheelDate]);
   useEffect(() => localStorage.setItem("wiw_goal_cards", JSON.stringify(claimedGoals)), [claimedGoals]);
+  useEffect(() => localStorage.setItem("wiw_history", JSON.stringify(history)), [history]);
+  useEffect(() => localStorage.setItem("wiw_done_days", JSON.stringify(doneDays)), [doneDays]);
+  useEffect(() => localStorage.setItem("wiw_quest_claimed", JSON.stringify(questClaimed)), [questClaimed]);
+  useEffect(() => localStorage.setItem("wiw_steps_day", localDay()), [steps]);
+
+  // Прогресс заданий и отметка «цель дня выполнена»
+  useEffect(() => {
+    const day = localDay();
+    if (new Date().getHours() < 14) {
+      const saved = readJson("wiw_quest_morning", { day: "", steps: 0 });
+      if (saved.day !== day || steps > saved.steps) {
+        localStorage.setItem("wiw_quest_morning", JSON.stringify({ day, steps }));
+      }
+    }
+    if (steps > 0 && steps >= goal) {
+      setDoneDays((list) => (list.includes(day) ? list : [...list, day].slice(-400)));
+    }
+  }, [steps, goal]);
 
   const showNotice = (message) => {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2600);
+  };
+
+  const archiveDay = (day, value) => {
+    if (!day || !(value > 0)) return;
+    setHistory((current) => (current[day] >= value ? current : { ...current, [day]: value }));
+    if (value >= (Number(localStorage.getItem("wiw_goal")) || 12000)) {
+      setDoneDays((list) => (list.includes(day) ? list : [...list, day].slice(-400)));
+    }
+  };
+
+  // Данные о прошлых днях из плагина (шаги, пройденные при закрытом приложении)
+  const mergeNativeHistory = (days) => {
+    const today = localDay();
+    Object.entries(days || {}).forEach(([day, value]) => {
+      if (day !== today) archiveDay(day, Number(value) || 0);
+    });
+  };
+
+  const rollDayIfNeeded = () => {
+    const day = localDay();
+    const stored = localStorage.getItem("wiw_steps_day");
+    if (stored && stored !== day) {
+      archiveDay(stored, stepsRef.current);
+      setSteps(0);
+    }
+    localStorage.setItem("wiw_steps_day", day);
   };
 
   // Принимает "шаги за сегодня" от датчика и добавляет к шагам только разницу,
@@ -284,6 +381,9 @@ export default function App() {
       if (delta > 0 && delta < 100000) setSteps((value) => value + delta);
       else delta = 0;
     } else {
+      const prevDay = localStorage.getItem("wiw_steps_day");
+      if (prevDay && prevDay !== day) archiveDay(prevDay, stepsRef.current);
+      localStorage.setItem("wiw_steps_day", day);
       delta = savedDay ? live : 0;
       setSteps(live);
       if (!savedDay) coinRemainder.current = live % 100;
@@ -291,6 +391,19 @@ export default function App() {
     localStorage.setItem("wiw_sensor_day", day);
     localStorage.setItem("wiw_sensor_last", String(live));
     lastSensorSteps.current = live;
+    if (delta > 0 && delta <= 25) {
+      // идёт ли человек непрерывно (для задания «без остановки»)
+      const now = Date.now();
+      const lastWalk = Number(localStorage.getItem("wiw_walk_last")) || 0;
+      let start = Number(localStorage.getItem("wiw_walk_start")) || now;
+      if (!lastWalk || now - lastWalk > 90000) start = now;
+      localStorage.setItem("wiw_walk_last", String(now));
+      localStorage.setItem("wiw_walk_start", String(start));
+      const best = readJson("wiw_quest_session", { day: "", ms: 0 });
+      if (best.day !== day || now - start > best.ms) {
+        localStorage.setItem("wiw_quest_session", JSON.stringify({ day, ms: now - start }));
+      }
+    }
     if (delta > 0) {
       coinRemainder.current += delta;
       const earned = Math.floor(coinRemainder.current / 100);
@@ -330,6 +443,12 @@ export default function App() {
         setSensorState("unavailable");
         return;
       }
+      try {
+        const nativeHistory = await WorldStepCounter.getHistory();
+        mergeNativeHistory(nativeHistory.days);
+      } catch (error) {
+        /* старая версия плагина без истории — не страшно */
+      }
       const currentMeasurement = await WorldStepCounter.getMeasurement();
       applySensorTotal(currentMeasurement.numberOfSteps);
       await WorldStepCounter.removeAllListeners();
@@ -352,6 +471,7 @@ export default function App() {
     document.addEventListener("visibilitychange", onVisible);
     // Подстраховка: раз в секунду сверяемся с датчиком, чтобы ни один шаг не потерялся
     const poll = window.setInterval(async () => {
+      rollDayIfNeeded();
       if (!sensorActiveRef.current || document.visibilityState !== "visible") return;
       try {
         const { WorldStepCounter } = await import("@world-in-walk/step-counter");
@@ -424,30 +544,30 @@ export default function App() {
   const calories = Math.round(steps * 0.045);
 
   const wheelPrizes = [
-    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1 },
-    { label: "0", type: "nothing", value: 0 },
-    { label: L("−10 монет", "−10 coins"), type: "coins", value: -10 },
-    { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
-    { label: L("+2 XP", "+2 XP"), type: "xp", value: 2 },
-    { label: L("−1000 шагов", "−1000 steps"), type: "steps", value: -1000 },
-    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2 },
-    { label: L("Купон", "Coupon"), type: "coupon", value: 0 },
-    { label: "0", type: "nothing", value: 0 },
-    { label: L("−100 шагов", "−100 steps"), type: "steps", value: -100 },
+    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1, tier: "common" },
+    { label: "+10 XP", type: "xp", value: 10, tier: "common" },
+    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2, tier: "common" },
+    { label: "+100 XP", type: "xp", value: 100, tier: "epic" },
+    { label: L("+300 шагов", "+300 steps"), type: "steps", value: 300, tier: "common" },
+    { label: "+25 XP", type: "xp", value: 25, tier: "rare" },
+    { label: L("+1000 шагов", "+1000 steps"), type: "steps", value: 1000, tier: "rare" },
+    { label: L("Купон", "Coupon"), type: "coupon", value: 0, tier: "epic" },
+    { label: L("+3 монеты", "+3 coins"), type: "coins", value: 3, tier: "rare" },
+    { label: L("+5 монет", "+5 coins"), type: "coins", value: 5, tier: "epic" },
   ];
   const wheelFaces = [
     ["+1", L("мон.", "coin")],
-    ["0"],
-    ["−10", L("мон.", "coins")],
-    ["−100", L("шаг", "steps")],
-    ["+2", "XP"],
-    ["−1000", L("шаг", "steps")],
+    ["+10", "XP"],
     ["+2", L("мон.", "coins")],
+    ["+100", "XP"],
+    ["+300", L("шаг", "steps")],
+    ["+25", "XP"],
+    ["+1000", L("шаг", "steps")],
     [L("Купон", "Coupon")],
-    ["0"],
-    ["−100", L("шаг", "steps")],
+    ["+3", L("мон.", "coins")],
+    ["+5", L("мон.", "coins")],
   ];
-  const wheelColors = ["#ef9a72", "#7ca5e5", "#e8b44e", "#e56f6f", "#a98be0", "#6cc3a5", "#a9d95c", "#ef9a72", "#7ca5e5", "#e8b44e"];
+  const wheelColors = ["#ef9a72", "#7ca5e5", "#a9d95c", "#f5c542", "#a98be0", "#6cc3a5", "#e56f6f", "#f5c542", "#7ca5e5", "#f5c542"];
   const wheelStep = 360 / wheelPrizes.length;
   const wheelPoint = (angle, radius) => {
     const rad = (angle * Math.PI) / 180;
@@ -475,7 +595,7 @@ export default function App() {
 
     setWheelSpinning(true);
 
-    const index = Math.floor(Math.random() * wheelPrizes.length);
+    const index = pickWheelIndex();
     const prize = wheelPrizes[index];
 
     const sectorCenter = index * wheelStep + wheelStep / 2;
@@ -488,6 +608,7 @@ export default function App() {
     });
 
     setWheelDate(todayKey);
+    localStorage.setItem("wiw_quest_spin", todayKey);
 
     window.setTimeout(() => {
       if (prize.type === "coins") {
@@ -537,7 +658,7 @@ export default function App() {
         ]);
       }
 
-      setWheelMessage(prize.label);
+      setWheelMessage(`${prize.tier === "epic" ? "🏆 " : prize.tier === "rare" ? "✨ " : ""}${prize.label}`);
       setWheelSpinning(false);
     }, 4500);
   };
@@ -581,7 +702,7 @@ export default function App() {
           <small>
             {wheelAvailable
               ? L("Один прокрут в день. Дополнительные — за 5 монет.", "One spin per day. Extra spins cost 5 coins.")
-              : L("Шанс выигрыша — 40%. Каждый дополнительный прокрут стоит 5 монет.", "Win chance is 40%. Each extra spin costs 5 coins.")}
+              : L("Каждый прокрут — выигрыш! Редкие призы: ✨ и 🏆. Дополнительный — 5 монет.", "Every spin wins! Rare prizes: ✨ and 🏆. Extra spin costs 5 coins.")}
           </small>
           <button onClick={spinWheel} disabled={!canSpinWheel || wheelSpinning} style={{ minWidth: 0, width: "100%", maxWidth: "100%", boxSizing: "border-box", justifyContent: "center", padding: "9px 6px", gap: 4, fontSize: 11, whiteSpace: "nowrap" }}>
             <Icon name="wheel" size={15} />{" "}
@@ -629,6 +750,140 @@ export default function App() {
       console.warn("Cannot open app settings", error);
     }
   };
+  // ---------- Задания дня ----------
+  const dayNow = localDay();
+  const dayHash = [...dayNow].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const stepTarget = [3000, 4000, 5000, 6000, 8000][dayHash % 5];
+  const morningTarget = [2000, 2500, 3000][dayHash % 3];
+  const morningSaved = readJson("wiw_quest_morning", { day: "", steps: 0 });
+  const sessionSaved = readJson("wiw_quest_session", { day: "", ms: 0 });
+  const quests = [
+    {
+      id: "steps",
+      emoji: "👣",
+      title: L(`Пройди ${stepTarget.toLocaleString(locale)} шагов`, `Walk ${stepTarget.toLocaleString(locale)} steps`),
+      progress: steps,
+      target: stepTarget,
+      coins: 3,
+      xp: 20,
+    },
+    dayHash % 2 === 0
+      ? {
+          id: "morning",
+          emoji: "🌅",
+          title: L(`${morningTarget.toLocaleString(locale)} шагов до 14:00`, `${morningTarget.toLocaleString(locale)} steps before 2 PM`),
+          progress: morningSaved.day === dayNow ? morningSaved.steps : 0,
+          target: morningTarget,
+          coins: 4,
+          xp: 30,
+        }
+      : {
+          id: "walk",
+          emoji: "⏱️",
+          title: L("Иди 10 минут без остановки", "Walk 10 minutes non-stop"),
+          progress: sessionSaved.day === dayNow ? Math.floor(sessionSaved.ms / 60000) : 0,
+          target: 10,
+          coins: 4,
+          xp: 30,
+        },
+    {
+      id: "spin",
+      emoji: "🎡",
+      title: L("Крутани колесо фортуны", "Spin the fortune wheel"),
+      progress: localStorage.getItem("wiw_quest_spin") === dayNow ? 1 : 0,
+      target: 1,
+      coins: 1,
+      xp: 10,
+    },
+  ];
+  const claimedIds = questClaimed.day === dayNow ? questClaimed.ids : [];
+
+  const claimQuest = (quest) => {
+    if (claimedIds.includes(quest.id) || quest.progress < quest.target) return;
+    const ids = [...claimedIds, quest.id];
+    const all = ids.length >= quests.length;
+    setQuestClaimed({ day: dayNow, ids });
+    setCoins((value) => value + quest.coins + (all ? 5 : 0));
+    setBonusXp((value) => value + quest.xp);
+    showNotice(
+      all
+        ? L(`+${quest.coins + 5} монет — все задания выполнены!`, `+${quest.coins + 5} coins — all quests done!`)
+        : L(`+${quest.coins} мон., +${quest.xp} XP`, `+${quest.coins} coins, +${quest.xp} XP`)
+    );
+  };
+
+  const questsCard = (
+    <>
+      <div className="section-heading compact">
+        <h3>{L("Задания дня", "Daily quests")}</h3>
+      </div>
+      <div style={{ padding: "6px 16px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2", marginBottom: 14 }}>
+        {quests.map((quest, index) => {
+          const done = quest.progress >= quest.target;
+          const claimed = claimedIds.includes(quest.id);
+          const percent = Math.min(100, Math.round((quest.progress / quest.target) * 100));
+          return (
+            <div key={quest.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: index < quests.length - 1 ? "1px solid #f0f2f5" : 0 }}>
+              <span style={{ width: 38, height: 38, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: claimed ? "#e6f7ea" : "#eef3fb", fontSize: 19 }}>{claimed ? "✓" : quest.emoji}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{quest.title}</div>
+                <div style={{ height: 6, marginTop: 7, borderRadius: 6, background: "#edf0f5", overflow: "hidden" }}>
+                  <div style={{ width: `${percent}%`, height: "100%", borderRadius: 6, background: done ? "#4fc36d" : "#5b8ee6", transition: "width .4s" }} />
+                </div>
+                <div style={{ marginTop: 4, fontSize: 9, color: "#99a2af" }}>
+                  {Math.min(quest.progress, quest.target).toLocaleString(locale)} / {quest.target.toLocaleString(locale)} · +{quest.coins} {L("мон.", "coins")} · +{quest.xp} XP
+                </div>
+              </div>
+              {claimed ? (
+                <span style={{ fontSize: 10, fontWeight: 800, color: "#4fa76a" }}>{L("Получено", "Claimed")}</span>
+              ) : (
+                <button
+                  onClick={() => claimQuest(quest)}
+                  disabled={!done}
+                  style={{ flex: "none", padding: "9px 11px", border: 0, borderRadius: 11, background: done ? "#c9f25c" : "#eef1f6", color: done ? "#14214d" : "#a6aebb", fontSize: 10, fontWeight: 800, cursor: done ? "pointer" : "default" }}
+                >
+                  {done ? L("Забрать", "Claim") : `${percent}%`}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <div style={{ padding: "10px 0 8px", borderTop: "1px solid #f0f2f5", fontSize: 10, color: claimedIds.length >= quests.length ? "#4fa76a" : "#8d98a7", fontWeight: 700, textAlign: "center" }}>
+          {claimedIds.length >= quests.length
+            ? L("🎉 Все задания выполнены — бонус +5 монет получен", "🎉 All quests done — +5 coins bonus received")
+            : L("Выполни все три — бонус +5 монет", "Complete all three — bonus +5 coins")}
+        </div>
+      </div>
+    </>
+  );
+
+  // ---------- История, серия, календарь ----------
+  const fullHistory = { ...history, [dayNow]: Math.max(steps, history[dayNow] || 0) };
+  const doneSet = new Set(doneDays);
+  let streak = 0;
+  for (let cursor = doneSet.has(dayNow) ? dayNow : addDays(dayNow, -1); doneSet.has(cursor); cursor = addDays(cursor, -1)) streak += 1;
+  let bestStreak = 0;
+  let run = 0;
+  [...doneSet].sort().forEach((day, index, list) => {
+    run = index > 0 && addDays(list[index - 1], 1) === day ? run + 1 : 1;
+    bestStreak = Math.max(bestStreak, run);
+  });
+  const recordSteps = Math.max(0, ...Object.values(fullHistory));
+  const activeDays = Object.values(fullHistory).filter((value) => value > 0);
+  const averageSteps = activeDays.length ? Math.round(activeDays.reduce((sum, value) => sum + value, 0) / activeDays.length) : 0;
+  const weekdayLabels = WEEK_DAYS[lang === "ru" ? "ru" : "en"];
+  const mondayOffset = (new Date().getDay() + 6) % 7;
+  const monday = addDays(dayNow, -mondayOffset);
+  const weekData = weekdayLabels.map((day, i) => ({ day, steps: fullHistory[addDays(monday, i)] || 0 }));
+  const calendarDays = Array.from({ length: 28 }, (_, i) => addDays(monday, i - 21));
+  const dayColor = (day) => {
+    const value = fullHistory[day] || 0;
+    if (value <= 0) return ["#eef1f6", "#9aa5b5"];
+    if (doneSet.has(day) || value >= goal) return ["#4fc36d", "#fff"];
+    if (value >= goal * 0.5) return ["#a9c8f5", "#1d3f7a"];
+    return ["#dbe8ff", "#315da8"];
+  };
+
 const home = (
     <>
       <section className="hero-card">
@@ -675,6 +930,8 @@ const home = (
 
       {fortuneCard}
 
+      {questsCard}
+
       <LevelCard xp={xp} level={level} levelProgress={levelProgress} lang={lang} />
 
       <div className={`sensor-banner ${sensorState}`}>
@@ -714,7 +971,7 @@ const home = (
           <Icon name="flame" size={25} />
         </div>
         <div>
-          <strong>{steps > 0 ? L("Активность началась", "Activity started") : L("Начни первый день", "Start your first day")}</strong>
+          <strong>{streak > 0 ? L(`Серия: ${streak} дн. подряд`, `${streak}-day streak`) : steps > 0 ? L("Активность началась", "Activity started") : L("Начни первый день", "Start your first day")}</strong>
           <p>
             {steps > 0
               ? L("Продолжай ходить — прогресс сохраняется", "Keep walking — your progress is saved")
@@ -745,12 +1002,54 @@ const home = (
         <h2>{L("Статистика", "Statistics")}</h2>
         <p>{L("Смотри, как меняется твоя активность", "See how your activity changes")}</p>
       </div>
-      <WeekChart data={WEEK_DAYS[lang === "ru" ? "ru" : "en"].map((day) => ({ day, steps: 0 }))} today={steps} lang={lang} goal={goalLabel} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
+        {[
+          ["🔥", streak, L("серия, дн.", "day streak")],
+          ["🏅", bestStreak, L("лучшая серия", "best streak")],
+          ["👟", recordSteps.toLocaleString(locale), L("рекорд дня", "daily record")],
+        ].map(([emoji, value, label]) => (
+          <div key={label} style={{ padding: "12px 8px", borderRadius: 18, background: "#fff", border: "1px solid #e9edf2", textAlign: "center" }}>
+            <div style={{ fontSize: 18 }}>{emoji}</div>
+            <div style={{ marginTop: 4, fontSize: 18, fontWeight: 800, color: "#1d2735" }}>{value}</div>
+            <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{label}</div>
+          </div>
+        ))}
+      </div>
+      <WeekChart data={weekData} today={steps} lang={lang} goal={goalLabel} />
+      <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
+          <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели", "Last 4 weeks")}</b>
+          <span style={{ fontSize: 9, color: "#99a2af" }}>{L("среднее", "average")}: {averageSteps.toLocaleString(locale)}</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
+          {weekdayLabels.map((label) => (
+            <div key={label} style={{ textAlign: "center", fontSize: 9, color: "#99a2af", fontWeight: 700 }}>{label}</div>
+          ))}
+          {calendarDays.map((day) => {
+            const [background, color] = dayColor(day);
+            const future = day > dayNow;
+            return (
+              <div
+                key={day}
+                title={`${day}: ${(fullHistory[day] || 0).toLocaleString(locale)}`}
+                style={{ aspectRatio: "1", display: "grid", placeItems: "center", borderRadius: 10, background, color, fontSize: 10, fontWeight: 800, opacity: future ? 0.35 : 1, boxSizing: "border-box", border: day === dayNow ? "2px solid #315da8" : "2px solid transparent" }}
+              >
+                {Number(day.slice(8))}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 12, marginTop: 12, fontSize: 9, color: "#8d98a7", flexWrap: "wrap" }}>
+          <span><b style={{ color: "#4fc36d" }}>■</b> {L("цель выполнена", "goal reached")}</span>
+          <span><b style={{ color: "#a9c8f5" }}>■</b> {L("больше половины", "over half")}</span>
+          <span><b style={{ color: "#dbe8ff" }}>■</b> {L("есть шаги", "some steps")}</span>
+        </div>
+      </div>
       <div className="insight-card">
         <span className="insight-mark">✦</span>
         <div>
           <strong>{L("Ты на правильном пути", "You are on the right track")}</strong>
-          <p>{L("Здесь появится твоя статистика после первых шагов.", "Your weekly statistics will appear after your first steps.")}</p>
+          <p>{streak > 0 ? L("Не прерывай серию — выполняй цель каждый день.", "Don't break the streak — hit your goal every day.") : L("Здесь появится твоя статистика после первых шагов.", "Your weekly statistics will appear after your first steps.")}</p>
         </div>
       </div>
       <div className="detail-list">
