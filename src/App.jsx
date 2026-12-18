@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
-import LevelCard from "./components/LevelCard";
 
 const WEEK_DAYS = {
   ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
@@ -221,6 +220,34 @@ function readJson(key, fallback) {
 // Вероятности призов колеса (в том же порядке, что и призы)
 const WHEEL_WEIGHTS = [22, 18, 14, 2, 14, 8, 8, 3, 7, 4];
 
+// Коллекция: цвет крылатой обуви, рамки аватара и титулы.
+// price — цена в монетах; need — условие, при котором предмет открывается сам.
+const SKINS = [
+  { id: "mint", name: ["Мятные", "Mint"], price: 0, filter: "none" },
+  { id: "gold", name: ["Золотые", "Gold"], price: 150, filter: "sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(1.05)" },
+  { id: "fire", name: ["Огненные", "Fire"], price: 250, filter: "hue-rotate(-140deg) saturate(1.9)" },
+  { id: "night", name: ["Ночные", "Night"], need: { type: "streak", value: 7 }, filter: "hue-rotate(150deg) saturate(1.4) brightness(.8)" },
+];
+
+const FRAMES = [
+  { id: "plain", name: ["Без рамки", "No frame"], price: 0, style: {} },
+  { id: "bronze", name: ["Бронза", "Bronze"], price: 100, style: { boxShadow: "0 0 0 3px #b0793a, 0 0 0 5px #f1d9a0" } },
+  { id: "gold", name: ["Золото", "Gold"], price: 200, style: { boxShadow: "0 0 0 3px #f5c542, 0 0 0 5px #fff3c4, 0 4px 14px rgba(245,197,66,.45)" } },
+  { id: "violet", name: ["Аметист", "Amethyst"], price: 250, style: { boxShadow: "0 0 0 3px #a98be0, 0 0 0 5px #efe6ff" } },
+  { id: "neon", name: ["Неон", "Neon"], price: 300, style: { boxShadow: "0 0 0 3px #c9f25c, 0 0 16px 4px rgba(201,242,92,.55)" } },
+  { id: "fire", name: ["Огонь", "Fire"], need: { type: "streak", value: 3 }, style: { boxShadow: "0 0 0 3px #ff8a3d, 0 0 18px 5px rgba(255,120,40,.5)" } },
+  { id: "royal", name: ["Королевская", "Royal"], need: { type: "level", value: 5 }, style: { boxShadow: "0 0 0 3px #f5c542, 0 0 0 6px #6b3fb8, 0 6px 16px rgba(107,63,184,.45)" } },
+];
+
+const TITLES = [
+  { id: "walker", name: ["Ходок", "Walker"], need: null },
+  { id: "roll", name: ["На разгоне", "On a roll"], need: { type: "streak", value: 3 } },
+  { id: "blazing", name: ["Огненный", "Blazing"], need: { type: "streak", value: 7 } },
+  { id: "marathon", name: ["Марафонец", "Marathoner"], need: { type: "record", value: 15000 } },
+  { id: "collector", name: ["Коллекционер", "Collector"], need: { type: "cards", value: 3 } },
+  { id: "legend", name: ["Легенда", "Legend"], need: { type: "level", value: 5 } },
+];
+
 function pickWheelIndex() {
   const total = WHEEL_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
   let roll = Math.random() * total;
@@ -295,6 +322,10 @@ export default function App() {
   const [doneDays, setDoneDays] = useState(() => readJson("wiw_done_days", []));
   const [questClaimed, setQuestClaimed] = useState(() => readJson("wiw_quest_claimed", { day: "", ids: [] }));
 
+  const [owned, setOwned] = useState(() => readJson("wiw_owned", { skins: ["mint"], frames: ["plain"] }));
+  const [equipped, setEquipped] = useState(() => readJson("wiw_equipped", { skins: "mint", frames: "plain", titles: "" }));
+  const [collectionTab, setCollectionTab] = useState("cards");
+
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
   const lastSensorSteps = useRef(0);
@@ -319,6 +350,8 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_goal_cards", JSON.stringify(claimedGoals)), [claimedGoals]);
   useEffect(() => localStorage.setItem("wiw_history", JSON.stringify(history)), [history]);
   useEffect(() => localStorage.setItem("wiw_done_days", JSON.stringify(doneDays)), [doneDays]);
+  useEffect(() => localStorage.setItem("wiw_owned", JSON.stringify(owned)), [owned]);
+  useEffect(() => localStorage.setItem("wiw_equipped", JSON.stringify(equipped)), [equipped]);
   useEffect(() => localStorage.setItem("wiw_quest_claimed", JSON.stringify(questClaimed)), [questClaimed]);
   useEffect(() => localStorage.setItem("wiw_steps_day", localDay()), [steps]);
 
@@ -884,6 +917,92 @@ export default function App() {
     return ["#dbe8ff", "#315da8"];
   };
 
+  // ---------- Коллекция: обувь, рамки, титулы ----------
+  const needMet = (need) => {
+    if (!need) return true;
+    if (need.type === "streak") return bestStreak >= need.value;
+    if (need.type === "level") return level >= need.value;
+    if (need.type === "record") return recordSteps >= need.value;
+    if (need.type === "cards") return claimedGoals.length >= need.value;
+    return false;
+  };
+  const needHint = (need) => {
+    if (!need) return "";
+    if (need.type === "streak") return L(`Серия ${need.value} дн.`, `${need.value}-day streak`);
+    if (need.type === "level") return L(`Уровень ${need.value}`, `Level ${need.value}`);
+    if (need.type === "record") return L(`${need.value.toLocaleString(locale)} шагов за день`, `${need.value.toLocaleString(locale)} steps in a day`);
+    return L(`${need.value} карточки`, `${need.value} cards`);
+  };
+  const isAvailable = (kind, item) =>
+    kind === "titles" ? needMet(item.need) : item.price === 0 || owned[kind].includes(item.id) || (item.need && needMet(item.need));
+
+  const equipItem = (kind, id) => setEquipped((current) => ({ ...current, [kind]: id }));
+  const buyItem = (kind, item) => {
+    if (coins < item.price) {
+      showNotice(L(`Нужно ещё ${item.price - coins} монет`, `${item.price - coins} more coins needed`));
+      return;
+    }
+    setCoins((value) => value - item.price);
+    setOwned((current) => ({ ...current, [kind]: [...current[kind], item.id] }));
+    equipItem(kind, item.id);
+    showNotice(L("Куплено и надето", "Bought and equipped"));
+  };
+
+  const activeSkin = SKINS.find((item) => item.id === equipped.skins && isAvailable("skins", item)) || SKINS[0];
+  const activeFrame = FRAMES.find((item) => item.id === equipped.frames && isAvailable("frames", item)) || FRAMES[0];
+  const activeTitle = TITLES.find((item) => item.id === equipped.titles && isAvailable("titles", item));
+  const titleName = activeTitle ? activeTitle.name[lang === "ru" ? 0 : 1] : levelName;
+
+  const collectionItem = (kind, item, preview) => {
+    const equippedNow = (kind === "skins" ? activeSkin.id : kind === "frames" ? activeFrame.id : activeTitle?.id) === item.id;
+    const available = isAvailable(kind, item);
+    const buttonBase = { width: "100%", marginTop: 10, padding: "9px 6px", border: 0, borderRadius: 11, fontSize: 10, fontWeight: 800, boxSizing: "border-box", justifyContent: "center", whiteSpace: "nowrap" };
+    return (
+      <div key={item.id} style={{ padding: "14px 10px 12px", borderRadius: 20, background: "#fff", border: equippedNow ? "2px solid #315da8" : "2px solid #e9edf2", textAlign: "center", boxSizing: "border-box" }}>
+        <div style={{ height: 66, display: "grid", placeItems: "center" }}>{preview}</div>
+        <div style={{ marginTop: 8, fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{item.name[lang === "ru" ? 0 : 1]}</div>
+        {equippedNow ? (
+          <button disabled style={{ ...buttonBase, background: "#e6f7ea", color: "#3c9a5a" }}>{L("Надето", "Equipped")}</button>
+        ) : available ? (
+          <button onClick={() => equipItem(kind, item.id)} style={{ ...buttonBase, background: "#edf3ff", color: "#315da8", cursor: "pointer" }}>{L("Надеть", "Equip")}</button>
+        ) : item.price ? (
+          <button onClick={() => buyItem(kind, item)} style={{ ...buttonBase, background: "#c9f25c", color: "#14214d", cursor: "pointer" }}>
+            {L("Купить", "Buy")} · {item.price} {L("мон.", "coins")}
+          </button>
+        ) : (
+          <button disabled style={{ ...buttonBase, background: "#eef1f6", color: "#8d98a7" }}>🔒 {needHint(item.need)}</button>
+        )}
+      </div>
+    );
+  };
+
+  const collectionTabs = [
+    ["cards", L("Карточки", "Cards")],
+    ["skins", L("Обувь", "Shoes")],
+    ["frames", L("Рамки", "Frames")],
+    ["titles", L("Титулы", "Titles")],
+  ];
+
+  const frameStyle = activeFrame.style;
+  const skinCss = `.winged-logo{filter:${activeSkin.filter} drop-shadow(0 2px 2px #172d5a35) !important}`;
+
+  // ---------- Карточка опыта на главной ----------
+  const levelCard = (
+    <div style={{ margin: "0 0 14px", padding: "16px 18px", borderRadius: 22, background: "#fff", border: "1px solid #e9edf2" }}>
+      <div style={{ fontSize: 11, color: "#8d98a7" }}>{L("Опыт", "Experience")}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
+        <b style={{ color: "#315da8", fontSize: 21, whiteSpace: "nowrap" }}>{xp.toLocaleString(locale)} XP</b>
+        <div style={{ flex: 1, height: 8, borderRadius: 8, background: "#eef1f6", overflow: "hidden" }}>
+          <div style={{ width: `${levelProgress}%`, height: "100%", borderRadius: 8, background: "#5b8ee6", transition: "width .4s" }} />
+        </div>
+        <span style={{ fontSize: 10, color: "#99a2af", whiteSpace: "nowrap" }}>
+          {L(`До уровня ${level + 1}: ${500 - (xp % 500)} XP`, `To level ${level + 1}: ${500 - (xp % 500)} XP`)}
+        </span>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 21, fontWeight: 500, color: "#1d2735" }}>{L(`Уровень ${level}`, `Level ${level}`)}</div>
+    </div>
+  );
+
 const home = (
     <>
       <section className="hero-card">
@@ -896,7 +1015,7 @@ const home = (
             className="round-button profile-hero-avatar"
             onClick={() => setActive("profile")}
             aria-label={L("Открыть профиль", "Open profile")}
-            style={avatar ? { backgroundImage: `url(${avatar})` } : {}}
+            style={{ ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}
           >
             {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
           </button>
@@ -932,7 +1051,7 @@ const home = (
 
       {questsCard}
 
-      <LevelCard xp={xp} level={level} levelProgress={levelProgress} lang={lang} />
+      {levelCard}
 
       <div className={`sensor-banner ${sensorState}`}>
         <span className="sensor-dot" />
@@ -1145,13 +1264,30 @@ const home = (
     </>
   );
 
+  const collectionGrid = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 };
+  const previewBox = { width: 62, height: 62, display: "grid", placeItems: "center", borderRadius: 18, background: "linear-gradient(145deg,#dff3e8,#b8e7d3)" };
+
   const books = (
     <>
       <div className="page-title">
         <p className="eyebrow">{L("КОЛЛЕКЦИЯ", "COLLECTION")}</p>
-        <h2>{L("Карточки", "Cards")}</h2>
-        <p>{L("За каждую выполненную цель ты получаешь новую медаль-карту", "Complete goals to collect a new medal card")}</p>
+        <h2>{L("Коллекция", "Collection")}</h2>
+        <p>{L("Карточки, обувь, рамки и титулы — всё, что ты заработал", "Cards, shoes, frames and titles you have earned")}</p>
       </div>
+
+      <div style={{ display: "flex", gap: 6, padding: 4, margin: "4px 0 16px", borderRadius: 16, background: "#eaeef5" }}>
+        {collectionTabs.map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setCollectionTab(id)}
+            style={{ flex: 1, minWidth: 0, padding: "10px 2px", border: 0, borderRadius: 12, background: collectionTab === id ? "#fff" : "transparent", boxShadow: collectionTab === id ? "0 2px 6px rgba(26,54,108,.12)" : "none", color: collectionTab === id ? "#315da8" : "#6b7a90", fontSize: 11, fontWeight: 800, cursor: "pointer" }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {collectionTab === "cards" && (
       <div className="collection-grid">
         {goalCards
           .filter((card) => claimedGoals.includes(card.steps))
@@ -1177,6 +1313,45 @@ const home = (
           </div>
         )}
       </div>
+      )}
+
+      {collectionTab === "skins" && (
+        <div style={collectionGrid}>
+          {SKINS.map((item) =>
+            collectionItem("skins", item, (
+              <div style={previewBox}>
+                <img src="/cards/winged-mint.png" alt="" style={{ width: 54, height: 44, objectFit: "contain", filter: item.filter }} />
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {collectionTab === "frames" && (
+        <div style={collectionGrid}>
+          {FRAMES.map((item) =>
+            collectionItem("frames", item, (
+              <div
+                style={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 18, background: avatar ? "#dbe8ff" : "#dbe8ff", backgroundImage: avatar ? `url(${avatar})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: 22, fontWeight: 800, ...item.style }}
+              >
+                {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {collectionTab === "titles" && (
+        <div style={collectionGrid}>
+          {TITLES.map((item) =>
+            collectionItem("titles", item, (
+              <span style={{ padding: "8px 12px", borderRadius: 14, background: isAvailable("titles", item) ? "#edf3ff" : "#eef1f6", color: isAvailable("titles", item) ? "#315da8" : "#a6aebb", fontSize: 12, fontWeight: 800 }}>
+                {item.name[lang === "ru" ? 0 : 1]}
+              </span>
+            ))
+          )}
+        </div>
+      )}
     </>
   );
 
@@ -1196,7 +1371,7 @@ const home = (
     <>
       <div className="profile-header" style={{ gap: 14 }}>
         <label style={{ position: "relative", flex: "none", cursor: "pointer" }} aria-label={L("Сменить фото", "Change photo")}>
-          <div className="avatar" style={{ width: 72, height: 72, borderRadius: 24, fontSize: 28, boxShadow: "0 8px 18px rgba(49,93,168,.18)", ...(avatar ? { backgroundImage: `url(${avatar})` } : {}) }}>
+          <div className="avatar" style={{ width: 72, height: 72, borderRadius: 24, fontSize: 28, boxShadow: "0 8px 18px rgba(49,93,168,.18)", ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}>
             {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
           </div>
           <span style={{ position: "absolute", right: -5, bottom: -5, width: 26, height: 26, display: "grid", placeItems: "center", borderRadius: "50%", background: "#315da8", color: "#fff", border: "2px solid #f5f7fb" }}>
@@ -1207,7 +1382,7 @@ const home = (
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow">{L("ТВОЙ ПРОФИЛЬ", "YOUR PROFILE")}</p>
           <h2 style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profileName}</h2>
-          <p>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</p>
+          <p>{L(`Уровень ${level} · ${titleName}`, `Level ${level} · ${titleName}`)}</p>
         </div>
         <button
           className="round-button"
@@ -1330,6 +1505,7 @@ const home = (
 
   return (
     <div className="app-shell">
+      <style>{skinCss}</style>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark winged-brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 4, boxSizing: "border-box", overflow: "hidden" }}>
@@ -1362,7 +1538,7 @@ const home = (
           ["home", L("Сегодня", "Today"), "home"],
           ["stats", L("Статистика", "Stats"), "chart"],
           ["rewards", L("Награды", "Rewards"), "gift"],
-          ["books", L("Книги", "Books"), "book"],
+          ["books", L("Коллекция", "Collection"), "book"],
           ["profile", L("Профиль", "Profile"), "user"],
         ].map(([id, label, icon]) => (
           <button className={active === id ? "active" : ""} key={id} onClick={() => setActive(id)}>
