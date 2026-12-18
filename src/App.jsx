@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
 
@@ -37,8 +37,13 @@ function Icon({ name, size = 22 }) {
   );
 }
 
+// Цвет надетой обуви: передаётся всем логотипам в приложении
+const SkinContext = createContext("none");
+
 function WingedLogo({ walking = false, className = "", style }) {
-  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} style={style} src="/cards/winged-mint.png" alt="Winged sandals" />;
+  const skin = useContext(SkinContext);
+  const filter = `${skin && skin !== "none" ? `${skin} ` : ""}drop-shadow(0 2px 2px #172d5a35)`;
+  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} style={{ ...style, filter }} src="/cards/winged-mint.png" alt="Winged sandals" />;
 }
 
 function ProgressRing({ progress, lang = "ru", walking = false }) {
@@ -217,22 +222,163 @@ function readJson(key, fallback) {
   }
 }
 
+// Точка на скруглённом квадрате вокруг аватара (для венков и цветов)
+function framePoint(t, size = 88, radius = 30) {
+  const straight = size - 2 * radius;
+  const arc = (Math.PI * radius) / 2;
+  const half = size / 2;
+  const segments = [
+    { len: straight / 2, line: true, x: 50, y: 50 - half, dx: 1, dy: 0 },
+    { len: arc, cx: 50 + straight / 2, cy: 50 - straight / 2, a0: -90 },
+    { len: straight, line: true, x: 50 + half, y: 50 - straight / 2, dx: 0, dy: 1 },
+    { len: arc, cx: 50 + straight / 2, cy: 50 + straight / 2, a0: 0 },
+    { len: straight, line: true, x: 50 + straight / 2, y: 50 + half, dx: -1, dy: 0 },
+    { len: arc, cx: 50 - straight / 2, cy: 50 + straight / 2, a0: 90 },
+    { len: straight, line: true, x: 50 - half, y: 50 + straight / 2, dx: 0, dy: -1 },
+    { len: arc, cx: 50 - straight / 2, cy: 50 - straight / 2, a0: 180 },
+    { len: straight / 2, line: true, x: 50 - straight / 2, y: 50 - half, dx: 1, dy: 0 },
+  ];
+  const total = segments.reduce((sum, item) => sum + item.len, 0);
+  let distance = (((t % 1) + 1) % 1) * total;
+  for (const item of segments) {
+    if (distance <= item.len) {
+      if (item.line) {
+        return { x: item.x + item.dx * distance, y: item.y + item.dy * distance, tx: item.dx, ty: item.dy, nx: item.dy, ny: -item.dx };
+      }
+      const angle = ((item.a0 + (distance / radius) * (180 / Math.PI)) * Math.PI) / 180;
+      return { x: item.cx + radius * Math.cos(angle), y: item.cy + radius * Math.sin(angle), tx: -Math.sin(angle), ty: Math.cos(angle), nx: Math.cos(angle), ny: Math.sin(angle) };
+    }
+    distance -= item.len;
+  }
+  return { x: 50, y: 6, tx: 1, ty: 0, nx: 0, ny: -1 };
+}
+
+// Рисованные рамки вокруг аватара: лавр, дуб, цветы, розы, крылья
+function FrameArt({ art }) {
+  if (!art) return null;
+  const factor = art === "wings" ? 1.5 : 1.32;
+  const offset = -((factor - 1) / 2) * 100;
+  const parts = [];
+
+  if (art === "laurel" || art === "oak") {
+    const colors = art === "laurel" ? ["#dcaa30", "#f7d66f", "#7a5410"] : ["#4d8a3a", "#86bf5e", "#2b5420"];
+    const count = 24;
+    for (let i = 0; i < count; i += 1) {
+      const t = 0.045 + (i / (count - 1)) * 0.91;
+      const p = framePoint(t);
+      const dir = t < 0.5 ? -1 : 1;           // листья растут снизу вверх по обеим сторонам
+      const gx = p.tx * dir;
+      const gy = p.ty * dir;
+      const base = (Math.atan2(gy, gx) * 180) / Math.PI;
+      const sign = gx * p.ny - gy * p.nx > 0 ? 1 : -1;
+      [[1.7, base + sign * 38, colors[0]], [-1.3, base - sign * 38, colors[1]]].forEach(([shift, rot, fill], k) => {
+        const x = p.x + p.nx * shift;
+        const y = p.y + p.ny * shift;
+        parts.push(<ellipse key={`l${i}-${k}`} cx={x} cy={y} rx="5.2" ry="2.3" fill={fill} stroke={colors[2]} strokeWidth=".45" transform={`rotate(${rot} ${x} ${y})`} />);
+      });
+      if (art === "oak" && i % 6 === 3) {
+        const x = p.x + p.nx * 5;
+        const y = p.y + p.ny * 5;
+        parts.push(<circle key={`a${i}`} cx={x} cy={y} r="2.5" fill="#a0702f" stroke="#5b3a17" strokeWidth=".5" />);
+        parts.push(<circle key={`c${i}`} cx={x + p.nx * 0.9} cy={y + p.ny * 0.9} r="1.7" fill="#5b3a17" />);
+      }
+    }
+    const knot = framePoint(0.5);
+    parts.push(<circle key="knot" cx={knot.x} cy={knot.y + 1} r="2.6" fill="#c0392b" stroke="#7a1f16" strokeWidth=".5" />);
+    parts.push(<path key="tail1" d={`M${knot.x} ${knot.y + 2} l-4 5 l2.2 -.3 z`} fill="#c0392b" />);
+    parts.push(<path key="tail2" d={`M${knot.x} ${knot.y + 2} l4 5 l-2.2 -.3 z`} fill="#c0392b" />);
+  }
+
+  if (art === "flowers") {
+    const petals = ["#ff9ebb", "#ffffff", "#ffc7a6", "#f5a6e6"];
+    const count = 16;
+    for (let i = 0; i < count; i += 1) {
+      const p = framePoint((i + 0.5) / count);
+      const q = framePoint((i + 1) / count);
+      const rot = (Math.atan2(q.ty, q.tx) * 180) / Math.PI;
+      parts.push(<ellipse key={`leaf${i}`} cx={q.x} cy={q.y} rx="4.6" ry="1.9" fill="#5fae5a" stroke="#357a34" strokeWidth=".4" transform={`rotate(${rot + 40} ${q.x} ${q.y})`} />);
+      parts.push(
+        <g key={`f${i}`} transform={`translate(${p.x} ${p.y}) rotate(${i * 19})`}>
+          {[0, 1, 2, 3, 4].map((k) => (
+            <circle key={k} cx={3 * Math.cos((k * 72 * Math.PI) / 180)} cy={3 * Math.sin((k * 72 * Math.PI) / 180)} r="2.6" fill={petals[i % petals.length]} stroke="#e07a9a" strokeWidth=".3" />
+          ))}
+          <circle r="1.7" fill="#ffd23f" stroke="#d99a00" strokeWidth=".3" />
+        </g>
+      );
+    }
+  }
+
+  if (art === "roses") {
+    const tones = [["#d63a55", "#f06a82", "#9c1f3a"], ["#e9608a", "#f6a0b8", "#b03760"]];
+    const count = 13;
+    for (let i = 0; i < count; i += 1) {
+      const p = framePoint((i + 0.5) / count);
+      const q = framePoint((i + 1) / count);
+      const rot = (Math.atan2(q.ty, q.tx) * 180) / Math.PI;
+      parts.push(<ellipse key={`lf${i}`} cx={q.x} cy={q.y} rx="5.2" ry="2.1" fill="#4f9a4a" stroke="#2e6b2c" strokeWidth=".4" transform={`rotate(${rot + 35} ${q.x} ${q.y})`} />);
+      const [outer, mid, dark] = tones[i % 2];
+      parts.push(
+        <g key={`r${i}`} transform={`translate(${p.x} ${p.y})`}>
+          <circle r="4.8" fill={outer} stroke={dark} strokeWidth=".5" />
+          <circle r="3.2" fill={mid} stroke={dark} strokeWidth=".35" />
+          <circle r="1.7" fill={outer} stroke={dark} strokeWidth=".35" />
+          <path d="M-1.6 0.2c.8-1.4 2.4-1.4 3.2 0" fill="none" stroke={dark} strokeWidth=".4" />
+        </g>
+      );
+    }
+  }
+
+  if (art === "wings") {
+    // перья растут от плеча вверх-наружу; правое крыло — зеркальное отражение левого
+    const feather = "M0 0 C 5 -4 17 -4 24 0 C 17 4 5 4 0 0 Z";
+    const angles = [252, 232, 212, 192, 172];
+    const scales = [0.72, 0.92, 1, 0.9, 0.7];
+    [[1, 19, 50], [-1, 81, 50]].forEach(([side, rootX, rootY]) => {
+      angles.forEach((angle, i) => {
+        const a = side === 1 ? angle : 180 - angle;
+        parts.push(<path key={`w${side}-${i}`} d={feather} fill="#ffffff" stroke="#d9b24f" strokeWidth=".6" transform={`translate(${rootX} ${rootY + i * 1.3 - 3}) rotate(${a}) scale(${scales[i]})`} />);
+      });
+      angles.slice(1, 4).forEach((angle, i) => {
+        const a = side === 1 ? angle : 180 - angle;
+        parts.push(<path key={`wi${side}-${i}`} d={feather} fill="#fff1c4" stroke="#d9b24f" strokeWidth=".45" transform={`translate(${rootX} ${rootY + i * 1.6}) rotate(${a}) scale(${0.55 * scales[i + 1]})`} />);
+      });
+    });
+  }
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      style={{ position: "absolute", left: `${offset}%`, top: `${offset}%`, width: `${factor * 100}%`, height: `${factor * 100}%`, pointerEvents: "none", overflow: "visible", zIndex: 2 }}
+    >
+      {parts}
+    </svg>
+  );
+}
+
 // Вероятности призов колеса (в том же порядке, что и призы)
 const WHEEL_WEIGHTS = [22, 18, 14, 2, 14, 8, 8, 3, 7, 4];
 
 // Коллекция: цвет крылатой обуви, рамки аватара и титулы.
 // price — цена в монетах; need — условие, при котором предмет открывается сам.
 const SKINS = [
-  { id: "mint", name: ["Мятные", "Mint"], price: 0, filter: "none" },
-  { id: "gold", name: ["Золотые", "Gold"], price: 150, filter: "sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(1.05)" },
-  { id: "fire", name: ["Огненные", "Fire"], price: 250, filter: "hue-rotate(-140deg) saturate(1.9)" },
-  { id: "night", name: ["Ночные", "Night"], need: { type: "streak", value: 7 }, filter: "hue-rotate(150deg) saturate(1.4) brightness(.8)" },
+  { id: "mint", name: ["Классика", "Classic"], price: 0, filter: "none" },
+  { id: "gold", name: ["Золотые", "Gold"], price: 150, filter: "hue-rotate(14deg) saturate(2.3) brightness(1.22)" },
+  { id: "pink", name: ["Розовые", "Pink"], price: 200, filter: "hue-rotate(300deg) saturate(1.9) brightness(1.1)" },
+  { id: "emerald", name: ["Изумрудные", "Emerald"], price: 200, filter: "hue-rotate(105deg) saturate(1.8)" },
+  { id: "fire", name: ["Огненные", "Fire"], price: 250, filter: "hue-rotate(-28deg) saturate(2.8) brightness(.95)" },
+  { id: "night", name: ["Ночные", "Night"], need: { type: "streak", value: 7 }, filter: "hue-rotate(195deg) saturate(1.7) brightness(.88)" },
 ];
 
 const FRAMES = [
   { id: "plain", name: ["Без рамки", "No frame"], price: 0, style: {} },
   { id: "bronze", name: ["Бронза", "Bronze"], price: 100, style: { boxShadow: "0 0 0 3px #b0793a, 0 0 0 5px #f1d9a0" } },
   { id: "gold", name: ["Золото", "Gold"], price: 200, style: { boxShadow: "0 0 0 3px #f5c542, 0 0 0 5px #fff3c4, 0 4px 14px rgba(245,197,66,.45)" } },
+  { id: "laurel", name: ["Лавровый венок", "Laurel wreath"], price: 300, art: "laurel", audience: ["для него", "for him"], style: { boxShadow: "0 0 0 2px #e0b23a" } },
+  { id: "oak", name: ["Дубовый венок", "Oak wreath"], price: 350, art: "oak", audience: ["для него", "for him"], style: { boxShadow: "0 0 0 2px #4d8a3a" } },
+  { id: "flowers", name: ["Цветочный венок", "Flower wreath"], price: 300, art: "flowers", audience: ["для неё", "for her"], style: { boxShadow: "0 0 0 2px #ffb3c9" } },
+  { id: "roses", name: ["Розы", "Roses"], price: 350, art: "roses", audience: ["для неё", "for her"], style: { boxShadow: "0 0 0 2px #e9608a" } },
+  { id: "wings", name: ["Крылья", "Wings"], price: 450, art: "wings", audience: ["для всех", "for all"], style: { boxShadow: "0 0 0 2px #f3d98a" } },
   { id: "violet", name: ["Аметист", "Amethyst"], price: 250, style: { boxShadow: "0 0 0 3px #a98be0, 0 0 0 5px #efe6ff" } },
   { id: "neon", name: ["Неон", "Neon"], price: 300, style: { boxShadow: "0 0 0 3px #c9f25c, 0 0 16px 4px rgba(201,242,92,.55)" } },
   { id: "fire", name: ["Огонь", "Fire"], need: { type: "streak", value: 3 }, style: { boxShadow: "0 0 0 3px #ff8a3d, 0 0 18px 5px rgba(255,120,40,.5)" } },
@@ -325,6 +471,7 @@ export default function App() {
   const [owned, setOwned] = useState(() => readJson("wiw_owned", { skins: ["mint"], frames: ["plain"] }));
   const [equipped, setEquipped] = useState(() => readJson("wiw_equipped", { skins: "mint", frames: "plain", titles: "" }));
   const [collectionTab, setCollectionTab] = useState("cards");
+  const [newCards, setNewCards] = useState(() => readJson("wiw_new_cards", []));
 
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
@@ -352,6 +499,7 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_done_days", JSON.stringify(doneDays)), [doneDays]);
   useEffect(() => localStorage.setItem("wiw_owned", JSON.stringify(owned)), [owned]);
   useEffect(() => localStorage.setItem("wiw_equipped", JSON.stringify(equipped)), [equipped]);
+  useEffect(() => localStorage.setItem("wiw_new_cards", JSON.stringify(newCards)), [newCards]);
   useEffect(() => localStorage.setItem("wiw_quest_claimed", JSON.stringify(questClaimed)), [questClaimed]);
   useEffect(() => localStorage.setItem("wiw_steps_day", localDay()), [steps]);
 
@@ -544,7 +692,8 @@ export default function App() {
     const unlocked = goalCards.filter((card) => steps >= card.steps && !claimedGoals.includes(card.steps));
     if (unlocked.length) {
       setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]);
-      showNotice(L(`Новая карточка: ${unlocked[0].title}`, `New card: ${unlocked[0].title}`));
+      // карточка всплывёт на главном экране, даже если получена, пока приложение было закрыто
+      setNewCards((items) => [...items, ...unlocked.map((card) => card.steps)]);
     }
   }, [steps]);
 
@@ -964,8 +1113,9 @@ export default function App() {
     const buttonBase = { width: "100%", marginTop: 10, padding: "9px 6px", border: 0, borderRadius: 11, fontSize: 10, fontWeight: 800, boxSizing: "border-box", justifyContent: "center", whiteSpace: "nowrap" };
     return (
       <div key={item.id} style={{ padding: "14px 10px 12px", borderRadius: 20, background: "#fff", border: equippedNow ? "2px solid #315da8" : "2px solid #e9edf2", textAlign: "center", boxSizing: "border-box" }}>
-        <div style={{ height: 66, display: "grid", placeItems: "center" }}>{preview}</div>
+        <div style={{ height: 76, display: "grid", placeItems: "center" }}>{preview}</div>
         <div style={{ marginTop: 8, fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{item.name[lang === "ru" ? 0 : 1]}</div>
+        {item.audience && <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{item.audience[lang === "ru" ? 0 : 1]}</div>}
         {equippedNow ? (
           <button disabled style={{ ...buttonBase, background: "#e6f7ea", color: "#3c9a5a" }}>{L("Надето", "Equipped")}</button>
         ) : available ? (
@@ -989,7 +1139,6 @@ export default function App() {
   ];
 
   const frameStyle = activeFrame.style;
-  const skinCss = `.winged-logo{filter:${activeSkin.filter} drop-shadow(0 2px 2px #172d5a35) !important}`;
 
   // ---------- Карточка опыта на главной ----------
   const levelCard = (
@@ -1016,15 +1165,18 @@ const home = (
             <p className="eyebrow">{new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</p>
             <h2>{sloganFor(steps, lang)}</h2>
           </div>
-          <button
-            className="round-button profile-hero-avatar"
-            onClick={() => setActive("profile")}
-            aria-label={L("Открыть профиль", "Open profile")}
-            style={{ ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}
-          >
-            {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
-          </button>
-          <span className="hero-level-label">{L(`Уровень ${level}`, `Level ${level}`)}</span>
+          <span style={{ position: "relative", display: "flex", flex: "none" }}>
+            <button
+              className="round-button profile-hero-avatar"
+              onClick={() => setActive("profile")}
+              aria-label={L("Открыть профиль", "Open profile")}
+              style={{ ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}
+            >
+              {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+            </button>
+            <FrameArt art={activeFrame.art} />
+          </span>
+          <span className="hero-level-label">{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
         </div>
         <div className="hero-main">
           <ProgressRing progress={progress} lang={lang} walking={walking} />
@@ -1269,6 +1421,32 @@ const home = (
     </>
   );
 
+  const renderGoalCard = (card) => (
+    <article className={`goal-card ${card.tone}`} key={card.steps}>
+      <div className="goal-card-top">
+        <span className="goal-medal">WW</span>
+        <span className="goal-card-steps">
+          {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString(locale)} ${L("шагов", "steps")}`}
+        </span>
+      </div>
+      <div className="goal-card-sneakers">
+        <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} />
+      </div>
+      <h3>{card.title}</h3>
+      <p>{card.subtitle}</p>
+      <b>{L("Цель выполнена", "Goal completed")}</b>
+    </article>
+  );
+
+  const popupCard = active === "home" ? goalCards.find((card) => card.steps === newCards[0]) : null;
+  const dismissCard = (openCollection) => {
+    setNewCards((items) => items.slice(1));
+    if (openCollection) {
+      setCollectionTab("cards");
+      setActive("books");
+    }
+  };
+
   const collectionGrid = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 };
   const previewBox = { width: 62, height: 62, display: "grid", placeItems: "center", borderRadius: 18, background: "linear-gradient(145deg,#dff3e8,#b8e7d3)" };
 
@@ -1294,24 +1472,7 @@ const home = (
 
       {collectionTab === "cards" && (
       <div className="collection-grid">
-        {goalCards
-          .filter((card) => claimedGoals.includes(card.steps))
-          .map((card) => (
-            <article className={`goal-card ${card.tone}`} key={card.steps}>
-              <div className="goal-card-top">
-                <span className="goal-medal">WW</span>
-                <span className="goal-card-steps">
-                  {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString(locale)} ${L("шагов", "steps")}`}
-                </span>
-              </div>
-              <div className="goal-card-sneakers">
-                <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} />
-              </div>
-              <h3>{card.title}</h3>
-              <p>{card.subtitle}</p>
-              <b>{L("Цель выполнена", "Goal completed")}</b>
-            </article>
-          ))}
+        {goalCards.filter((card) => claimedGoals.includes(card.steps)).map((card) => renderGoalCard(card))}
         {claimedGoals.length === 0 && (
           <div className="empty-coupon">
             {L("Выполни первую цель — здесь появится твоя карточка", "Complete your first goal and your card will appear here")}
@@ -1336,11 +1497,14 @@ const home = (
         <div style={collectionGrid}>
           {FRAMES.map((item) =>
             collectionItem("frames", item, (
-              <div
-                style={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 18, background: avatar ? "#dbe8ff" : "#dbe8ff", backgroundImage: avatar ? `url(${avatar})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: 22, fontWeight: 800, ...item.style }}
-              >
-                {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
-              </div>
+              <span style={{ position: "relative", display: "block", width: 52, height: 52 }}>
+                <span
+                  style={{ width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 17, background: "#dbe8ff", backgroundImage: avatar ? `url(${avatar})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: 22, fontWeight: 800, ...item.style }}
+                >
+                  {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+                </span>
+                <FrameArt art={item.art} />
+              </span>
             ))
           )}
         </div>
@@ -1382,6 +1546,7 @@ const home = (
           <span style={{ position: "absolute", right: -5, bottom: -5, width: 26, height: 26, display: "grid", placeItems: "center", borderRadius: "50%", background: "#315da8", color: "#fff", border: "2px solid #f5f7fb" }}>
             <Icon name="camera" size={13} />
           </span>
+          <FrameArt art={activeFrame.art} />
           <input type="file" accept="image/*" onChange={pickAvatar} style={{ display: "none" }} />
         </label>
         <div style={{ minWidth: 0 }}>
@@ -1509,8 +1674,26 @@ const home = (
   );
 
   return (
+    <SkinContext.Provider value={activeSkin.filter}>
     <div className="app-shell">
-      <style>{skinCss}</style>
+      {popupCard && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.66)", backdropFilter: "blur(3px)" }}>
+          <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}"}</style>
+          <div style={{ width: "min(290px, 100%)", textAlign: "center", animation: "wiw-pop .5s ease-out" }}>
+            <div style={{ color: "#fff", fontSize: 18, fontWeight: 800 }}>🎉 {L("Новая карточка!", "New card!")}</div>
+            <div style={{ margin: "4px 0 16px", color: "#ffffffb8", fontSize: 12 }}>
+              {L(`Ты прошёл ${popupCard.steps.toLocaleString(locale)} шагов`, `You walked ${popupCard.steps.toLocaleString(locale)} steps`)}
+            </div>
+            <div style={{ textAlign: "left" }}>{renderGoalCard(popupCard)}</div>
+            <button onClick={() => dismissCard(true)} style={{ width: "100%", marginTop: 16, padding: "13px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+              {L("В коллекцию", "To collection")}
+            </button>
+            <button onClick={() => dismissCard(false)} style={{ width: "100%", marginTop: 8, padding: "11px 10px", border: 0, borderRadius: 14, background: "transparent", color: "#ffffffc7", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+              {L("Закрыть", "Close")}
+            </button>
+          </div>
+        </div>
+      )}
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark winged-brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 4, boxSizing: "border-box", overflow: "hidden" }}>
@@ -1553,6 +1736,7 @@ const home = (
         ))}
       </nav>
     </div>
+    </SkinContext.Provider>
   );
                                                 }
 
