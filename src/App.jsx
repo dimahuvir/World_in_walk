@@ -19,6 +19,7 @@ const paths = {
   target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m15 9-3 3"/></>,
   plus: <><path d="M12 5v14M5 12h14"/></>,
   more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  save: <><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></>,
   pencil: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></>,
   globe: <><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18 14 14 0 010-18z"/></>,
   refresh: <><path d="M3 12a9 9 0 0115.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></>,
@@ -407,11 +408,8 @@ function pickWheelIndex() {
 export default function App() {
   const [active, setActive] = useState("home");
   const [steps, setSteps] = useState(() => {
-    if (localStorage.getItem("wiw_progress_version") !== "2") {
-      ["wiw_steps", "wiw_coins", "wiw_sensor_ready"].forEach((key) => localStorage.removeItem(key));
-      localStorage.setItem("wiw_progress_version", "2");
-      return 0;
-    }
+    // Обновления приложения никогда не стирают прогресс: старые данные только дополняются
+    localStorage.setItem("wiw_progress_version", "2");
     const stored = Number(localStorage.getItem("wiw_steps")) || 0;
     const storedDay = localStorage.getItem("wiw_steps_day");
     if (storedDay && storedDay !== localDay()) {
@@ -441,6 +439,10 @@ export default function App() {
   const [avatar, setAvatar] = useState(() => localStorage.getItem("wiw_avatar") || "");
   const [profileMenu, setProfileMenu] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupText, setBackupText] = useState("");
+  const [backupInput, setBackupInput] = useState("");
+  const [restoreArmed, setRestoreArmed] = useState(false);
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem("wiw_reminder") || "18:00");
   const [walking, setWalking] = useState(false);
   const [coupons, setCoupons] = useState(() => {
@@ -1524,6 +1526,50 @@ const home = (
     </>
   );
 
+  // Резервная копия прогресса: текст, который можно сохранить и вставить после переустановки
+  const makeBackup = () => {
+    const data = {};
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith("wiw_") && key !== "wiw_avatar") data[key] = localStorage.getItem(key);
+    });
+    return JSON.stringify({ app: "world-in-walk", version: 1, savedAt: new Date().toISOString(), data });
+  };
+  const openBackup = () => {
+    setBackupText(makeBackup());
+    setBackupInput("");
+    setRestoreArmed(false);
+    setBackupOpen(!backupOpen);
+  };
+  const copyBackup = async () => {
+    try {
+      await navigator.clipboard.writeText(backupText);
+      showNotice(L("Скопировано — сохрани текст в заметках", "Copied — save the text in your notes"));
+    } catch (error) {
+      showNotice(L("Не удалось скопировать — выдели текст вручную", "Copy failed — select the text manually"));
+    }
+  };
+  const restoreBackup = () => {
+    let parsed;
+    try {
+      parsed = JSON.parse(backupInput.trim());
+    } catch (error) {
+      parsed = null;
+    }
+    if (!parsed || parsed.app !== "world-in-walk" || !parsed.data) {
+      showNotice(L("Это не похоже на резервную копию", "That does not look like a backup"));
+      return;
+    }
+    if (!restoreArmed) {
+      setRestoreArmed(true);
+      window.setTimeout(() => setRestoreArmed(false), 4000);
+      return;
+    }
+    Object.entries(parsed.data).forEach(([key, value]) => {
+      if (key.startsWith("wiw_") && typeof value === "string") localStorage.setItem(key, value);
+    });
+    window.location.reload();
+  };
+
   const pickAvatar = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1669,7 +1715,45 @@ const home = (
           </span>
           <strong>›</strong>
         </button>
+        <button onClick={openBackup} style={{ borderBottom: 0 }}>
+          <span className="settings-icon blue"><Icon name="save" /></span>
+          <span>
+            <b>{L("Резервная копия", "Backup")}</b>
+            <small>{L("Сохранить или вернуть прогресс", "Save or restore your progress")}</small>
+          </span>
+          <strong>{backupOpen ? "⌃" : "›"}</strong>
+        </button>
       </div>
+
+      {backupOpen && (
+        <div style={{ marginTop: 12, padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e2e8f1" }}>
+          <p style={{ margin: "0 0 10px", fontSize: 11, lineHeight: 1.5, color: "#6b7a90" }}>
+            {L("Нажми «Скопировать» и сохрани текст в заметках. Если придётся переустановить приложение — вставь его в поле ниже и нажми «Восстановить».", "Tap Copy and keep the text in your notes. If you ever reinstall the app, paste it below and tap Restore.")}
+          </p>
+          <textarea
+            readOnly
+            value={backupText}
+            onFocus={(event) => event.target.select()}
+            style={{ width: "100%", height: 74, boxSizing: "border-box", padding: 10, border: "1px solid #e4e8ee", borderRadius: 12, background: "#fafbfd", color: "#6b7a90", fontSize: 10, resize: "none" }}
+          />
+          <button onClick={copyBackup} style={{ display: "block", width: "100%", margin: "8px 0 14px", padding: "11px 8px", border: 0, borderRadius: 12, background: "#edf3ff", color: "#315da8", fontSize: 11, fontWeight: 800, justifyContent: "center" }}>
+            {L("Скопировать", "Copy")}
+          </button>
+          <textarea
+            value={backupInput}
+            onChange={(event) => setBackupInput(event.target.value)}
+            placeholder={L("Вставь сюда сохранённый текст", "Paste your saved text here")}
+            style={{ width: "100%", height: 74, boxSizing: "border-box", padding: 10, border: "1px solid #e4e8ee", borderRadius: 12, background: "#fff", color: "#202a37", fontSize: 10, resize: "none" }}
+          />
+          <button
+            onClick={restoreBackup}
+            disabled={!backupInput.trim()}
+            style={{ display: "block", width: "100%", marginTop: 8, padding: "11px 8px", border: 0, borderRadius: 12, background: backupInput.trim() ? "#c9f25c" : "#eef1f6", color: backupInput.trim() ? "#14214d" : "#a6aebb", fontSize: 11, fontWeight: 800, justifyContent: "center" }}
+          >
+            {restoreArmed ? L("Нажми ещё раз — текущие данные заменятся", "Tap again — current data will be replaced") : L("Восстановить", "Restore")}
+          </button>
+        </div>
+      )}
     </>
   );
 
