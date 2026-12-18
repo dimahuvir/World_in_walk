@@ -3,10 +3,10 @@ import "./styles.css";
 import WeekChart from "./components/WeekChart";
 import LevelCard from "./components/LevelCard";
 
-const week = [
-  { day: "Пн", steps: 0 }, { day: "Вт", steps: 0 }, { day: "Ср", steps: 0 },
-  { day: "Чт", steps: 0 }, { day: "Пт", steps: 0 }, { day: "Сб", steps: 0 }, { day: "Вс", steps: 0 },
-];
+const WEEK_DAYS = {
+  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
 
 const paths = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -38,8 +38,8 @@ function Icon({ name, size = 22 }) {
   );
 }
 
-function WingedLogo({ walking = false, className = "" }) {
-  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} src="/cards/winged-mint.png" alt="Winged sandals" />;
+function WingedLogo({ walking = false, className = "", style }) {
+  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} style={style} src="/cards/winged-mint.png" alt="Winged sandals" />;
 }
 
 function ProgressRing({ progress, lang = "ru", walking = false }) {
@@ -248,6 +248,7 @@ export default function App() {
   const sensorActiveRef = useRef(false);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
   const L = (ru, en) => (lang === "ru" ? ru : en);
+  const locale = lang === "ru" ? "ru-RU" : "en-US";
 
   useEffect(() => localStorage.setItem("wiw_steps", steps), [steps]);
   useEffect(() => localStorage.setItem("wiw_goal", goal), [goal]);
@@ -394,7 +395,7 @@ export default function App() {
     }
   }, [steps]);
 
-  const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString("ru-RU");
+  const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString(locale);
   const cycleGoal = () => {
     const index = goalOptions.indexOf(goal);
     setGoal(goalOptions[(index + 1) % goalOptions.length]);
@@ -517,7 +518,7 @@ export default function App() {
           setWheelMessage("🎁 +75 WW");
         }
         if (surprise === 3) {
-          setWheelMessage("🏆 Редкий приз");
+          setWheelMessage(L("🏆 Редкий приз", "🏆 Rare prize"));
         }
 
         setWheelSpinning(false);
@@ -599,14 +600,14 @@ export default function App() {
   const addSteps = (amount) => {
     setSteps((v) => v + amount);
     setCoins((v) => v + Math.floor(amount / 100));
-    showNotice(`+${amount.toLocaleString("ru-RU")} шагов добавлено`);
+    showNotice(L(`+${amount.toLocaleString(locale)} шагов добавлено`, `+${amount.toLocaleString(locale)} steps added`));
   };
 
   const stats = useMemo(
     () => [
-      { icon: "feet", value: steps.toLocaleString("ru-RU"), label: L("шагов", "steps"), tone: "blue" },
-      { icon: "route", value: distance, label: "км", tone: "green" },
-      { icon: "flame", value: calories, label: "ккал", tone: "orange" },
+      { icon: "feet", value: steps.toLocaleString(locale), label: L("шагов", "steps"), tone: "blue" },
+      { icon: "route", value: distance, label: L("км", "km"), tone: "green" },
+      { icon: "flame", value: calories, label: L("ккал", "kcal"), tone: "orange" },
     ],
     [steps, distance, calories, lang]
   );
@@ -649,14 +650,14 @@ const home = (
         <div className="hero-main">
           <ProgressRing progress={progress} lang={lang} walking={walking} />
           <div className="hero-number">
-            <span>{steps.toLocaleString("ru-RU")}</span>
-            <small>{L("из", "of")} {goal.toLocaleString("ru-RU")} {L("шагов", "steps")}</small>
+            <span>{steps.toLocaleString(locale)}</span>
+            <small>{L("из", "of")} {goal.toLocaleString(locale)} {L("шагов", "steps")}</small>
             <div className="goal-line">
               <span style={{ width: `${progress}%` }} />
             </div>
             <p>
               {goal - steps > 0
-                ? `Осталось ${(goal - steps).toLocaleString("ru-RU")} шагов`
+                ? L(`Осталось ${(goal - steps).toLocaleString(locale)} шагов`, `${(goal - steps).toLocaleString(locale)} steps left`)
                 : L("Цель выполнена — отлично!", "Goal complete — great job!")}
             </p>
           </div>
@@ -674,7 +675,7 @@ const home = (
 
       {fortuneCard}
 
-      <LevelCard xp={xp} level={level} levelProgress={levelProgress} />
+      <LevelCard xp={xp} level={level} levelProgress={levelProgress} lang={lang} />
 
       <div className={`sensor-banner ${sensorState}`}>
         <span className="sensor-dot" />
@@ -700,7 +701,7 @@ const home = (
 
       <section className="section-heading">
         <div>
-          <p className="eyebrow">ПРОГРЕСС</p>
+          <p className="eyebrow">{L("ПРОГРЕСС", "PROGRESS")}</p>
           <h3>{L("Твоя активность", "Your activity")}</h3>
         </div>
         <button className="link-button" onClick={() => setActive("stats")}>
@@ -744,7 +745,7 @@ const home = (
         <h2>{L("Статистика", "Statistics")}</h2>
         <p>{L("Смотри, как меняется твоя активность", "See how your activity changes")}</p>
       </div>
-      <WeekChart data={week} today={steps} lang={lang} goal={goalLabel} />
+      <WeekChart data={WEEK_DAYS[lang === "ru" ? "ru" : "en"].map((day) => ({ day, steps: 0 }))} today={steps} lang={lang} goal={goalLabel} />
       <div className="insight-card">
         <span className="insight-mark">✦</span>
         <div>
@@ -755,11 +756,11 @@ const home = (
       <div className="detail-list">
         <div>
           <span>{L("Сегодня", "Today")}</span>
-          <b>{steps.toLocaleString("ru-RU")} {L("шагов", "steps")}</b>
+          <b>{steps.toLocaleString(locale)} {L("шагов", "steps")}</b>
         </div>
         <div>
           <span>{L("Расстояние", "Distance")}</span>
-          <b>{distance} км</b>
+          <b>{distance} {L("км", "km")}</b>
         </div>
         <div>
           <span>{L("Монеты за сегодня", "Coins today")}</span>
@@ -860,7 +861,7 @@ const home = (
               <div className="goal-card-top">
                 <span className="goal-medal">WW</span>
                 <span className="goal-card-steps">
-                  {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString("ru-RU")} ${L("шагов", "steps")}`}
+                  {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString(locale)} ${L("шагов", "steps")}`}
                 </span>
               </div>
               <div className="goal-card-sneakers">
@@ -1032,11 +1033,13 @@ const home = (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark winged-brand"><WingedLogo /></span>
+          <span className="brand-mark winged-brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 4, boxSizing: "border-box", overflow: "hidden" }}>
+            <WingedLogo style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", display: "block" }} />
+          </span>
           <span>World in Walk</span>
         </div>
         <div className="online-dot">
-          <span /> синхронизировано
+          <span /> {L("синхронизировано", "synced")}
         </div>
       </header>
 
