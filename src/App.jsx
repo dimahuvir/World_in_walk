@@ -907,7 +907,12 @@ export default function App() {
   const weekdayLabels = WEEK_DAYS[lang === "ru" ? "ru" : "en"];
   const mondayOffset = (new Date().getDay() + 6) % 7;
   const monday = addDays(dayNow, -mondayOffset);
-  const weekData = weekdayLabels.map((day, i) => ({ day, steps: fullHistory[addDays(monday, i)] || 0 }));
+  // последние 7 дней, последний столбец — сегодня
+  const weekData = Array.from({ length: 7 }, (_, i) => {
+    const key = addDays(dayNow, i - 6);
+    const [y, m, d] = key.split("-").map(Number);
+    return { day: weekdayLabels[(new Date(y, m - 1, d).getDay() + 6) % 7], steps: fullHistory[key] || 0 };
+  });
   const calendarDays = Array.from({ length: 28 }, (_, i) => addDays(monday, i - 21));
   const dayColor = (day) => {
     const value = fullHistory[day] || 0;
