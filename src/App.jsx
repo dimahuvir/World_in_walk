@@ -20,6 +20,10 @@ const paths = {
   target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m15 9-3 3"/></>,
   plus: <><path d="M12 5v14M5 12h14"/></>,
   more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  pencil: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></>,
+  globe: <><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18 14 14 0 010-18z"/></>,
+  refresh: <><path d="M3 12a9 9 0 0115.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
   book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></>,
@@ -216,6 +220,7 @@ export default function App() {
   const [profileName, setProfileName] = useState(() => localStorage.getItem("wiw_name") || "Куп Гокуп");
   const [avatar, setAvatar] = useState(() => localStorage.getItem("wiw_avatar") || "");
   const [profileMenu, setProfileMenu] = useState(false);
+  const [resetArmed, setResetArmed] = useState(false);
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem("wiw_reminder") || "18:00");
   const [walking, setWalking] = useState(false);
   const [coupons, setCoupons] = useState(() => {
@@ -313,6 +318,11 @@ export default function App() {
         setSensorState("denied");
         if (!silent) showNotice(L("Разрешите физическую активность в настройках телефона", "Allow physical activity in phone settings"));
         return;
+      }
+      // один раз просим разрешение на значок шагомера в шторке (Android 13+)
+      if (!localStorage.getItem("wiw_notif_asked")) {
+        localStorage.setItem("wiw_notif_asked", "1");
+        await WorldStepCounter.requestPermissions();
       }
       const available = await WorldStepCounter.isAvailable();
       if (!available.stepCounting) {
@@ -870,53 +880,71 @@ const home = (
     </>
   );
 
+  const pickAvatar = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setAvatar(String(reader.result));
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
+  const sectionTitle = { margin: "22px 4px 8px", color: "#99a2af", fontSize: 10, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" };
+  const editButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 38, padding: "0 14px", border: 0, borderRadius: 12, background: "#edf3ff", color: "#315da8", fontSize: 11, fontWeight: 800, cursor: "pointer", width: "auto", boxSizing: "border-box" };
+
   const profile = (
     <>
-      <div className="profile-header">
-        <div className="avatar" style={avatar ? { backgroundImage: `url(${avatar})` } : {}}>
-          {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
-        </div>
-        <div>
+      <div className="profile-header" style={{ gap: 14 }}>
+        <label style={{ position: "relative", flex: "none", cursor: "pointer" }} aria-label={L("Сменить фото", "Change photo")}>
+          <div className="avatar" style={{ width: 72, height: 72, borderRadius: 24, fontSize: 28, boxShadow: "0 8px 18px rgba(49,93,168,.18)", ...(avatar ? { backgroundImage: `url(${avatar})` } : {}) }}>
+            {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+          </div>
+          <span style={{ position: "absolute", right: -5, bottom: -5, width: 26, height: 26, display: "grid", placeItems: "center", borderRadius: "50%", background: "#315da8", color: "#fff", border: "2px solid #f5f7fb" }}>
+            <Icon name="camera" size={13} />
+          </span>
+          <input type="file" accept="image/*" onChange={pickAvatar} style={{ display: "none" }} />
+        </label>
+        <div style={{ minWidth: 0 }}>
           <p className="eyebrow">{L("ТВОЙ ПРОФИЛЬ", "YOUR PROFILE")}</p>
-          <h2>{profileName}</h2>
+          <h2 style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profileName}</h2>
           <p>{L(`Уровень ${level} · ${levelName}`, `Level ${level} · ${levelName}`)}</p>
         </div>
         <button
           className="round-button"
-          onClick={() => setProfileMenu(true)}
-          aria-label={L("Открыть меню профиля", "Open profile menu")}
+          onClick={() => setProfileMenu(!profileMenu)}
+          aria-label={L("Изменить профиль", "Edit profile")}
         >
-          <Icon name="more" size={19} />
+          <Icon name="pencil" size={18} />
         </button>
       </div>
 
       {profileMenu && (
-        <div className="profile-menu">
-          <div className="profile-menu-head">
-            <b>{L("Настройки профиля", "Profile settings")}</b>
-            <button onClick={() => setProfileMenu(false)}>×</button>
-          </div>
-          <div className="profile-menu-controls">
-            <label>
-              {L("Имя", "Name")}
-              <input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={28} />
+        <div style={{ margin: "-8px 0 14px", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e2e8f1", boxShadow: "0 14px 28px rgba(26,54,108,.10)" }}>
+          <label style={{ display: "block", color: "#8f99a7", fontSize: 10, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase" }}>
+            {L("Имя", "Name")}
+            <input
+              value={profileName}
+              onChange={(event) => setProfileName(event.target.value)}
+              maxLength={28}
+              style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 7, padding: "12px 13px", border: "1px solid #e4e8ee", borderRadius: 12, outline: "none", color: "#202a37", background: "#fafbfd", fontSize: 14, fontWeight: 700, textTransform: "none", letterSpacing: 0 }}
+            />
+          </label>
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <label style={editButton}>
+              {L("Сменить фото", "Change photo")}
+              <input type="file" accept="image/*" onChange={pickAvatar} style={{ display: "none" }} />
             </label>
-            <label className="avatar-upload">
-              {avatar ? L("Фото", "Photo") : L("Аватар", "Avatar")}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => setAvatar(String(reader.result));
-                  reader.readAsDataURL(file);
-                }}
-              />
-            </label>
-            <button className="language-button" onClick={() => setLang(lang === "ru" ? "en" : "ru")}>
-              {lang === "ru" ? "ENG" : "РУС"}
+            {avatar && (
+              <button style={editButton} onClick={() => setAvatar("")}>{L("Убрать фото", "Remove photo")}</button>
+            )}
+            <button
+              style={{ ...editButton, marginLeft: "auto", background: "#315da8", color: "#fff" }}
+              onClick={() => {
+                if (!profileName.trim()) setProfileName(L("Ходок", "Walker"));
+                setProfileMenu(false);
+              }}
+            >
+              {L("Готово", "Done")}
             </button>
           </div>
         </div>
@@ -933,7 +961,8 @@ const home = (
         <p>{L(`Ещё ${100 - levelProgress} XP до следующего уровня`, `${100 - levelProgress} XP to the next level`)}</p>
       </div>
 
-      <div className="settings-list">
+      <p style={sectionTitle}>{L("Цели и напоминания", "Goals & reminders")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
         <button onClick={cycleGoal}>
           <span className="settings-icon blue"><Icon name="target" /></span>
           <span>
@@ -942,7 +971,7 @@ const home = (
           </span>
           <strong>›</strong>
         </button>
-        <label className="reminder-setting">
+        <label className="reminder-setting" style={{ borderBottom: 0 }}>
           <span className="settings-icon purple"><Icon name="bell" /></span>
           <span>
             <b>{L("Напоминания", "Reminders")}</b>
@@ -950,15 +979,47 @@ const home = (
           </span>
           <input type="time" value={reminderTime} onChange={(event) => setReminderTime(event.target.value)} />
         </label>
+      </div>
+
+      <p style={sectionTitle}>{L("Приложение", "App")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        <div className="reminder-setting" style={{ borderBottom: 0 }}>
+          <span className="settings-icon blue"><Icon name="globe" /></span>
+          <span>
+            <b>{L("Язык", "Language")}</b>
+            <small>{L("Язык приложения", "App language")}</small>
+          </span>
+          <div style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: "#eef2f8" }}>
+            {[["ru", "РУС"], ["en", "ENG"]].map(([code, label]) => (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                style={{ display: "block", width: "auto", padding: "7px 12px", border: 0, borderBottom: 0, borderRadius: 9, background: lang === code ? "#315da8" : "transparent", color: lang === code ? "#fff" : "#6b7a90", fontSize: 10, fontWeight: 800, textAlign: "center", cursor: "pointer" }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <p style={sectionTitle}>{L("Данные", "Data")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
         <button
           onClick={() => {
+            if (!resetArmed) {
+              setResetArmed(true);
+              window.setTimeout(() => setResetArmed(false), 3500);
+              return;
+            }
+            setResetArmed(false);
             setSteps(0);
-            showNotice("Данные за сегодня сброшены");
+            showNotice(L("Данные за сегодня сброшены", "Today's data was reset"));
           }}
         >
-          <span className="settings-icon orange"><Icon name="more" /></span>
+          <span className="settings-icon" style={{ background: "#ffeceb", color: "#e0483e" }}><Icon name="refresh" /></span>
           <span>
-            <b>{L("Сбросить сегодня", "Reset today")}</b>
+            <b style={{ color: resetArmed ? "#d4453b" : undefined }}>{resetArmed ? L("Нажми ещё раз для сброса", "Tap again to reset") : L("Сбросить сегодня", "Reset today")}</b>
             <small>{L("Начать день заново", "Start the day over")}</small>
           </span>
           <strong>›</strong>
