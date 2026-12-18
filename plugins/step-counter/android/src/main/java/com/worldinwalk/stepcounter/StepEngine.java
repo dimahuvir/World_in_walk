@@ -9,6 +9,7 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
+import android.os.SystemClock;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -42,6 +43,17 @@ final class StepEngine implements SensorEventListener {
   private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
   private boolean running = false;
   private long pending = 0;
+
+  // Фильтр от ложных шагов (махание телефоном, тряска): шаги засчитываются,
+  // только когда идёт ровный ритм ходьбы — не меньше MIN_RHYTHM шагов подряд.
+  private static final int MIN_RHYTHM = 4;
+  private static final long MIN_GAP_MS = 250;      // быстрее 4 шагов в секунду — не ходьба
+  private static final long MAX_GAP_MS = 1800;     // дольше пауза — ритм сбрасывается
+  private long lastStepAt = 0;
+  private long lastGap = 0;
+  private int rhythm = 0;
+  private boolean walking = false;
+  private long lastCreditAt = 0;
 
   private StepEngine(Context context) {
     app = context;
@@ -91,11 +103,26 @@ final class StepEngine implements SensorEventListener {
     int type = event.sensor.getType();
     long daySteps = prefs.getLong(DAY, 0);
 
+    long now = SystemClock.elapsedRealtime();
+
     if (type == Sensor.TYPE_STEP_DETECTOR) {
-      daySteps += 1;
-      pending = Math.min(pending + 1, 30);
-      prefs.edit().putLong(DAY, daySteps).apply();
-      publish(daySteps);
+      long gap = lastStepAt == 0 ? Long.MAX_VALUE : now - lastStepAt;
+      if (gap < MIN_GAP_MS) return;                       // слишком часто — это тряска
+      lastStepAt = now;
+      boolean regular = gap <= MAX_GAP_MS && (lastGap == 0 || Math.abs(gap - lastGap) <= Math.max(350, lastGap / 2));
+      if (gap > MAX_GAP_MS) { rhythm = 1; walking = false; lastGap = 0; }
+      else { rhythm = regular ? rhythm + 1 : 1; lastGap = gap; }
+
+      long credit = 0;
+      if (walking) credit = 1;
+      else if (rhythm >= MIN_RHYTHM) { walking = true; credit = rhythm; }   // ритм подтверждён — засчитываем накопленные шаги
+      if (credit > 0) {
+        daySteps += credit;
+        pending = Math.min(pending + credit, 30);
+        lastCreditAt = now;
+        prefs.edit().putLong(DAY, daySteps).apply();
+        publish(daySteps);
+      }
       return;
     }
 
@@ -104,12 +131,18 @@ final class StepEngine implements SensorEventListener {
     long previous = prefs.getLong(TOTAL, -1);
     if (previous >= 0 && total >= previous) {
       long delta = total - previous;
-      long extra = delta - pending;       // шаги, которые детектор ещё не успел засчитать
-      if (extra < 0) extra = 0;
-      pending = Math.max(0, pending - delta);
-      daySteps += extra;
+      if (detector == null) {
+        daySteps += delta;                                 // нет детектора — верим счётчику
+      } else if (walking && now - lastCreditAt < 12000) {
+        long extra = delta - pending;                      // шаги, которые детектор пропустил во время ходьбы
+        if (extra < 0) extra = 0;
+        pending = Math.max(0, pending - delta);
+        daySteps += extra;
+      } else {
+        pending = 0;                                       // без ритма ходьбы — это тряска, не засчитываем
+      }
     } else {
-      pending = 0;                        // перезагрузка телефона: счётчик начался заново
+      pending = 0;                                         // перезагрузка телефона: счётчик начался заново
     }
     prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).apply();
     publish(daySteps);
