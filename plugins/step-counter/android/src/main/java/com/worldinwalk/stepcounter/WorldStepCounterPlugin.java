@@ -89,6 +89,14 @@ public class WorldStepCounterPlugin extends Plugin {
     call.resolve();
   }
 
+  @PluginMethod public void getHistory(PluginCall call) {
+    JSObject days = new JSObject();
+    for (java.util.Map.Entry<String, Long> entry : engine.history().entrySet()) days.put(entry.getKey(), entry.getValue());
+    JSObject result = new JSObject();
+    result.put("days", days);
+    call.resolve(result);
+  }
+
   @PluginMethod public void getMeasurement(PluginCall call) {
     JSObject result = new JSObject();
     result.put("numberOfSteps", engine.daySteps());

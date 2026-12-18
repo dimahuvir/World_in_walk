@@ -123,9 +123,26 @@ final class StepEngine implements SensorEventListener {
 
   private void resetIfNewDay() {
     String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-    if (!today.equals(prefs.getString(DAY_KEY, ""))) {
-      prefs.edit().putString(DAY_KEY, today).putLong(DAY, 0).apply();
+    String oldDay = prefs.getString(DAY_KEY, "");
+    if (!today.equals(oldDay)) {
+      long oldSteps = prefs.getLong(DAY, 0);
+      SharedPreferences.Editor editor = prefs.edit();
+      // итог прошедшего дня сохраняем в историю
+      if (!oldDay.isEmpty() && oldSteps > 0) editor.putLong("hist_" + oldDay, oldSteps);
+      editor.putString(DAY_KEY, today).putLong(DAY, 0).apply();
       pending = 0;
     }
+  }
+
+  /** История по дням: {"2026-12-17": 8431, ...} — приложение забирает её при открытии. */
+  synchronized java.util.Map<String, Long> history() {
+    java.util.Map<String, Long> result = new java.util.TreeMap<>();
+    for (java.util.Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+      String key = entry.getKey();
+      if (key.startsWith("hist_") && entry.getValue() instanceof Number) {
+        result.put(key.substring(5), ((Number) entry.getValue()).longValue());
+      }
+    }
+    return result;
   }
 }
