@@ -7,10 +7,18 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.PowerManager;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.contract.ActivityResultContract;
+import androidx.health.connect.client.PermissionController;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -101,6 +109,139 @@ public class WorldStepCounterPlugin extends Plugin {
     JSObject result = new JSObject();
     result.put("numberOfSteps", engine.daySteps());
     call.resolve(result);
+  }
+
+  // ---------- Работа в фоне ----------
+
+  @PluginMethod public void batteryStatus(PluginCall call) {
+    boolean unrestricted = true;
+    try {
+      PowerManager manager = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && manager != null) {
+        unrestricted = manager.isIgnoringBatteryOptimizations(getContext().getPackageName());
+      }
+    } catch (Throwable ignored) {
+      // не удалось проверить — считаем, что всё в порядке
+    }
+    JSObject result = new JSObject();
+    result.put("unrestricted", unrestricted);
+    call.resolve(result);
+  }
+
+  @PluginMethod public void requestBatteryUnrestricted(PluginCall call) {
+    try {
+      Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+      intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      getContext().startActivity(intent);
+    } catch (Throwable error) {
+      try {
+        Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(fallback);
+      } catch (Throwable ignored) {
+        // на этом телефоне экрана нет
+      }
+    }
+    call.resolve();
+  }
+
+  // ---------- Health Connect ----------
+
+  private static String healthState(int status) {
+    if (status == HealthConnectBridge.SDK_AVAILABLE) return "available";
+    if (status == HealthConnectBridge.SDK_UPDATE_REQUIRED) return "update_required";
+    return "unavailable";
+  }
+
+  @PluginMethod public void healthStatus(final PluginCall call) {
+    final int status = HealthConnectBridge.status(getContext());
+    if (status != HealthConnectBridge.SDK_AVAILABLE) {
+      JSObject result = new JSObject();
+      result.put("state", healthState(status));
+      result.put("granted", false);
+      call.resolve(result);
+      return;
+    }
+    HealthConnectBridge.grantedPermissions(getContext(), new HealthConnectBridge.Callback<Set<String>>() {
+      @Override public void done(Set<String> value, Throwable error) {
+        JSObject result = new JSObject();
+        result.put("state", "available");
+        result.put("granted", value != null && value.contains(HealthConnectBridge.READ_STEPS));
+        call.resolve(result);
+      }
+    });
+  }
+
+  @PluginMethod public void requestHealthPermission(PluginCall call) {
+    try {
+      if (!HealthConnectBridge.available(getContext())) { call.reject("HEALTH_CONNECT_UNAVAILABLE"); return; }
+      Set<String> permissions = new HashSet<>();
+      permissions.add(HealthConnectBridge.READ_STEPS);
+      ActivityResultContract<Set<String>, Set<String>> contract = PermissionController.createRequestPermissionResultContract();
+      Intent intent = contract.createIntent(getContext(), permissions);
+      startActivityForResult(call, intent, "healthPermissionResult");
+    } catch (Throwable error) {
+      call.reject("HEALTH_PERMISSION_FAILED");
+    }
+  }
+
+  @ActivityCallback
+  private void healthPermissionResult(PluginCall call, ActivityResult activityResult) {
+    if (call == null) return;
+    boolean granted = false;
+    try {
+      ActivityResultContract<Set<String>, Set<String>> contract = PermissionController.createRequestPermissionResultContract();
+      Set<String> grantedSet = contract.parseResult(activityResult.getResultCode(), activityResult.getData());
+      granted = grantedSet != null && grantedSet.contains(HealthConnectBridge.READ_STEPS);
+    } catch (Throwable ignored) {
+      // считаем, что разрешение не выдано
+    }
+    JSObject result = new JSObject();
+    result.put("granted", granted);
+    call.resolve(result);
+  }
+
+  @PluginMethod public void getHealthSteps(final PluginCall call) {
+    HealthConnectBridge.stepsToday(getContext(), new HealthConnectBridge.Callback<Long>() {
+      @Override public void done(Long value, Throwable error) {
+        if (error != null || value == null) { call.reject("HEALTH_STEPS_FAILED"); return; }
+        JSObject result = new JSObject();
+        result.put("steps", value.longValue());
+        call.resolve(result);
+      }
+    });
+  }
+
+  @PluginMethod public void getHealthHistory(final PluginCall call) {
+    int days = call.getInt("days", 14);
+    HealthConnectBridge.history(getContext(), days, new HealthConnectBridge.Callback<Map<String, Long>>() {
+      @Override public void done(Map<String, Long> value, Throwable error) {
+        JSObject daysObject = new JSObject();
+        if (value != null) for (Map.Entry<String, Long> entry : value.entrySet()) daysObject.put(entry.getKey(), entry.getValue().longValue());
+        JSObject result = new JSObject();
+        result.put("days", daysObject);
+        call.resolve(result);
+      }
+    });
+  }
+
+  @PluginMethod public void openHealthConnectInstall(PluginCall call) {
+    String[] links = {
+      "market://details?id=com.google.android.apps.healthdata",
+      "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"
+    };
+    for (String link : links) {
+      try {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(intent);
+        break;
+      } catch (Exception ignored) {
+        // пробуем следующую ссылку
+      }
+    }
+    call.resolve();
   }
 
   // Закрытие приложения НЕ останавливает шагомер: считает фоновая служба
