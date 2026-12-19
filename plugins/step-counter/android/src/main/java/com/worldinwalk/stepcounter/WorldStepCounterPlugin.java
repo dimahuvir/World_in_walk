@@ -165,6 +165,7 @@ public class WorldStepCounterPlugin extends Plugin {
     }
     HealthConnectBridge.grantedPermissions(getContext(), new HealthConnectBridge.Callback<Set<String>>() {
       @Override public void done(Set<String> value, Throwable error) {
+        if (error != null) { call.reject("HEALTH_CONNECT_PERMISSIONS_FAILED"); return; }
         JSObject result = new JSObject();
         result.put("state", "available");
         result.put("granted", value != null && value.contains(HealthConnectBridge.READ_STEPS));
@@ -217,8 +218,9 @@ public class WorldStepCounterPlugin extends Plugin {
     int days = call.getInt("days", 14);
     HealthConnectBridge.history(getContext(), days, new HealthConnectBridge.Callback<Map<String, Long>>() {
       @Override public void done(Map<String, Long> value, Throwable error) {
+        if (error != null) { call.reject("HEALTH_HISTORY_FAILED"); return; }
         JSObject daysObject = new JSObject();
-        if (value != null) for (Map.Entry<String, Long> entry : value.entrySet()) daysObject.put(entry.getKey(), entry.getValue().longValue());
+        for (Map.Entry<String, Long> entry : value.entrySet()) daysObject.put(entry.getKey(), entry.getValue().longValue());
         JSObject result = new JSObject();
         result.put("days", daysObject);
         call.resolve(result);
