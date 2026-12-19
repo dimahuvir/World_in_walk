@@ -27,6 +27,7 @@ final class StepEngine implements SensorEventListener {
   private static final String DAY = "day_steps";
   private static final String DAY_KEY = "day_key";
   private static final String ENABLED = "tracking_enabled";
+  private static final String LAST_TS = "sensor_ts";
 
   private static StepEngine instance;
 
@@ -54,6 +55,7 @@ final class StepEngine implements SensorEventListener {
   private int rhythm = 0;
   private boolean walking = false;
   private long lastCreditAt = 0;
+  private boolean catchUp = false;   // первое показание после запуска: догоняем шаги, пройденные при выключенном датчике
 
   private StepEngine(Context context) {
     app = context;
@@ -83,7 +85,7 @@ final class StepEngine implements SensorEventListener {
     if (counter != null) ok = sensorManager.registerListener(this, counter, SensorManager.SENSOR_DELAY_GAME, 0) || ok;
     if (detector != null) ok = sensorManager.registerListener(this, detector, SensorManager.SENSOR_DELAY_GAME, 0) || ok;
     running = ok;
-    if (ok) prefs.edit().putBoolean(ENABLED, true).apply();
+    if (ok) { catchUp = true; prefs.edit().putBoolean(ENABLED, true).apply(); }
     return ok;
   }
 
@@ -129,10 +131,23 @@ final class StepEngine implements SensorEventListener {
     if (type != Sensor.TYPE_STEP_COUNTER) return;
     long total = (long) event.values[0];
     long previous = prefs.getLong(TOTAL, -1);
-    if (previous >= 0 && total >= previous) {
-      long delta = total - previous;
+    long wallNow = System.currentTimeMillis();
+    long lastTs = prefs.getLong(LAST_TS, 0);
+
+    // сколько шагов добавил счётчик с прошлого показания
+    long delta = -1;
+    if (previous >= 0 && total >= previous) delta = total - previous;
+    else if (previous >= 0) delta = total;                 // телефон перезагружался: счётчик начался с нуля
+
+    if (delta > 0) {
       if (detector == null) {
         daySteps += delta;                                 // нет детектора — верим счётчику
+      } else if (catchUp) {
+        // Датчик не слушали (приложение и служба были закрыты) — засчитываем шаги, но не больше разумного
+        long seconds = lastTs > 0 ? Math.max(1, (wallNow - lastTs) / 1000) : 0;
+        long plausible = lastTs > 0 ? Math.min(100000, seconds * 3 + 200) : 0;
+        daySteps += Math.min(delta, plausible);
+        pending = 0;
       } else if (walking && now - lastCreditAt < 12000) {
         long extra = delta - pending;                      // шаги, которые детектор пропустил во время ходьбы
         if (extra < 0) extra = 0;
@@ -142,9 +157,10 @@ final class StepEngine implements SensorEventListener {
         pending = 0;                                       // без ритма ходьбы — это тряска, не засчитываем
       }
     } else {
-      pending = 0;                                         // перезагрузка телефона: счётчик начался заново
+      pending = 0;
     }
-    prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).apply();
+    catchUp = false;
+    prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).putLong(LAST_TS, wallNow).apply();
     publish(daySteps);
   }
 
