@@ -28,15 +28,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Health Connect library to the step counter plugin
-        run: |
-          f=node_modules/@world-in-walk/step-counter/android/build.gradle
-          test -f "$f" || { echo "Plugin build.gradle not found: $f"; exit 1; }
-          if ! grep -q "connect-client" "$f"; then
-            sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0"/' "$f"
-          fi
-          grep -n "connect-client" "$f" || { echo "Could not add the dependency"; exit 1; }
-
       - name: Build web app
         run: npm run build
 
