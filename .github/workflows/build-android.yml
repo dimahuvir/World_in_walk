@@ -28,23 +28,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Health Connect library to the step counter plugin
-        run: |
-          python3 - <<'PY'
-          import re, sys
-          p = "node_modules/@world-in-walk/step-counter/android/build.gradle"
-          s = open(p, encoding="utf-8").read()
-          dep = "androidx.health.connect:connect-client:1.1.0"
-          if dep not in s:
-              m = re.search(r"^dependencies\s*\{", s, re.M)
-              if not m:
-                  sys.exit("dependencies block not found in plugin build.gradle")
-              s = s[:m.end()] + "\n    implementation '" + dep + "'\n" + s[m.end():]
-              open(p, "w", encoding="utf-8").write(s)
-          i = s.index("dependencies")
-          print(s[i:i + 400])
-          PY
-
       - name: Build web app
         run: npm run build
 
@@ -54,10 +37,34 @@ jobs:
             npx cap add android
           fi
 
-      - name: Raise minSdk to 26 (required by Health Connect)
+      - name: Raise Android SDK and Gradle plugin versions
         run: |
-          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/' android/variables.gradle
-          grep -n "minSdkVersion" android/variables.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+
+          variables = Path("android/variables.gradle")
+          text = variables.read_text(encoding="utf-8")
+          replacements = {
+              "minSdkVersion = 23": "minSdkVersion = 26",
+              "compileSdkVersion = 35": "compileSdkVersion = 36",
+              "targetSdkVersion = 35": "targetSdkVersion = 36",
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected setting not found: {old}")
+              text = text.replace(old, new)
+          variables.write_text(text, encoding="utf-8")
+
+          build = Path("android/build.gradle")
+          text = build.read_text(encoding="utf-8")
+          old = "com.android.tools.build:gradle:8.7.2"
+          new = "com.android.tools.build:gradle:8.9.1"
+          if old not in text:
+              raise SystemExit(f"Expected Android Gradle plugin not found: {old}")
+          build.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+          grep -nE "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
+          grep -n "com.android.tools.build:gradle" android/build.gradle
 
       - name: Sync Capacitor
         run: npx cap sync android
