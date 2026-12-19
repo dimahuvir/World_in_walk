@@ -28,15 +28,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Health Connect library to the step counter plugin
-        run: |
-          f=node_modules/@world-in-walk/step-counter/android/build.gradle
-          test -f "$f" || { echo "Plugin build.gradle not found: $f"; exit 1; }
-          if ! grep -q "connect-client" "$f"; then
-            sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0"/' "$f"
-          fi
-          grep -n "connect-client" "$f" || { echo "Could not add the dependency"; exit 1; }
-
       - name: Build web app
         run: npm run build
 
@@ -46,10 +37,18 @@ jobs:
             npx cap add android
           fi
 
-      - name: Raise minSdk to 26 (required by Health Connect)
+      - name: Set Android SDK versions for Health Connect
         run: |
-          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/' android/variables.gradle
-          grep -n "minSdkVersion" android/variables.gradle
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/' android/variables.gradle
+          grep -q 'minSdkVersion = 26' android/variables.gradle
+          grep -q 'compileSdkVersion = 36' android/variables.gradle
+          grep -nE 'minSdkVersion|compileSdkVersion' android/variables.gradle
+
+      - name: Update Android Gradle Plugin for Health Connect
+        run: |
+          sed -i 's/com.android.tools.build:gradle:8.7.2/com.android.tools.build:gradle:8.9.1/' android/build.gradle
+          grep -q "com.android.tools.build:gradle:8.9.1" android/build.gradle
+          grep -n "com.android.tools.build:gradle" android/build.gradle
 
       - name: Sync Capacitor
         run: npx cap sync android

@@ -1,4 +1,14 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0' }
+}
+
 apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions { jvmTarget = '1.8' }
+}
 
 def safeExtGet = { prop, fallback -> rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback }
 
@@ -10,4 +20,7 @@ android {
 
 repositories { google(); mavenCentral() }
 
-dependencies { implementation project(':capacitor-android') }
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.health.connect:connect-client:1.1.0"
+}
