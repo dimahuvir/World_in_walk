@@ -28,6 +28,15 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Add Health Connect library to the step counter plugin
+        run: |
+          f=node_modules/@world-in-walk/step-counter/android/build.gradle
+          test -f "$f" || { echo "Plugin build.gradle not found: $f"; exit 1; }
+          if ! grep -q "connect-client" "$f"; then
+            sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0"/' "$f"
+          fi
+          grep -n "connect-client" "$f" || { echo "Could not add the dependency"; exit 1; }
+
       - name: Build web app
         run: npm run build
 
@@ -37,8 +46,38 @@ jobs:
             npx cap add android
           fi
 
+      - name: Raise minSdk to 26 (required by Health Connect)
+        run: |
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/' android/variables.gradle
+          grep -n "minSdkVersion" android/variables.gradle
+
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Declare Health Connect permission screens in the app manifest
+        run: |
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          if "ACTION_SHOW_PERMISSIONS_RATIONALE" not in s:
+              block = """        <intent-filter>
+                      <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+                  </intent-filter>
+              </activity>
+              <activity-alias
+                  android:name="ViewPermissionUsageActivity"
+                  android:exported="true"
+                  android:targetActivity=".MainActivity"
+                  android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                      <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+                  </intent-filter>
+              </activity-alias>"""
+              s = s.replace("</activity>", block, 1)
+              open(p, "w", encoding="utf-8").write(s)
+          print("ACTION_SHOW_PERMISSIONS_RATIONALE" in s)
+          PY
 
       - name: Apply World in Walk app icon
         run: |
