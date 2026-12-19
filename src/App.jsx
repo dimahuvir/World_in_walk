@@ -566,6 +566,9 @@ export default function App() {
   const [collectionTab, setCollectionTab] = useState("cards");
   const [hcEnabled, setHcEnabled] = useState(() => localStorage.getItem("wiw_hc_enabled") === "1");
   const [batteryOk, setBatteryOk] = useState(null);
+  const [spinCharged, setSpinCharged] = useState(0);
+  const [hcNote, setHcNote] = useState("");
+  const [hcToday, setHcToday] = useState(null);
   const nativeLiveRef = useRef(0);
   const hcLiveRef = useRef({ day: "", steps: 0 });
   const [newCards, setNewCards] = useState(() => readJson("wiw_new_cards", []));
@@ -673,6 +676,7 @@ export default function App() {
       const day = localDay();
       const previous = hcLiveRef.current.day === day ? hcLiveRef.current.steps : 0;
       hcLiveRef.current = { day, steps: Math.max(previous, Number(reading.steps) || 0) };
+      setHcToday(hcLiveRef.current.steps);
       applySensorTotal(combinedLive());
     } catch (error) {
       /* Health Connect временно недоступен — повторим через минуту */
@@ -716,32 +720,51 @@ export default function App() {
     if (hcEnabled) {
       localStorage.setItem("wiw_hc_enabled", "0");
       setHcEnabled(false);
+      setHcNote("");
       showNotice(L("Health Connect отключён", "Health Connect turned off"));
       return;
     }
+    setHcNote(L("Проверяю Health Connect…", "Checking Health Connect…"));
+    let plugin;
     try {
-      const plugin = await loadPlugin();
-      const status = await plugin.healthStatus();
-      if (status.state !== "available") {
-        showNotice(status.state === "update_required"
-          ? L("Обнови Health Connect в Google Play", "Update Health Connect in Google Play")
-          : L("Health Connect не найден — открываю Google Play", "Health Connect not found — opening Google Play"));
-        await plugin.openHealthConnectInstall();
-        return;
-      }
-      const result = status.granted ? { granted: true } : await plugin.requestHealthPermission();
-      if (!result.granted) {
-        showNotice(L("Разрешение на шаги не выдано", "Steps permission was not granted"));
-        return;
-      }
-      localStorage.setItem("wiw_hc_enabled", "1");
-      setHcEnabled(true);
-      await pullHealth();
-      await syncHealthHistory();
-      showNotice(L("Health Connect подключён", "Health Connect connected"));
+      plugin = await loadPlugin();
     } catch (error) {
-      showNotice(L("Не получилось подключить Health Connect", "Could not connect Health Connect"));
+      setHcNote(L("Health Connect работает только в приложении на Android", "Health Connect works only in the Android app"));
+      return;
     }
+    let status;
+    try {
+      status = await plugin.healthStatus();
+    } catch (error) {
+      setHcNote(L("В этой сборке нет поддержки Health Connect — залей все файлы плагина и пересобери приложение", "This build has no Health Connect support — upload all plugin files and rebuild") + ` (${error?.message || error})`);
+      return;
+    }
+    if (status.state !== "available") {
+      setHcNote(status.state === "update_required"
+        ? L("Нужно обновить Health Connect в Google Play", "Health Connect needs an update in Google Play")
+        : L("Health Connect не найден на телефоне. Установи его из Google Play (на Android 14+ он встроен в настройки)", "Health Connect was not found. Install it from Google Play (built into Settings on Android 14+)"));
+      try { await plugin.openHealthConnectInstall(); } catch (error) { /* нет Google Play */ }
+      return;
+    }
+    let result = { granted: Boolean(status.granted) };
+    if (!result.granted) {
+      try {
+        result = await plugin.requestHealthPermission();
+      } catch (error) {
+        setHcNote(L("Не удалось открыть окно разрешений", "Could not open the permission screen") + ` (${error?.message || error})`);
+        return;
+      }
+    }
+    if (!result.granted) {
+      setHcNote(L("Разрешение не выдано. В окне Health Connect включи «Шаги» и нажми «Разрешить»", "Permission was not granted. In Health Connect turn on Steps and tap Allow"));
+      return;
+    }
+    localStorage.setItem("wiw_hc_enabled", "1");
+    setHcEnabled(true);
+    setHcNote("");
+    await pullHealth();
+    await syncHealthHistory();
+    showNotice(L("Health Connect подключён", "Health Connect connected"));
   };
 
   // Принимает "шаги за сегодня" от датчика и добавляет к шагам только разницу,
@@ -897,13 +920,15 @@ export default function App() {
   ];
 
   useEffect(() => {
-    const unlocked = goalCards.filter((card) => realSteps >= card.steps && !claimedGoals.includes(card.steps));
+    // карточка даётся за каждую цель: по шагам в кольце сегодня или по лучшему дню в истории
+    const best = Math.max(steps, 0, ...Object.values(history));
+    const unlocked = goalCards.filter((card) => best >= card.steps && !claimedGoals.includes(card.steps));
     if (unlocked.length) {
       setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]);
       // карточка всплывёт на главном экране, даже если получена, пока приложение было закрыто
       setNewCards((items) => [...items, ...unlocked.map((card) => card.steps)]);
     }
-  }, [realSteps]);
+  }, [steps, history]);
 
   const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString(locale);
   const cycleGoal = () => {
@@ -982,6 +1007,7 @@ export default function App() {
     if (!wheelAvailable) {
       setCoins((value) => value - spinCost);
     }
+    setSpinCharged(wheelAvailable ? 0 : spinCost);
 
     setWheelSpinning(true);
 
@@ -1038,6 +1064,7 @@ export default function App() {
         }
 
         setWheelSpinning(false);
+        setSpinCharged(0);
         return;
       }
 
@@ -1055,6 +1082,7 @@ export default function App() {
 
       setWheelMessage(`${prize.tier === "epic" ? "🏆 " : prize.tier === "rare" ? "✨ " : ""}${prize.label}`);
       setWheelSpinning(false);
+      setSpinCharged(0);
     }, 4500);
   };
 
@@ -1107,6 +1135,11 @@ export default function App() {
                 ? L("Крутить бесплатно", "Free spin")
                 : <><span>{L("Играть за 5", "Play for 5")}</span><span className="coin-symbol">WW</span></>}
           </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9, fontSize: 11, color: "rgba(255,255,255,.82)" }}>
+            <span>{L("Монеты:", "Coins:")}</span>
+            <b style={{ color: "#fff", fontSize: 14 }}>{coins}</b>
+            {spinCharged > 0 && <span style={{ padding: "2px 7px", borderRadius: 8, background: "rgba(255,120,110,.25)", color: "#ffb3ab", fontWeight: 800 }}>−{spinCharged}</span>}
+          </div>
           {wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}
         </div>
       </div>
@@ -1317,7 +1350,7 @@ export default function App() {
 
   const activeSkin = SKINS.find((item) => item.id === equipped.skins && isAvailable("skins", item)) || SKINS[0];
   const activeFrame = FRAMES.find((item) => item.id === equipped.frames && isAvailable("frames", item)) || FRAMES[0];
-  const activeTitle = TITLES.find((item) => item.id === equipped.titles && isAvailable("titles", item));
+  const activeTitle = TITLES.find((item) => item.id === (equipped.titles || "walker") && isAvailable("titles", item));
   const titleName = activeTitle ? activeTitle.name[lang === "ru" ? 0 : 1] : levelName;
 
   const collectionItem = (kind, item, preview) => {
@@ -1388,8 +1421,16 @@ const home = (
               {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
             </button>
             <FrameArt art={activeFrame.art} />
+            {activeTitle && (
+              <span style={{ position: "absolute", right: -7, bottom: -7, zIndex: 3 }}>
+                <TitleBadge id={activeTitle.id} size={28} />
+              </span>
+            )}
           </span>
-          <span className="hero-level-label">{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
+          <span className="hero-level-label" style={{ top: 88, display: "flex", alignItems: "center", gap: 5 }}>
+            {activeTitle && <TitleBadge id={activeTitle.id} size={15} />}
+            <span>{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
+          </span>
         </div>
         <div className="hero-main">
           <ProgressRing progress={progress} lang={lang} walking={walking} />
@@ -1944,6 +1985,11 @@ const home = (
           </button>
         </div>
       </div>
+      {(hcNote || (hcEnabled && hcToday !== null)) && (
+        <p style={{ margin: "8px 4px 0", fontSize: 10, lineHeight: 1.5, color: hcNote ? "#d4453b" : "#6b7a90" }}>
+          {hcNote || L(`Сегодня в Health Connect: ${hcToday.toLocaleString(locale)} шагов. Если 0 — ни одно приложение (Google Fit, часы) не записывает шаги.`, `Today in Health Connect: ${hcToday.toLocaleString(locale)} steps. If 0, no app (Google Fit, watch) is recording steps.`)}
+        </p>
+      )}
 
       <p style={sectionTitle}>{L("Данные", "Data")}</p>
       <div className="settings-list" style={{ marginTop: 0 }}>
