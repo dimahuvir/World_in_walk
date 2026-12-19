@@ -19,6 +19,8 @@ const paths = {
   target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m15 9-3 3"/></>,
   plus: <><path d="M12 5v14M5 12h14"/></>,
   more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+  battery: <><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3"/><path d="M8 11.5v2"/></>,
+  heart: <><path d="M12 21s-7-4.4-9.3-9C1.2 8.8 3 5.5 6.3 5.5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.3 0 5.1 3.3 3.6 6.5C19 16.6 12 21 12 21z"/></>,
   save: <><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></>,
   pencil: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></>,
   globe: <><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18 14 14 0 010-18z"/></>,
@@ -209,6 +211,12 @@ function localDay() {
   return dayKeyOf(new Date());
 }
 
+// Шаги без бонусов колеса: именно они идут в рекорды, серии, задания и карточки
+function realStepsFor(day, total) {
+  const bonus = readJson("wiw_bonus_steps", { day: "", value: 0 });
+  return bonus.day === day ? Math.max(0, total - bonus.value) : total;
+}
+
 function addDays(key, amount) {
   const [y, m, d] = key.split("-").map(Number);
   return dayKeyOf(new Date(y, m - 1, d + amount));
@@ -252,6 +260,88 @@ function framePoint(t, size = 88, radius = 30) {
     distance -= item.len;
   }
   return { x: 50, y: 6, tx: 1, ty: 0, nx: 0, ny: -1 };
+}
+
+// Значки титулов (рисованные)
+const TITLE_COLORS = {
+  walker: ["#6fa0ef", "#2f5aa8"],
+  roll: ["#62d3b0", "#1f8a6e"],
+  blazing: ["#ffa24a", "#d63f1c"],
+  marathon: ["#ffd75e", "#c4871a"],
+  collector: ["#b79cf0", "#5f37b0"],
+  legend: ["#7a4cc7", "#26145f"],
+};
+
+function TitleBadge({ id, size = 56, locked = false }) {
+  const [c1, c2] = TITLE_COLORS[id] || TITLE_COLORS.walker;
+  let glyph = null;
+  if (id === "walker") {
+    glyph = (
+      <g fill="#fff">
+        <ellipse cx="25" cy="29" rx="5.6" ry="8.6" transform="rotate(-12 25 29)" />
+        <ellipse cx="24" cy="42.5" rx="4" ry="3.6" />
+        <ellipse cx="39" cy="22" rx="5.6" ry="8.6" transform="rotate(12 39 22)" />
+        <ellipse cx="40" cy="35.5" rx="4" ry="3.6" />
+      </g>
+    );
+  } else if (id === "roll") {
+    glyph = (
+      <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 20l12 12-12 12" />
+        <path d="M34 20l12 12-12 12" opacity=".75" />
+        <path d="M12 26h5M10 32h5M12 38h5" strokeWidth="3" opacity=".7" />
+      </g>
+    );
+  } else if (id === "blazing") {
+    glyph = (
+      <g>
+        <path d="M32 11c1 9 12 13 12 26 0 9-6 15-12 15s-12-6-12-15c0-6 3-10 7-14 0 4 2 6 4 6 3-4 2-11 1-18z" fill="#ffe27a" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M32 31c1 5 7 7 7 14 0 5-3 7-7 7s-7-2-7-7c0-4 3-6 5-9 1 2 2 3 3 3 1-2 1-5-1-8z" fill="#ff7a2a" />
+      </g>
+    );
+  } else if (id === "marathon") {
+    const squares = [];
+    for (let r = 0; r < 3; r += 1) for (let c = 0; c < 4; c += 1) squares.push(<rect key={`${r}${c}`} x={24 + c * 5.5} y={17 + r * 5.5} width="5.5" height="5.5" fill={(r + c) % 2 ? "#fff" : "#5b3a0a"} />);
+    glyph = (
+      <g>
+        <path d="M22 13v39" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+        {squares}
+        <rect x="24" y="17" width="22" height="16.5" fill="none" stroke="#fff" strokeWidth="1" />
+      </g>
+    );
+  } else if (id === "collector") {
+    glyph = (
+      <g stroke="#3d2380" strokeWidth="1.2">
+        <rect x="19" y="18" width="19" height="27" rx="3" fill="#e8dcff" transform="rotate(-18 28 31)" />
+        <rect x="23" y="16" width="19" height="27" rx="3" fill="#f4eeff" transform="rotate(-4 32 30)" />
+        <rect x="27" y="17" width="19" height="27" rx="3" fill="#fff" transform="rotate(12 36 31)" />
+        <path d="M36.5 25l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#ffd23f" stroke="#c4871a" strokeWidth=".8" transform="rotate(12 36 31)" />
+      </g>
+    );
+  } else {
+    glyph = (
+      <g>
+        <path d="M15 44l2-22 11 11 4-16 4 16 11-11 2 22z" fill="#ffd23f" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+        <rect x="15" y="45" width="34" height="5" rx="2" fill="#f0b42a" stroke="#fff" strokeWidth="1.2" />
+        <circle cx="32" cy="38" r="2.6" fill="#e0483e" />
+        <circle cx="23" cy="40" r="1.8" fill="#5b8ee6" />
+        <circle cx="41" cy="40" r="1.8" fill="#5b8ee6" />
+      </g>
+    );
+  }
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ display: "block", flex: "none", filter: locked ? "grayscale(1) opacity(.42)" : "drop-shadow(0 3px 4px rgba(25,45,95,.25))" }}>
+      <defs>
+        <linearGradient id={`tb-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={c1} />
+          <stop offset="1" stopColor={c2} />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill={`url(#tb-${id})`} stroke="#fff" strokeWidth="2.6" />
+      <circle cx="32" cy="32" r="25.5" fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1" />
+      {glyph}
+    </svg>
+  );
 }
 
 // Рисованные рамки вокруг аватара: лавр, дуб, цветы, розы, крылья
@@ -413,11 +503,12 @@ export default function App() {
     const stored = Number(localStorage.getItem("wiw_steps")) || 0;
     const storedDay = localStorage.getItem("wiw_steps_day");
     if (storedDay && storedDay !== localDay()) {
-      if (stored > 0) {
+      const realStored = realStepsFor(storedDay, stored);
+      if (realStored > 0) {
         const saved = readJson("wiw_history", {});
-        saved[storedDay] = Math.max(saved[storedDay] || 0, stored);
+        saved[storedDay] = Math.max(saved[storedDay] || 0, realStored);
         localStorage.setItem("wiw_history", JSON.stringify(saved));
-        if (stored >= (Number(localStorage.getItem("wiw_goal")) || 12000)) {
+        if (realStored >= (Number(localStorage.getItem("wiw_goal")) || 12000)) {
           const done = readJson("wiw_done_days", []);
           if (!done.includes(storedDay)) {
             done.push(storedDay);
@@ -473,10 +564,19 @@ export default function App() {
   const [owned, setOwned] = useState(() => readJson("wiw_owned", { skins: ["mint"], frames: ["plain"] }));
   const [equipped, setEquipped] = useState(() => readJson("wiw_equipped", { skins: "mint", frames: "plain", titles: "" }));
   const [collectionTab, setCollectionTab] = useState("cards");
+  const [hcEnabled, setHcEnabled] = useState(() => localStorage.getItem("wiw_hc_enabled") === "1");
+  const [batteryOk, setBatteryOk] = useState(null);
+  const nativeLiveRef = useRef(0);
+  const hcLiveRef = useRef({ day: "", steps: 0 });
   const [newCards, setNewCards] = useState(() => readJson("wiw_new_cards", []));
+
+  const [bonusSteps, setBonusSteps] = useState(() => readJson("wiw_bonus_steps", { day: "", value: 0 }));
 
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+  // шаги с колеса показываются в кольце цели, но не считаются в достижениях
+  const bonusToday = bonusSteps.day === localDay() ? bonusSteps.value : 0;
+  const realSteps = Math.max(0, steps - bonusToday);
   const lastSensorSteps = useRef(0);
   const sensorActiveRef = useRef(false);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
@@ -498,6 +598,7 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_wheel_date", wheelDate), [wheelDate]);
   useEffect(() => localStorage.setItem("wiw_goal_cards", JSON.stringify(claimedGoals)), [claimedGoals]);
   useEffect(() => localStorage.setItem("wiw_history", JSON.stringify(history)), [history]);
+  useEffect(() => localStorage.setItem("wiw_bonus_steps", JSON.stringify(bonusSteps)), [bonusSteps]);
   useEffect(() => localStorage.setItem("wiw_done_days", JSON.stringify(doneDays)), [doneDays]);
   useEffect(() => localStorage.setItem("wiw_owned", JSON.stringify(owned)), [owned]);
   useEffect(() => localStorage.setItem("wiw_equipped", JSON.stringify(equipped)), [equipped]);
@@ -510,21 +611,22 @@ export default function App() {
     const day = localDay();
     if (new Date().getHours() < 14) {
       const saved = readJson("wiw_quest_morning", { day: "", steps: 0 });
-      if (saved.day !== day || steps > saved.steps) {
-        localStorage.setItem("wiw_quest_morning", JSON.stringify({ day, steps }));
+      if (saved.day !== day || realSteps > saved.steps) {
+        localStorage.setItem("wiw_quest_morning", JSON.stringify({ day, steps: realSteps }));
       }
     }
-    if (steps > 0 && steps >= goal) {
+    if (realSteps > 0 && realSteps >= goal) {
       setDoneDays((list) => (list.includes(day) ? list : [...list, day].slice(-400)));
     }
-  }, [steps, goal]);
+  }, [realSteps, goal]);
 
   const showNotice = (message) => {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2600);
   };
 
-  const archiveDay = (day, value) => {
+  const archiveDay = (day, rawValue, isTotal = false) => {
+    const value = isTotal ? realStepsFor(day, rawValue) : rawValue;
     if (!day || !(value > 0)) return;
     setHistory((current) => (current[day] >= value ? current : { ...current, [day]: value }));
     if (value >= (Number(localStorage.getItem("wiw_goal")) || 12000)) {
@@ -544,10 +646,102 @@ export default function App() {
     const day = localDay();
     const stored = localStorage.getItem("wiw_steps_day");
     if (stored && stored !== day) {
-      archiveDay(stored, stepsRef.current);
+      archiveDay(stored, stepsRef.current, true);
       setSteps(0);
     }
     localStorage.setItem("wiw_steps_day", day);
+  };
+
+  // Шаги за сегодня = большее из «датчик телефона» и «Health Connect» (часы, Google Fit),
+  // чтобы одни и те же шаги не считались дважды
+  const combinedLive = () => {
+    const hc = hcLiveRef.current.day === localDay() ? hcLiveRef.current.steps : 0;
+    return Math.max(nativeLiveRef.current, hc);
+  };
+  const pushNative = (value) => {
+    nativeLiveRef.current = Math.max(0, Number(value) || 0);
+    applySensorTotal(combinedLive());
+  };
+
+  const loadPlugin = async () => (await import("@world-in-walk/step-counter")).WorldStepCounter;
+
+  const pullHealth = async () => {
+    if (localStorage.getItem("wiw_hc_enabled") !== "1") return;
+    try {
+      const plugin = await loadPlugin();
+      const reading = await plugin.getHealthSteps();
+      const day = localDay();
+      const previous = hcLiveRef.current.day === day ? hcLiveRef.current.steps : 0;
+      hcLiveRef.current = { day, steps: Math.max(previous, Number(reading.steps) || 0) };
+      applySensorTotal(combinedLive());
+    } catch (error) {
+      /* Health Connect временно недоступен — повторим через минуту */
+    }
+  };
+
+  // Итоги прошлых дней из Health Connect (до 14 дней назад) — раз в сутки
+  const syncHealthHistory = async () => {
+    if (localStorage.getItem("wiw_hc_enabled") !== "1") return;
+    if (localStorage.getItem("wiw_hc_hist_day") === localDay()) return;
+    try {
+      const plugin = await loadPlugin();
+      const reply = await plugin.getHealthHistory({ days: 14 });
+      mergeNativeHistory(reply.days);
+      localStorage.setItem("wiw_hc_hist_day", localDay());
+    } catch (error) {
+      /* попробуем в следующий раз */
+    }
+  };
+
+  // Работа в фоне: системная «оптимизация батареи» может усыплять шагомер
+  const refreshBattery = async () => {
+    try {
+      const plugin = await loadPlugin();
+      const status = await plugin.batteryStatus();
+      setBatteryOk(Boolean(status.unrestricted));
+    } catch (error) {
+      /* не Android или старый плагин */
+    }
+  };
+  const allowBackground = async () => {
+    try {
+      const plugin = await loadPlugin();
+      await plugin.requestBatteryUnrestricted();
+    } catch (error) {
+      showNotice(L("Открой настройки батареи для приложения вручную", "Open the app's battery settings manually"));
+    }
+  };
+
+  const toggleHealth = async () => {
+    if (hcEnabled) {
+      localStorage.setItem("wiw_hc_enabled", "0");
+      setHcEnabled(false);
+      showNotice(L("Health Connect отключён", "Health Connect turned off"));
+      return;
+    }
+    try {
+      const plugin = await loadPlugin();
+      const status = await plugin.healthStatus();
+      if (status.state !== "available") {
+        showNotice(status.state === "update_required"
+          ? L("Обнови Health Connect в Google Play", "Update Health Connect in Google Play")
+          : L("Health Connect не найден — открываю Google Play", "Health Connect not found — opening Google Play"));
+        await plugin.openHealthConnectInstall();
+        return;
+      }
+      const result = status.granted ? { granted: true } : await plugin.requestHealthPermission();
+      if (!result.granted) {
+        showNotice(L("Разрешение на шаги не выдано", "Steps permission was not granted"));
+        return;
+      }
+      localStorage.setItem("wiw_hc_enabled", "1");
+      setHcEnabled(true);
+      await pullHealth();
+      await syncHealthHistory();
+      showNotice(L("Health Connect подключён", "Health Connect connected"));
+    } catch (error) {
+      showNotice(L("Не получилось подключить Health Connect", "Could not connect Health Connect"));
+    }
   };
 
   // Принимает "шаги за сегодня" от датчика и добавляет к шагам только разницу,
@@ -565,7 +759,7 @@ export default function App() {
       else delta = 0;
     } else {
       const prevDay = localStorage.getItem("wiw_steps_day");
-      if (prevDay && prevDay !== day) archiveDay(prevDay, stepsRef.current);
+      if (prevDay && prevDay !== day) archiveDay(prevDay, stepsRef.current, true);
       localStorage.setItem("wiw_steps_day", day);
       delta = savedDay ? live : 0;
       setSteps(live);
@@ -633,9 +827,9 @@ export default function App() {
         /* старая версия плагина без истории — не страшно */
       }
       const currentMeasurement = await WorldStepCounter.getMeasurement();
-      applySensorTotal(currentMeasurement.numberOfSteps);
+      pushNative(currentMeasurement.numberOfSteps);
       await WorldStepCounter.removeAllListeners();
-      await WorldStepCounter.addListener("measurement", (measurement) => applySensorTotal(measurement.numberOfSteps));
+      await WorldStepCounter.addListener("measurement", (measurement) => pushNative(measurement.numberOfSteps));
       await WorldStepCounter.startMeasurementUpdates();
       sensorActiveRef.current = true;
       setSensorState("active");
@@ -648,8 +842,19 @@ export default function App() {
   // Шагомер включается сам при открытии приложения и при возврате в него
   useEffect(() => {
     startSensor(true);
+    pullHealth();
+    syncHealthHistory();
+    refreshBattery();
+    const healthTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") pullHealth();
+    }, 60000);
     const onVisible = () => {
-      if (document.visibilityState === "visible") startSensor(true);
+      if (document.visibilityState === "visible") {
+        startSensor(true);
+        pullHealth();
+        syncHealthHistory();
+        refreshBattery();
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     // Подстраховка: раз в секунду сверяемся с датчиком, чтобы ни один шаг не потерялся
@@ -659,7 +864,7 @@ export default function App() {
       try {
         const { WorldStepCounter } = await import("@world-in-walk/step-counter");
         const measurement = await WorldStepCounter.getMeasurement();
-        applySensorTotal(measurement.numberOfSteps);
+        pushNative(measurement.numberOfSteps);
       } catch (error) {
         /* ничего: следующая проверка через секунду */
       }
@@ -667,6 +872,7 @@ export default function App() {
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(poll);
+      window.clearInterval(healthTimer);
     };
   }, []);
 
@@ -691,13 +897,13 @@ export default function App() {
   ];
 
   useEffect(() => {
-    const unlocked = goalCards.filter((card) => steps >= card.steps && !claimedGoals.includes(card.steps));
+    const unlocked = goalCards.filter((card) => realSteps >= card.steps && !claimedGoals.includes(card.steps));
     if (unlocked.length) {
       setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]);
       // карточка всплывёт на главном экране, даже если получена, пока приложение было закрыто
       setNewCards((items) => [...items, ...unlocked.map((card) => card.steps)]);
     }
-  }, [steps]);
+  }, [realSteps]);
 
   const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString(locale);
   const cycleGoal = () => {
@@ -801,6 +1007,11 @@ export default function App() {
 
       if (prize.type === "steps") {
         setSteps((value) => Math.max(0, value + prize.value));
+        setBonusSteps((current) => {
+          const day = localDay();
+          const base = current.day === day ? current.value : 0;
+          return { day, value: Math.max(0, base + prize.value) };
+        });
       }
 
       if (prize.type === "xp") {
@@ -946,7 +1157,7 @@ export default function App() {
       id: "steps",
       emoji: "👣",
       title: L(`Пройди ${stepTarget.toLocaleString(locale)} шагов`, `Walk ${stepTarget.toLocaleString(locale)} steps`),
-      progress: steps,
+      progress: realSteps,
       target: stepTarget,
       coins: 3,
       xp: 20,
@@ -1042,7 +1253,7 @@ export default function App() {
   );
 
   // ---------- История, серия, календарь ----------
-  const fullHistory = { ...history, [dayNow]: Math.max(steps, history[dayNow] || 0) };
+  const fullHistory = { ...history, [dayNow]: Math.max(realSteps, history[dayNow] || 0) };
   const doneSet = new Set(doneDays);
   let streak = 0;
   for (let cursor = doneSet.has(dayNow) ? dayNow : addDays(dayNow, -1); doneSet.has(cursor); cursor = addDays(cursor, -1)) streak += 1;
@@ -1293,7 +1504,7 @@ const home = (
           </div>
         ))}
       </div>
-      <WeekChart data={weekData} today={steps} lang={lang} goal={goalLabel} />
+      <WeekChart data={weekData} today={realSteps} lang={lang} goal={goalLabel} />
       <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
           <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели", "Last 4 weeks")}</b>
@@ -1514,13 +1725,7 @@ const home = (
 
       {collectionTab === "titles" && (
         <div style={collectionGrid}>
-          {TITLES.map((item) =>
-            collectionItem("titles", item, (
-              <span style={{ padding: "8px 12px", borderRadius: 14, background: isAvailable("titles", item) ? "#edf3ff" : "#eef1f6", color: isAvailable("titles", item) ? "#315da8" : "#a6aebb", fontSize: 12, fontWeight: 800 }}>
-                {item.name[lang === "ru" ? 0 : 1]}
-              </span>
-            ))
-          )}
+          {TITLES.map((item) => collectionItem("titles", item, <TitleBadge id={item.id} size={64} locked={!isAvailable("titles", item)} />))}
         </div>
       )}
     </>
@@ -1598,7 +1803,10 @@ const home = (
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow">{L("ТВОЙ ПРОФИЛЬ", "YOUR PROFILE")}</p>
           <h2 style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profileName}</h2>
-          <p>{L(`Уровень ${level} · ${titleName}`, `Level ${level} · ${titleName}`)}</p>
+          <p style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {activeTitle && <TitleBadge id={activeTitle.id} size={18} />}
+            <span>{L(`Уровень ${level} · ${titleName}`, `Level ${level} · ${titleName}`)}</span>
+          </p>
         </div>
         <button
           className="round-button"
@@ -1694,6 +1902,49 @@ const home = (
         </div>
       </div>
 
+      <p style={sectionTitle}>{L("Работа в фоне", "Background work")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        <div className="reminder-setting" style={{ borderBottom: 0 }}>
+          <span className="settings-icon" style={{ background: batteryOk === false ? "#fff3df" : "#e6f7ea", color: batteryOk === false ? "#d98a1c" : "#3c9a5a" }}><Icon name="battery" /></span>
+          <span>
+            <b>{L("Шагомер при закрытом приложении", "Pedometer when the app is closed")}</b>
+            <small>
+              {batteryOk === false
+                ? L("Телефон может усыплять шагомер — разреши работу без ограничений", "The phone may put the pedometer to sleep — allow unrestricted battery use")
+                : L("Без ограничений батареи: шаги считаются в фоне", "Unrestricted battery use: steps are counted in the background")}
+            </small>
+          </span>
+          {batteryOk === false && (
+            <button onClick={allowBackground} style={{ display: "block", flex: "none", width: "auto", padding: "9px 12px", border: 0, borderBottom: 0, borderRadius: 11, background: "#c9f25c", color: "#14214d", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
+              {L("Разрешить", "Allow")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p style={sectionTitle}>{L("Источник шагов", "Step source")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        <div className="reminder-setting" style={{ borderBottom: 0 }}>
+          <span className="settings-icon" style={{ background: "#ffeceb", color: "#e0483e" }}><Icon name="heart" /></span>
+          <span>
+            <b>Health Connect</b>
+            <small>
+              {hcEnabled
+                ? L("Включено: шаги из Google Fit и часов тоже считаются", "On: steps from Google Fit and watches count too")
+                : L("Подтягивать шаги из Google Fit, часов и других приложений", "Pull steps from Google Fit, watches and other apps")}
+            </small>
+          </span>
+          <button
+            role="switch"
+            aria-checked={hcEnabled}
+            onClick={toggleHealth}
+            style={{ position: "relative", display: "block", flex: "none", width: 46, height: 28, padding: 0, border: 0, borderBottom: 0, borderRadius: 14, background: hcEnabled ? "#4fc36d" : "#cfd6e2", transition: "background .2s", cursor: "pointer" }}
+          >
+            <i style={{ position: "absolute", top: 3, left: hcEnabled ? 21 : 3, display: "block", width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .2s" }} />
+          </button>
+        </div>
+      </div>
+
       <p style={sectionTitle}>{L("Данные", "Data")}</p>
       <div className="settings-list" style={{ marginTop: 0 }}>
         <button
@@ -1705,6 +1956,7 @@ const home = (
             }
             setResetArmed(false);
             setSteps(0);
+            setBonusSteps({ day: localDay(), value: 0 });
             showNotice(L("Данные за сегодня сброшены", "Today's data was reset"));
           }}
         >
