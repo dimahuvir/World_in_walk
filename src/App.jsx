@@ -450,9 +450,6 @@ function FrameArt({ art }) {
 // Награда за ежедневный вход: чем дольше серия, тем больше монет; седьмой день — большой бонус
 const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 
-// Вероятности призов колеса (в том же порядке, что и призы)
-const WHEEL_WEIGHTS = [22, 18, 14, 2, 14, 8, 8, 3, 7, 4];
-
 // Коллекция: цвет крылатой обуви, рамки аватара и титулы.
 // price — цена в монетах; need — условие, при котором предмет открывается сам.
 const SKINS = [
@@ -488,11 +485,12 @@ const TITLES = [
   { id: "legend", name: ["Легенда", "Legend"], need: { type: "level", value: 5 } },
 ];
 
-function pickWheelIndex() {
-  const total = WHEEL_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+// Выбор приза по весам (шансам) из списка призов
+function pickWheelIndex(weights) {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
   let roll = Math.random() * total;
-  for (let i = 0; i < WHEEL_WEIGHTS.length; i += 1) {
-    roll -= WHEEL_WEIGHTS[i];
+  for (let i = 0; i < weights.length; i += 1) {
+    roll -= weights[i];
     if (roll < 0) return i;
   }
   return 0;
@@ -560,6 +558,19 @@ export default function App() {
     }
   });
 
+  // сколько раз получена каждая карточка и какие уже получены сегодня
+  const [goalCounts, setGoalCounts] = useState(() => {
+    const saved = readJson("wiw_goal_counts", null);
+    if (saved) return saved;
+    const base = {};
+    readJson("wiw_goal_cards", []).forEach((step) => {
+      base[step] = 1;
+    });
+    return base;
+  });
+  const [goalToday, setGoalToday] = useState(() => readJson("wiw_goal_today", { day: "", list: [] }));
+  const [selectedDay, setSelectedDay] = useState(localDay());
+
   const [history, setHistory] = useState(() => readJson("wiw_history", {}));
   const [doneDays, setDoneDays] = useState(() => readJson("wiw_done_days", []));
   const [questClaimed, setQuestClaimed] = useState(() => readJson("wiw_quest_claimed", { day: "", ids: [] }));
@@ -606,6 +617,8 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_bonus_xp", bonusXp), [bonusXp]);
   useEffect(() => localStorage.setItem("wiw_wheel_date", wheelDate), [wheelDate]);
   useEffect(() => localStorage.setItem("wiw_goal_cards", JSON.stringify(claimedGoals)), [claimedGoals]);
+  useEffect(() => localStorage.setItem("wiw_goal_counts", JSON.stringify(goalCounts)), [goalCounts]);
+  useEffect(() => localStorage.setItem("wiw_goal_today", JSON.stringify(goalToday)), [goalToday]);
   useEffect(() => localStorage.setItem("wiw_history", JSON.stringify(history)), [history]);
   useEffect(() => localStorage.setItem("wiw_bonus_steps", JSON.stringify(bonusSteps)), [bonusSteps]);
   useEffect(() => localStorage.setItem("wiw_done_days", JSON.stringify(doneDays)), [doneDays]);
@@ -949,14 +962,29 @@ export default function App() {
   ];
 
   useEffect(() => {
-    // карточка даётся за каждую цель: по шагам в кольце сегодня или по лучшему дню в истории
-    const best = Math.max(steps, 0, ...Object.values(history));
-    const unlocked = goalCards.filter((card) => best >= card.steps && !claimedGoals.includes(card.steps));
-    if (unlocked.length) {
-      setClaimedGoals((items) => [...items, ...unlocked.map((card) => card.steps)]);
-      // карточка всплывёт на главном экране, даже если получена, пока приложение было закрыто
-      setNewCards((items) => [...items, ...unlocked.map((card) => card.steps)]);
-    }
+    // Каждый день — новые карточки за каждую достигнутую цель.
+    // Карточки, которых ещё не было, выдаются и за лучший день в истории.
+    const today = localDay();
+    const awardedToday = goalToday.day === today ? goalToday.list : [];
+    const bestPast = Math.max(0, ...Object.values(history));
+    const earned = goalCards.filter((card) => {
+      const dailyDue = steps >= card.steps && !awardedToday.includes(card.steps);
+      const firstTime = !claimedGoals.includes(card.steps) && bestPast >= card.steps;
+      return dailyDue || firstTime;
+    });
+    if (!earned.length) return;
+    const ids = earned.map((card) => card.steps);
+    setGoalToday({ day: today, list: [...new Set([...awardedToday, ...ids.filter((id) => steps >= id)])] });
+    setGoalCounts((current) => {
+      const next = { ...current };
+      ids.forEach((id) => {
+        next[id] = (next[id] || 0) + 1;
+      });
+      return next;
+    });
+    setClaimedGoals((items) => [...new Set([...items, ...ids])]);
+    // карточки всплывут на главном экране, даже если получены, пока приложение было закрыто
+    setNewCards((items) => [...items, ...ids]);
   }, [steps, history]);
 
   const goalLabel = goal >= 20000 ? "MAX" : goal.toLocaleString(locale);
@@ -988,30 +1016,32 @@ export default function App() {
   const calories = Math.round(steps * 0.045);
 
   const wheelPrizes = [
-    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1, tier: "common" },
-    { label: "+10 XP", type: "xp", value: 10, tier: "common" },
-    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2, tier: "common" },
-    { label: "+100 XP", type: "xp", value: 100, tier: "epic" },
-    { label: L("+300 шагов", "+300 steps"), type: "steps", value: 300, tier: "common" },
-    { label: "+25 XP", type: "xp", value: 25, tier: "rare" },
-    { label: L("+1000 шагов", "+1000 steps"), type: "steps", value: 1000, tier: "rare" },
-    { label: L("Купон", "Coupon"), type: "coupon", value: 0, tier: "epic" },
-    { label: L("+3 монеты", "+3 coins"), type: "coins", value: 3, tier: "rare" },
-    { label: L("+5 монет", "+5 coins"), type: "coins", value: 5, tier: "epic" },
+    { label: L("+1 монета", "+1 coin"), type: "coins", value: 1, tier: "common", weight: 20 },
+    { label: "+10 XP", type: "xp", value: 10, tier: "common", weight: 16 },
+    { label: L("+2 монеты", "+2 coins"), type: "coins", value: 2, tier: "common", weight: 13 },
+    { label: L("+10 монет", "+10 coins"), type: "coins", value: 10, tier: "epic", weight: 4 },
+    { label: L("+300 шагов", "+300 steps"), type: "steps", value: 300, tier: "common", weight: 12 },
+    { label: "+25 XP", type: "xp", value: 25, tier: "rare", weight: 8 },
+    { label: L("+15 монет", "+15 coins"), type: "coins", value: 15, tier: "epic", weight: 2 },
+    { label: L("+1000 шагов", "+1000 steps"), type: "steps", value: 1000, tier: "rare", weight: 7 },
+    { label: L("+3 монеты", "+3 coins"), type: "coins", value: 3, tier: "rare", weight: 8 },
+    { label: "+100 XP", type: "xp", value: 100, tier: "epic", weight: 3 },
+    { label: L("+5 монет", "+5 coins"), type: "coins", value: 5, tier: "rare", weight: 7 },
   ];
   const wheelFaces = [
     ["+1", L("мон.", "coin")],
     ["+10", "XP"],
     ["+2", L("мон.", "coins")],
-    ["+100", "XP"],
+    ["+10", L("мон.", "coins")],
     ["+300", L("шаг", "steps")],
     ["+25", "XP"],
+    ["+15", L("мон.", "coins")],
     ["+1000", L("шаг", "steps")],
-    [L("Купон", "Coupon")],
     ["+3", L("мон.", "coins")],
+    ["+100", "XP"],
     ["+5", L("мон.", "coins")],
   ];
-  const wheelColors = ["#ef9a72", "#7ca5e5", "#a9d95c", "#f5c542", "#a98be0", "#6cc3a5", "#e56f6f", "#f5c542", "#7ca5e5", "#f5c542"];
+  const wheelColors = ["#ef9a72", "#7ca5e5", "#a9d95c", "#f5c542", "#a98be0", "#6cc3a5", "#f5c542", "#e56f6f", "#7ca5e5", "#f5c542", "#6cc3a5"];
   const wheelStep = 360 / wheelPrizes.length;
   const wheelPoint = (angle, radius) => {
     const rad = (angle * Math.PI) / 180;
@@ -1040,7 +1070,7 @@ export default function App() {
 
     setWheelSpinning(true);
 
-    const index = pickWheelIndex();
+    const index = pickWheelIndex(wheelPrizes.map((item) => item.weight));
     const prize = wheelPrizes[index];
 
     const sectorCenter = index * wheelStep + wheelStep / 2;
@@ -1134,11 +1164,11 @@ export default function App() {
                     <path d={wheelSector(index)} fill={wheelColors[index]} stroke="#fff8d6" strokeWidth="1.6" />
                     <g transform={`rotate(${mid - 90} 100 100)`} fill="#14214d" textAnchor="end" fontWeight="800">
                       {face.length === 1 ? (
-                        <text x="186" y="100" dominantBaseline="central" fontSize="19">{face[0]}</text>
+                        <text x="186" y="100" dominantBaseline="central" fontSize="17">{face[0]}</text>
                       ) : (
                         <>
-                          <text x="186" y="90" dominantBaseline="central" fontSize="20">{face[0]}</text>
-                          <text x="186" y="110" dominantBaseline="central" fontSize="15">{face[1]}</text>
+                          <text x="186" y="91" dominantBaseline="central" fontSize="18">{face[0]}</text>
+                          <text x="186" y="109" dominantBaseline="central" fontSize="13.5">{face[1]}</text>
                         </>
                       )}
                     </g>
@@ -1165,8 +1195,9 @@ export default function App() {
                 : <><span>{L("Играть за 5", "Play for 5")}</span><CoinWW size={22} /></>}
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9, fontSize: 11, color: "rgba(255,255,255,.82)" }}>
-            <CoinWW size={18} />
+            <span>{L("Ваш баланс:", "Your balance:")}</span>
             <b style={{ color: "#fff", fontSize: 14 }}>{coins}</b>
+            <CoinWW size={18} />
             {spinCharged > 0 && <span style={{ padding: "2px 7px", borderRadius: 8, background: "rgba(255,120,110,.25)", color: "#ffb3ab", fontWeight: 800 }}>−{spinCharged}</span>}
           </div>
           {wheelMessage && <strong className="fortune-prize">{wheelMessage}</strong>}
@@ -1335,7 +1366,7 @@ export default function App() {
   const weekData = Array.from({ length: 7 }, (_, i) => {
     const key = addDays(dayNow, i - 6);
     const [y, m, d] = key.split("-").map(Number);
-    return { day: weekdayLabels[(new Date(y, m - 1, d).getDay() + 6) % 7], steps: fullHistory[key] || 0 };
+    return { day: weekdayLabels[(new Date(y, m - 1, d).getDay() + 6) % 7], steps: fullHistory[key] || 0, key };
   });
   const calendarDays = Array.from({ length: 28 }, (_, i) => addDays(monday, i - 21));
   const dayColor = (day) => {
@@ -1601,10 +1632,53 @@ const home = (
           </div>
         ))}
       </div>
-      <WeekChart data={weekData} today={realSteps} lang={lang} goal={goalLabel} />
+      <WeekChart data={weekData} today={realSteps} selectedKey={selectedDay} onSelect={setSelectedDay} lang={lang} goal={goalLabel} />
+      {(() => {
+        const [sy, sm, sd] = selectedDay.split("-").map(Number);
+        const picked = fullHistory[selectedDay] || 0;
+        const pickedPercent = Math.min(100, Math.round((picked / goal) * 100));
+        const reached = picked >= goal || doneSet.has(selectedDay);
+        const title = new Date(sy, sm - 1, sd).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+        return (
+          <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <b style={{ fontSize: 13, color: "#1d2735", textTransform: "capitalize" }}>{title}</b>
+              <span style={{ padding: "4px 8px", borderRadius: 8, fontSize: 9, fontWeight: 800, background: reached ? "#e6f7ea" : picked > 0 ? "#eef3fb" : "#f1f3f6", color: reached ? "#3c9a5a" : picked > 0 ? "#5b7fb8" : "#99a2af" }}>
+                {reached ? L("✓ Цель выполнена", "✓ Goal reached") : picked > 0 ? L(`Не хватило ${(goal - picked).toLocaleString(locale)}`, `${(goal - picked).toLocaleString(locale)} short`) : L("Нет данных", "No data")}
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "12px 0" }}>
+              {[
+                [picked.toLocaleString(locale), L("шагов", "steps")],
+                [(picked * 0.00072).toFixed(1), L("км", "km")],
+                [Math.round(picked * 0.045).toLocaleString(locale), L("ккал", "kcal")],
+              ].map(([value, label]) => (
+                <div key={label} style={{ padding: "10px 4px", borderRadius: 14, background: "#f5f7fb", textAlign: "center" }}>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#1d2735" }}>{value}</div>
+                  <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{label}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ height: 8, borderRadius: 8, background: "#edf0f5", overflow: "hidden" }}>
+              <div style={{ width: `${pickedPercent}%`, height: "100%", borderRadius: 8, background: reached ? "#4fc36d" : "#5b8ee6" }} />
+            </div>
+            <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", fontSize: 10, color: "#8d98a7" }}>
+              <span>{L(`${pickedPercent}% от цели`, `${pickedPercent}% of goal`)}</span>
+              <span>{L("цель", "goal")} {goal.toLocaleString(locale)}</span>
+            </div>
+            {(picked > 0 && picked === recordSteps) && <div style={{ marginTop: 8, fontSize: 10, fontWeight: 800, color: "#c4871a" }}>🏅 {L("Рекорд дня", "Daily record")}</div>}
+            {doneSet.has(selectedDay) && <div style={{ marginTop: 4, fontSize: 10, fontWeight: 800, color: "#3c9a5a" }}>🔥 {L("День входит в серию", "Counts toward your streak")}</div>}
+            {selectedDay === dayNow && bonusToday > 0 && (
+              <div style={{ marginTop: 4, fontSize: 10, color: "#8d98a7" }}>
+                {L(`В кольце на главной ещё ${bonusToday.toLocaleString(locale)} бонусных шагов с колеса`, `The home ring also has ${bonusToday.toLocaleString(locale)} bonus steps from the wheel`)}
+              </div>
+            )}
+          </div>
+        );
+      })()}
       <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-          <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели", "Last 4 weeks")}</b>
+          <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели — нажми на день", "Last 4 weeks — tap a day")}</b>
           <span style={{ fontSize: 9, color: "#99a2af" }}>{L("среднее", "average")}: {averageSteps.toLocaleString(locale)}</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
@@ -1615,13 +1689,14 @@ const home = (
             const [background, color] = dayColor(day);
             const future = day > dayNow;
             return (
-              <div
+              <button
                 key={day}
-                title={`${day}: ${(fullHistory[day] || 0).toLocaleString(locale)}`}
-                style={{ aspectRatio: "1", display: "grid", placeItems: "center", borderRadius: 10, background, color, fontSize: 10, fontWeight: 800, opacity: future ? 0.35 : 1, boxSizing: "border-box", border: day === dayNow ? "2px solid #315da8" : "2px solid transparent" }}
+                onClick={() => !future && setSelectedDay(day)}
+                disabled={future}
+                style={{ aspectRatio: "1", display: "grid", placeItems: "center", padding: 0, borderRadius: 10, background, color, fontSize: 10, fontWeight: 800, opacity: future ? 0.35 : 1, boxSizing: "border-box", border: day === selectedDay ? "2px solid #1d2735" : day === dayNow ? "2px solid #315da8" : "2px solid transparent", cursor: future ? "default" : "pointer" }}
               >
                 {Number(day.slice(8))}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -1731,7 +1806,8 @@ const home = (
     </>
   );
 
-  const renderGoalCard = (card) => (
+  const timesWord = (n) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "раза" : "раз");
+  const renderGoalCard = (card, count = 0) => (
     <article className={`goal-card ${card.tone}`} key={card.steps}>
       <div className="goal-card-top">
         <span className="goal-medal">WW</span>
@@ -1745,12 +1821,19 @@ const home = (
       <h3>{card.title}</h3>
       <p>{card.subtitle}</p>
       <b>{L("Цель выполнена", "Goal completed")}</b>
+      {count > 0 && (
+        <div style={{ marginTop: 8, padding: "5px 9px", borderRadius: 9, background: "rgba(255,255,255,.55)", color: "#1d2735", fontSize: 10, fontWeight: 800, textAlign: "center" }}>
+          {L(`Получена ${count} ${timesWord(count)}`, `Earned ${count}×`)}
+        </div>
+      )}
     </article>
   );
 
-  const popupCard = active === "home" ? goalCards.find((card) => card.steps === newCards[0]) : null;
+  const popupId = newCards.length ? Math.max(...newCards) : null;
+  const popupCard = active === "home" && popupId ? goalCards.find((card) => card.steps === popupId) : null;
+  const extraCards = new Set(newCards).size - 1;
   const dismissCard = (openCollection) => {
-    setNewCards((items) => items.slice(1));
+    setNewCards([]);
     if (openCollection) {
       setCollectionTab("cards");
       setActive("books");
@@ -1782,7 +1865,7 @@ const home = (
 
       {collectionTab === "cards" && (
       <div className="collection-grid">
-        {goalCards.filter((card) => claimedGoals.includes(card.steps)).map((card) => renderGoalCard(card))}
+        {goalCards.filter((card) => claimedGoals.includes(card.steps)).map((card) => renderGoalCard(card, goalCounts[card.steps] || 1))}
         {claimedGoals.length === 0 && (
           <div className="empty-coupon">
             {L("Выполни первую цель — здесь появится твоя карточка", "Complete your first goal and your card will appear here")}
@@ -2192,7 +2275,12 @@ const home = (
             <div style={{ margin: "4px 0 16px", color: "#ffffffb8", fontSize: 12 }}>
               {L(`Ты прошёл ${popupCard.steps.toLocaleString(locale)} шагов`, `You walked ${popupCard.steps.toLocaleString(locale)} steps`)}
             </div>
-            <div style={{ textAlign: "left" }}>{renderGoalCard(popupCard)}</div>
+            {extraCards > 0 && (
+              <div style={{ margin: "-8px 0 12px", color: "#ffd75e", fontSize: 12, fontWeight: 800 }}>
+                {L(`И ещё карточек: ${extraCards}`, `And ${extraCards} more cards`)}
+              </div>
+            )}
+            <div style={{ textAlign: "left" }}>{renderGoalCard(popupCard, goalCounts[popupCard.steps] || 1)}</div>
             <button onClick={() => dismissCard(true)} style={{ width: "100%", marginTop: 16, padding: "13px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
               {L("В коллекцию", "To collection")}
             </button>
