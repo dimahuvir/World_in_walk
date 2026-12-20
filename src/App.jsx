@@ -67,7 +67,7 @@ function ProgressRing({ progress, lang = "ru", walking = false }) {
   );
 }
 
-function CoinWW() {
+function CoinWW({ size = 80 }) {
   const beads = Array.from({ length: 40 }, (_, i) => {
     const a = (i * 9 * Math.PI) / 180;
     return [50 + 45.2 * Math.cos(a), 50 + 45.2 * Math.sin(a)];
@@ -89,7 +89,7 @@ function CoinWW() {
     }
   });
   return (
-    <div className="coin-ww" aria-label="WW coin" style={{ width: 80, height: 80, border: 0, borderRadius: "50%", background: "none", boxShadow: "none", overflow: "visible", filter: "drop-shadow(0 6px 6px rgba(5,14,40,.45))" }}>
+    <div className="coin-ww" aria-label="WW coin" style={{ width: size, height: size, flex: "none", border: 0, borderRadius: "50%", background: "none", boxShadow: "none", overflow: "visible", filter: size < 40 ? "drop-shadow(0 1px 1px rgba(5,14,40,.4))" : "drop-shadow(0 6px 6px rgba(5,14,40,.45))" }}>
       <svg viewBox="0 0 100 100" aria-hidden="true" style={{ width: "100%", height: "100%", display: "block" }}>
         <defs>
           <radialGradient id="coinFace" cx="34%" cy="28%" r="85%">
@@ -447,6 +447,9 @@ function FrameArt({ art }) {
   );
 }
 
+// Награда за ежедневный вход: чем дольше серия, тем больше монет; седьмой день — большой бонус
+const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
+
 // Вероятности призов колеса (в том же порядке, что и призы)
 const WHEEL_WEIGHTS = [22, 18, 14, 2, 14, 8, 8, 3, 7, 4];
 
@@ -571,6 +574,9 @@ export default function App() {
   const [hcToday, setHcToday] = useState(null);
   const nativeLiveRef = useRef(0);
   const hcLiveRef = useRef({ day: "", steps: 0 });
+  const [daily, setDaily] = useState(() => readJson("wiw_daily", { lastDay: "", streak: 0, claimedDay: "" }));
+  const [seenUnlocks, setSeenUnlocks] = useState(() => readJson("wiw_seen_unlocks", null));
+  const [newUnlocks, setNewUnlocks] = useState(() => readJson("wiw_new_unlocks", []));
   const [newCards, setNewCards] = useState(() => readJson("wiw_new_cards", []));
 
   const [bonusSteps, setBonusSteps] = useState(() => readJson("wiw_bonus_steps", { day: "", value: 0 }));
@@ -606,6 +612,29 @@ export default function App() {
   useEffect(() => localStorage.setItem("wiw_owned", JSON.stringify(owned)), [owned]);
   useEffect(() => localStorage.setItem("wiw_equipped", JSON.stringify(equipped)), [equipped]);
   useEffect(() => localStorage.setItem("wiw_new_cards", JSON.stringify(newCards)), [newCards]);
+  useEffect(() => localStorage.setItem("wiw_daily", JSON.stringify(daily)), [daily]);
+  useEffect(() => localStorage.setItem("wiw_new_unlocks", JSON.stringify(newUnlocks)), [newUnlocks]);
+  useEffect(() => {
+    if (seenUnlocks !== null) localStorage.setItem("wiw_seen_unlocks", JSON.stringify(seenUnlocks));
+  }, [seenUnlocks]);
+
+  // Новый день — новая награда за вход (серия обрывается, если пропустить день)
+  useEffect(() => {
+    const check = () => {
+      const today = localDay();
+      setDaily((current) => {
+        if (current.lastDay === today) return current;
+        const streak = current.lastDay === addDays(today, -1) ? current.streak + 1 : 1;
+        return { ...current, lastDay: today, streak };
+      });
+    };
+    check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   useEffect(() => localStorage.setItem("wiw_quest_claimed", JSON.stringify(questClaimed)), [questClaimed]);
   useEffect(() => localStorage.setItem("wiw_steps_day", localDay()), [steps]);
 
@@ -1133,10 +1162,10 @@ export default function App() {
               ? L("Крутится...", "Spinning...")
               : wheelAvailable
                 ? L("Крутить бесплатно", "Free spin")
-                : <><span>{L("Играть за 5", "Play for 5")}</span><span className="coin-symbol">WW</span></>}
+                : <><span>{L("Играть за 5", "Play for 5")}</span><CoinWW size={22} /></>}
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9, fontSize: 11, color: "rgba(255,255,255,.82)" }}>
-            <span>{L("Монеты:", "Coins:")}</span>
+            <CoinWW size={18} />
             <b style={{ color: "#fff", fontSize: 14 }}>{coins}</b>
             {spinCharged > 0 && <span style={{ padding: "2px 7px", borderRadius: 8, background: "rgba(255,120,110,.25)", color: "#ffb3ab", fontWeight: 800 }}>−{spinCharged}</span>}
           </div>
@@ -1385,6 +1414,33 @@ export default function App() {
   ];
 
   const frameStyle = activeFrame.style;
+
+  // ---------- Новые награды: титулы, рамки, обувь ----------
+  useEffect(() => {
+    const unlockedNow = [];
+    TITLES.forEach((item) => item.need && needMet(item.need) && unlockedNow.push(`titles:${item.id}`));
+    FRAMES.forEach((item) => item.need && needMet(item.need) && unlockedNow.push(`frames:${item.id}`));
+    SKINS.forEach((item) => item.need && needMet(item.need) && unlockedNow.push(`skins:${item.id}`));
+    if (seenUnlocks === null) {
+      setSeenUnlocks(unlockedNow);   // первый запуск после обновления: уже открытое не показываем
+      return;
+    }
+    const fresh = unlockedNow.filter((id) => !seenUnlocks.includes(id));
+    if (fresh.length) {
+      setSeenUnlocks([...seenUnlocks, ...fresh]);
+      setNewUnlocks((queue) => [...queue, ...fresh]);
+    }
+  }, [bestStreak, level, recordSteps, claimedGoals.length]);
+
+  // ---------- Награда за ежедневный вход ----------
+  const dailyPending = daily.lastDay === dayNow && daily.claimedDay !== dayNow;
+  const dailyIndex = Math.max(0, (daily.streak - 1) % 7);
+  const dailyCoins = DAILY_REWARDS[dailyIndex];
+  const claimDaily = () => {
+    setCoins((value) => value + dailyCoins);
+    setDaily((current) => ({ ...current, claimedDay: dayNow }));
+    showNotice(L(`+${dailyCoins} монет за вход`, `+${dailyCoins} coins for logging in`));
+  };
 
   // ---------- Карточка опыта на главной ----------
   const levelCard = (
@@ -2055,12 +2111,82 @@ const home = (
     </>
   );
 
+  const showDaily = active === "home" && dailyPending;
+  const showCard = !showDaily && Boolean(popupCard);
+  const unlockId = newUnlocks[0];
+  const [unlockKind, unlockKey] = unlockId ? unlockId.split(":") : [];
+  const unlockItem = unlockKind === "titles" ? TITLES.find((item) => item.id === unlockKey) : unlockKind === "frames" ? FRAMES.find((item) => item.id === unlockKey) : unlockKind === "skins" ? SKINS.find((item) => item.id === unlockKey) : null;
+  const showUnlock = active === "home" && !showDaily && !showCard && Boolean(unlockItem);
+
   return (
     <SkinContext.Provider value={activeSkin.filter}>
     <div className="app-shell">
-      {popupCard && (
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}"}</style>
+      {showDaily && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
+          <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>🎁 {L("Награда за вход", "Daily reward")}</div>
+            <div style={{ margin: "4px 0 14px", fontSize: 12, color: "rgba(255,255,255,.72)" }}>
+              {L(`День ${daily.streak} подряд`, `Day ${daily.streak} in a row`)}
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", margin: "6px 0" }}><CoinWW size={92} /></div>
+            <div style={{ fontSize: 30, fontWeight: 800, color: "#ffd75e" }}>+{dailyCoins}</div>
+            <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5 }}>
+              {DAILY_REWARDS.map((amount, index) => {
+                const past = index < dailyIndex;
+                const current = index === dailyIndex;
+                return (
+                  <div key={index} style={{ padding: "7px 0", borderRadius: 10, background: current ? "#ffd75e" : past ? "rgba(79,195,109,.35)" : "rgba(255,255,255,.1)", color: current ? "#3a2705" : "#fff", fontSize: 10, fontWeight: 800 }}>
+                    <div style={{ opacity: current ? 0.7 : 0.6, fontSize: 8 }}>{index + 1}</div>
+                    <div>{past ? "✓" : amount}</div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 10, fontSize: 10, color: "rgba(255,255,255,.6)" }}>
+              {L("Заходи каждый день — награда растёт, на 7-й день бонус", "Come back every day — the reward grows, big bonus on day 7")}
+            </div>
+            <button onClick={claimDaily} style={{ width: "100%", marginTop: 16, padding: "13px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+              {L(`Забрать +${dailyCoins}`, `Claim +${dailyCoins}`)}
+            </button>
+          </div>
+        </div>
+      )}
+      {showUnlock && unlockItem && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.66)", backdropFilter: "blur(3px)" }}>
-          <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}"}</style>
+          <div style={{ width: "min(290px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.35)" }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#1d2735" }}>
+              🎉 {unlockKind === "titles" ? L("Новый титул!", "New title!") : unlockKind === "frames" ? L("Новая рамка!", "New frame!") : L("Новая обувь!", "New shoes!")}
+            </div>
+            <div style={{ display: "grid", placeItems: "center", height: 112, margin: "10px 0 4px" }}>
+              {unlockKind === "titles" && <TitleBadge id={unlockItem.id} size={96} />}
+              {unlockKind === "frames" && (
+                <span style={{ position: "relative", display: "block", width: 70, height: 70 }}>
+                  <span style={{ width: 70, height: 70, display: "grid", placeItems: "center", borderRadius: 22, background: "#dbe8ff", backgroundImage: avatar ? `url(${avatar})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: 28, fontWeight: 800, ...unlockItem.style }}>
+                    {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
+                  </span>
+                  <FrameArt art={unlockItem.art} />
+                </span>
+              )}
+              {unlockKind === "skins" && (
+                <span style={{ width: 92, height: 92, display: "grid", placeItems: "center", borderRadius: 26, background: "linear-gradient(145deg,#dff3e8,#b8e7d3)" }}>
+                  <img src="/cards/winged-mint.png" alt="" style={{ width: 74, height: 60, objectFit: "contain", filter: unlockItem.filter }} />
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#315da8" }}>{unlockItem.name[lang === "ru" ? 0 : 1]}</div>
+            <div style={{ marginTop: 4, fontSize: 11, color: "#8d98a7" }}>{L("Награда открыта — её можно надеть в коллекции", "Reward unlocked — you can equip it in the collection")}</div>
+            <button onClick={() => { equipItem(unlockKind, unlockItem.id); setNewUnlocks((queue) => queue.slice(1)); }} style={{ width: "100%", marginTop: 16, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+              {L("Надеть", "Equip")}
+            </button>
+            <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 6, padding: "10px", border: 0, borderRadius: 14, background: "transparent", color: "#8d98a7", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+              {L("Позже", "Later")}
+            </button>
+          </div>
+        </div>
+      )}
+      {showCard && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.66)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(290px, 100%)", textAlign: "center", animation: "wiw-pop .5s ease-out" }}>
             <div style={{ color: "#fff", fontSize: 18, fontWeight: 800 }}>🎉 {L("Новая карточка!", "New card!")}</div>
             <div style={{ margin: "4px 0 16px", color: "#ffffffb8", fontSize: 12 }}>
