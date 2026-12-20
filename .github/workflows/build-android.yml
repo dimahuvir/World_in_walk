@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK (Health Connect alpha07)
 
 on:
   push:
@@ -35,15 +35,22 @@ jobs:
           p = "node_modules/@world-in-walk/step-counter/android/build.gradle"
           s = open(p, encoding="utf-8").read()
           dep = "androidx.health.connect:connect-client:1.1.0-alpha07"
-          if dep not in s:
+          if "androidx.health.connect:connect-client:" in s:
+              # в файле уже есть эта библиотека (любая версия) — приводим к нужной
+              s = re.sub(r"androidx\.health\.connect:connect-client:[^'\"\s)]+", dep, s)
+          else:
               m = re.search(r"^dependencies\s*\{", s, re.M)
               if not m:
                   sys.exit("dependencies block not found in plugin build.gradle")
               s = s[:m.end()] + "\n    implementation '" + dep + "'\n" + s[m.end():]
-              open(p, "w", encoding="utf-8").write(s)
-          i = s.index("dependencies")
-          print(s[i:i + 400])
+          open(p, "w", encoding="utf-8").write(s)
+          print("=== plugin build.gradle, Health Connect lines ===")
+          for line in s.splitlines():
+              if "connect-client" in line:
+                  print(line.strip())
           PY
+          echo "=== any other place that mentions connect-client ==="
+          grep -rn "connect-client" --include=build.gradle --include=*.gradle . 2>/dev/null | grep -v node_modules/.cache | head -20 || true
 
       - name: Build web app
         run: npm run build
