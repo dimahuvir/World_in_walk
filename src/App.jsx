@@ -207,6 +207,70 @@ function dayKeyOf(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+// ---------- Звуки и вибрация ----------
+// Звуки синтезируются прямо в приложении (файлов не нужно). Включаются и выключаются в профиле.
+let audioContext = null;
+let soundEnabled = true;
+let vibrationEnabled = true;
+
+function setFeedback(sound, vibration) {
+  soundEnabled = sound;
+  vibrationEnabled = vibration;
+}
+
+function ensureAudio() {
+  try {
+    if (!audioContext) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioContext = new Ctx();
+    }
+    if (audioContext && audioContext.state === "suspended") audioContext.resume();
+  } catch (error) {
+    /* звук недоступен */
+  }
+  return audioContext;
+}
+
+function tone(frequency, start, duration, type = "sine", volume = 0.09) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const begin = ctx.currentTime + start;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, begin);
+  gain.gain.setValueAtTime(0.0001, begin);
+  gain.gain.exponentialRampToValueAtTime(volume, begin + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, begin + duration);
+  oscillator.connect(gain);
+  gain.connect(ctx.destination);
+  oscillator.start(begin);
+  oscillator.stop(begin + duration + 0.03);
+}
+
+const SOUND_PATTERNS = {
+  tick: [[1500, 0, 0.025, "square", 0.025]],
+  coin: [[988, 0, 0.07, "square", 0.05], [1319, 0.07, 0.2, "square", 0.05]],
+  reward: [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1047, 0.3, 0.32]],
+  win: [[659, 0, 0.1], [880, 0.09, 0.22]],
+  winRare: [[659, 0, 0.1], [880, 0.09, 0.1], [1109, 0.18, 0.28]],
+  winEpic: [[523, 0, 0.1], [659, 0.09, 0.1], [784, 0.18, 0.1], [1047, 0.27, 0.12], [1319, 0.4, 0.4]],
+};
+
+function playSound(kind) {
+  if (!soundEnabled) return;
+  (SOUND_PATTERNS[kind] || []).forEach(([frequency, start, duration, type, volume]) => tone(frequency, start, duration, type, volume));
+}
+
+function buzz(pattern) {
+  if (!vibrationEnabled) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch (error) {
+    /* вибрация недоступна */
+  }
+}
+
 function localDay() {
   return dayKeyOf(new Date());
 }
@@ -739,6 +803,8 @@ export default function App() {
   const [tierAwarded, setTierAwarded] = useState(() => readJson("wiw_goal_tiers", null) || Object.fromEntries(Object.entries(goalCounts).map(([step, count]) => [step, tierOf(count)])));
   const [journeyReached, setJourneyReached] = useState(() => Number(localStorage.getItem("wiw_journey_reached")) || 0);
   const [journeyOpen, setJourneyOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
+  const [vibrationOn, setVibrationOn] = useState(() => localStorage.getItem("wiw_vibration") !== "0");
   const [petOpen, setPetOpen] = useState(false);
   const [eventClaims, setEventClaims] = useState(() => readJson("wiw_event_claims", {}));
   const [petBubble, setPetBubble] = useState("");
@@ -813,6 +879,17 @@ export default function App() {
   }, [active, journeyOpen]);
   useEffect(() => localStorage.setItem("wiw_level_awarded", String(levelAwarded)), [levelAwarded]);
   useEffect(() => localStorage.setItem("wiw_chest_week", chestWeek), [chestWeek]);
+  useEffect(() => {
+    localStorage.setItem("wiw_sound", soundOn ? "1" : "0");
+    localStorage.setItem("wiw_vibration", vibrationOn ? "1" : "0");
+    setFeedback(soundOn, vibrationOn);
+  }, [soundOn, vibrationOn]);
+  // браузер разрешает звук только после первого касания — «будим» звук при любом нажатии
+  useEffect(() => {
+    const unlock = () => ensureAudio();
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
   useEffect(() => localStorage.setItem("wiw_pet_name", petName), [petName]);
   useEffect(() => localStorage.setItem("wiw_event_claims", JSON.stringify(eventClaims)), [eventClaims]);
   useEffect(() => localStorage.setItem("wiw_pet_stage", String(petStageAwarded)), [petStageAwarded]);
@@ -1289,6 +1366,10 @@ export default function App() {
     const spinsToday = readJson("wiw_quest_spins", { day: "", count: 0 });
     localStorage.setItem("wiw_quest_spins", JSON.stringify({ day: todayKey, count: spinsToday.day === todayKey ? spinsToday.count + 1 : 1 }));
 
+    // щелчки: чем ближе к остановке, тем реже
+    for (let i = 1; i <= 26; i += 1) {
+      window.setTimeout(() => playSound("tick"), 4200 * Math.pow(i / 26, 1.9));
+    }
     window.setTimeout(() => {
       if (prize.type === "coins") {
         setCoins((value) => Math.max(0, value + prize.value));
@@ -1344,6 +1425,8 @@ export default function App() {
       }
 
       setWheelMessage(`${prize.tier === "epic" ? "🏆 " : prize.tier === "rare" ? "✨ " : ""}${prize.label}`);
+      playSound(prize.tier === "epic" ? "winEpic" : prize.tier === "rare" ? "winRare" : "win");
+      buzz(prize.tier === "epic" ? [60, 40, 60, 40, 140] : prize.tier === "rare" ? [50, 40, 90] : 45);
       setWheelSpinning(false);
       setSpinCharged(0);
     }, 4500);
@@ -1505,6 +1588,8 @@ export default function App() {
     const ids = [...claimedIds, quest.id];
     const all = ids.length >= quests.length;
     setQuestClaimed({ day: dayNow, ids });
+    playSound(all ? "reward" : "coin");
+    buzz(all ? [40, 30, 80] : 30);
     setCoins((value) => value + quest.coins + (all ? ALL_QUESTS_BONUS : 0));
     setBonusXp((value) => value + quest.xp);
     showNotice(
@@ -1609,6 +1694,7 @@ export default function App() {
     const coinsReward = baseCoins + (golden && !freezeGift ? 20 : 0);
     const xpReward = golden ? 120 : 50;
     setChestWeek(weekMonday);
+    buzz([50, 40, 50, 40, 120]);
     setCoins((value) => value + coinsReward);
     setBonusXp((value) => value + xpReward);
     if (freezeGift) setFreezes((count) => count + 1);
@@ -2054,6 +2140,8 @@ export default function App() {
   const earlyBonus = new Date().getHours() < 10;          // зашёл до 10:00 — награда ×2
   const dailyCoins = dailyBase * (earlyBonus ? 2 : 1);
   const claimDaily = () => {
+    playSound("coin");
+    buzz(35);
     setCoins((value) => value + dailyCoins);
     setDaily((current) => ({ ...current, claimedDay: dayNow }));
     showNotice(L(`+${dailyCoins} монет за вход`, `+${dailyCoins} coins for logging in`));
@@ -2719,6 +2807,25 @@ const home = (
         </div>
       </div>
 
+      <p style={sectionTitle}>{L("Звук и вибрация", "Sound & vibration")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        {[
+          ["🔊", L("Звуки", "Sounds"), L("Щелчки колеса, монеты, награды", "Wheel clicks, coins, rewards"), soundOn, () => { const next = !soundOn; setSoundOn(next); if (next) { setFeedback(true, vibrationOn); playSound("coin"); } }],
+          ["📳", L("Вибрация", "Vibration"), L("Лёгкий отклик при наградах", "Light feedback on rewards"), vibrationOn, () => { const next = !vibrationOn; setVibrationOn(next); if (next) { setFeedback(soundOn, true); buzz(40); } }],
+        ].map(([emoji, title, hint, on, toggle], index) => (
+          <div key={title} className="reminder-setting" style={index === 1 ? { borderBottom: 0 } : undefined}>
+            <span className="settings-icon blue" style={{ fontSize: 16 }}>{emoji}</span>
+            <span>
+              <b>{title}</b>
+              <small>{hint}</small>
+            </span>
+            <button role="switch" aria-checked={on} onClick={toggle} style={{ position: "relative", display: "block", flex: "none", width: 46, height: 28, padding: 0, border: 0, borderBottom: 0, borderRadius: 14, background: on ? "#4fc36d" : "#cfd6e2", transition: "background .2s", cursor: "pointer" }}>
+              <i style={{ position: "absolute", top: 3, left: on ? 21 : 3, display: "block", width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .2s" }} />
+            </button>
+          </div>
+        ))}
+      </div>
+
       <p style={sectionTitle}>{L("Работа в фоне", "Background work")}</p>
       <div className="settings-list" style={{ marginTop: 0 }}>
         <div className="reminder-setting" style={{ borderBottom: 0 }}>
@@ -2838,9 +2945,26 @@ const home = (
   const unlockItem = unlockKind === "events" ? EVENTS.find((entry) => entry.id === unlockKey.split("-")[0]) : unlockKind === "pets" ? { stage: Number(unlockKey) } : unlockKind === "chest" ? { id: "chest" } : unlockKind === "levels" ? { level: Number(unlockKey) } : unlockKind === "golden" ? goalCards.find((card) => card.steps === Number(unlockKey)) : unlockKind === "cities" ? JOURNEY[Number(unlockKey)] : unlockKind === "freeze" ? { id: unlockKey } : unlockKind === "titles" ? TITLES.find((item) => item.id === unlockKey) : unlockKind === "frames" ? FRAMES.find((item) => item.id === unlockKey) : unlockKind === "skins" ? SKINS.find((item) => item.id === unlockKey) : null;
   const showUnlock = active === "home" && !showDaily && !showCard && Boolean(unlockItem);
 
+  // звук и вибрация, когда появляется окно награды
+  const popupKey = showDaily ? "daily" : showCard ? `card${popupId}` : showUnlock ? `u:${unlockId}` : "";
+  useEffect(() => {
+    if (!popupKey) return;
+    playSound(popupKey.startsWith("u:") && /^u:(levels|golden|chest|pets|events|cities)/.test(popupKey) ? "winEpic" : "reward");
+    buzz([40, 30, 70]);
+  }, [popupKey]);
+  const pendingPopups = (dailyPending ? 1 : 0) + (newCards.length ? 1 : 0) + newUnlocks.length;
+
   return (
     <SkinContext.Provider value={activeSkin.filter}>
     <div className="app-shell">
+      {active === "home" && (newCards.length ? 1 : 0) + newUnlocks.length >= 2 && (showCard || showUnlock) && (
+        <button
+          onClick={() => { setNewCards([]); setNewUnlocks([]); }}
+          style={{ position: "fixed", left: "50%", bottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)", transform: "translateX(-50%)", zIndex: 95, padding: "10px 16px", border: 0, borderRadius: 999, background: "rgba(255,255,255,.92)", color: "#315da8", fontSize: 12, fontWeight: 800, boxShadow: "0 6px 18px rgba(0,0,0,.25)", cursor: "pointer" }}
+        >
+          {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
+        </button>
+      )}
       <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
