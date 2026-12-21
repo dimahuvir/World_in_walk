@@ -111,6 +111,20 @@ public class WorldStepCounterPlugin extends Plugin {
     call.resolve(result);
   }
 
+  // ---------- Напоминания ----------
+
+  @PluginMethod public void setReminder(PluginCall call) {
+    boolean enabled = !Boolean.FALSE.equals(call.getBoolean("enabled", true));
+    int hour = call.getInt("hour", 18);
+    int minute = call.getInt("minute", 0);
+    int goal = call.getInt("goal", 12000);
+    int streak = call.getInt("streak", 0);
+    String lang = call.getString("lang", "ru");
+    ReminderScheduler.save(getContext(), enabled, hour, minute, goal, streak, lang);
+    ReminderScheduler.schedule(getContext());
+    call.resolve();
+  }
+
   // ---------- Работа в фоне ----------
 
   @PluginMethod public void batteryStatus(PluginCall call) {

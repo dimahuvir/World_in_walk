@@ -5,10 +5,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/** После перезагрузки телефона снова запускает фоновый шагомер, если он был включён. */
+/** После перезагрузки телефона или обновления приложения: возвращает напоминание и фоновый шагомер. */
 public class StepBootReceiver extends BroadcastReceiver {
   @Override public void onReceive(Context context, Intent intent) {
-    if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+    String action = intent.getAction();
+    if (!Intent.ACTION_BOOT_COMPLETED.equals(action) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
+    ReminderScheduler.schedule(context);
     try {
       StepEngine engine = StepEngine.get(context);
       if (!engine.isEnabled() || !engine.hasPermission()) return;
