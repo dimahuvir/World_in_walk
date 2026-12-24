@@ -1,3 +1,4 @@
+/** @jsxImportSource ../themed */
 export default function WeekChart({ data = [], today, lang = "ru", goal = "12k", selectedKey, onSelect }) {
   const ru = lang === "ru";
   const values = data.map((item) => item.steps);
