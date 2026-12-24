@@ -1,6 +1,8 @@
+/** @jsxImportSource ./themed */
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
+import { setDarkMode } from "./themeColors";
 
 const WEEK_DAYS = {
   ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
@@ -855,6 +857,9 @@ export default function App() {
   const [onboardStep, setOnboardStep] = useState(0);
   const [onboardNote, setOnboardNote] = useState("");
   const [weekOpen, setWeekOpen] = useState(false);
+  const [themePref, setThemePref] = useState(() => localStorage.getItem("wiw_theme") || "light");
+  const [textScale, setTextScale] = useState(() => localStorage.getItem("wiw_text_scale") || "normal");
+  const [systemDark, setSystemDark] = useState(() => Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
   const [petOpen, setPetOpen] = useState(false);
   const [eventClaims, setEventClaims] = useState(() => readJson("wiw_event_claims", {}));
   const [petBubble, setPetBubble] = useState("");
@@ -896,6 +901,8 @@ export default function App() {
   const lastSensorSteps = useRef(0);
   const sensorActiveRef = useRef(false);
   const coinRemainder = useRef(Number(localStorage.getItem("wiw_coin_remainder")) || 0);
+  const darkTheme = themePref === "dark" || (themePref === "auto" && systemDark);
+  setDarkMode(darkTheme);
   const L = (ru, en) => (lang === "ru" ? ru : en);
   const locale = lang === "ru" ? "ru-RU" : "en-US";
 
@@ -941,6 +948,21 @@ export default function App() {
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
   useEffect(() => localStorage.setItem("wiw_pet_name", petName), [petName]);
+  // тема и размер интерфейса
+  useEffect(() => {
+    localStorage.setItem("wiw_theme", themePref);
+    localStorage.setItem("wiw_text_scale", textScale);
+    document.documentElement.classList.toggle("theme-dark", darkTheme);
+    document.documentElement.style.zoom = textScale === "xlarge" ? "1.25" : textScale === "large" ? "1.12" : "";
+    document.documentElement.style.overflowX = textScale === "normal" ? "" : "hidden";
+  }, [themePref, textScale, darkTheme]);
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (event) => setSystemDark(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
   useEffect(() => localStorage.setItem("wiw_pet_boost", String(petBoost)), [petBoost]);
   useEffect(() => localStorage.setItem("wiw_event_claims", JSON.stringify(eventClaims)), [eventClaims]);
   useEffect(() => localStorage.setItem("wiw_pet_stage", String(petStageAwarded)), [petStageAwarded]);
@@ -1485,7 +1507,7 @@ export default function App() {
       <div className="section-heading compact">
         <h3>{L("Колесо фортуны", "Fortune wheel")}</h3>
       </div>
-      <div className="fortune-card" style={{ gap: 12 }}>
+      <div className="fortune-card" style={{ gap: 12, ...(textScale === "xlarge" ? { flexDirection: "column", alignItems: "center" } : {}) }}>
         <div className="fw-stage" style={{ position: "relative", flex: "none", width: 160, height: 160, marginTop: 6 }}>
           <div className="fw-pointer" style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", zIndex: 3, width: 0, height: 0, borderLeft: "10px solid transparent", borderRight: "10px solid transparent", borderTop: "20px solid #fff" }} />
           <div className="fw-rim" style={{ width: "100%", height: "100%", boxSizing: "border-box", borderRadius: "50%", padding: 6, background: "linear-gradient(180deg,#f8d77a,#c8932b)", boxShadow: "0 4px 0 #a5731c" }}>
@@ -1513,7 +1535,7 @@ export default function App() {
           </div>
           <div className="fw-hub" style={{ position: "absolute", top: "50%", left: "50%", width: 38, height: 38, transform: "translate(-50%,-50%)", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "#1b2f66", border: "3px solid #fff3c4", boxSizing: "border-box", color: "#fff", fontSize: 12, fontWeight: 800 }}>WW</div>
         </div>
-        <div className="fortune-copy" style={{ flex: "1 1 0", minWidth: 0 }}>
+        <div className="fortune-copy" style={{ flex: "1 1 0", minWidth: 0, ...(textScale === "xlarge" ? { width: "100%", textAlign: "center" } : {}) }}>
           <b>{wheelAvailable ? L("Бесплатный прокрут", "Free spin") : L("Дополнительный прокрут", "Extra spin")}</b>
           <small>
             {wheelAvailable
@@ -2568,7 +2590,7 @@ const home = (
       <div className="section-heading compact">
         <h3>{L("Мои купоны", "My coupons")}</h3>
       </div>
-      <div className="coupon-tabs">
+      <div className="coupon-tabs" style={{ flexWrap: "wrap" }}>
         <button className={couponFilter === "all" ? "active" : ""} onClick={() => setCouponFilter("all")}>
           {L("Все", "All")} ({coupons.length})
         </button>
@@ -2916,6 +2938,32 @@ const home = (
           </span>
           <strong>›</strong>
         </button>
+      </div>
+
+      <p style={sectionTitle}>{L("Оформление", "Appearance")}</p>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        {[
+          ["🌓", L("Тема", "Theme"), themePref, setThemePref, [["light", L("Светлая", "Light")], ["dark", L("Тёмная", "Dark")], ["auto", L("Как в системе", "System")]]],
+          ["🔠", L("Размер интерфейса", "Interface size"), textScale, setTextScale, [["normal", L("Обычный", "Normal")], ["large", L("Крупный", "Large")], ["xlarge", L("Очень крупный", "Extra large")]]],
+        ].map(([emoji, title, value, change, options], index) => (
+          <div key={title} style={{ padding: "14px 16px", borderBottom: index === 0 ? "1px solid #edf0f5" : 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+              <span className="settings-icon blue" style={{ fontSize: 16 }}>{emoji}</span>
+              <b style={{ fontSize: 13, color: "#1d2735" }}>{title}</b>
+            </div>
+            <div style={{ display: "flex", gap: 4, padding: 3, borderRadius: 12, background: "#eef2f8" }}>
+              {options.map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => change(id)}
+                  style={{ display: "block", flex: 1, width: "auto", padding: "9px 4px", border: 0, borderBottom: 0, borderRadius: 9, background: value === id ? "#315da8" : "transparent", color: value === id ? "#ffffff" : "#6b7a90", fontSize: 11, fontWeight: 800, textAlign: "center", cursor: "pointer" }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
       <p style={sectionTitle}>{L("Звук и вибрация", "Sound & vibration")}</p>
