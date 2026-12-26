@@ -3419,6 +3419,26 @@ const home = (
   const sectionTitle = { margin: "22px 4px 8px", color: "#99a2af", fontSize: 10, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" };
   const editButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 38, padding: "0 14px", border: 0, borderRadius: 12, background: "#edf3ff", color: "#315da8", fontSize: 11, fontWeight: 800, cursor: "pointer", width: "auto", boxSizing: "border-box" };
 
+  const [profOpen, setProfOpen] = useState("");
+  const profAcc = (id, emoji, title, summary) => {
+    const open = profOpen === id;
+    return (
+      <button
+        key={id}
+        onClick={() => setProfOpen(open ? "" : id)}
+        aria-expanded={open}
+        style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", margin: "10px 0 0", padding: "13px 14px", border: open ? "1.5px solid #315da8" : "1px solid #e2e8f1", borderRadius: 18, background: "#fff", boxShadow: open ? "0 8px 18px rgba(49,93,168,.12)" : "0 2px 8px rgba(26,54,108,.05)", textAlign: "left", cursor: "pointer", color: "#1d2735" }}
+      >
+        <span className="settings-icon blue" style={{ fontSize: 18, flex: "none" }}>{emoji}</span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ display: "block", fontSize: 14 }}>{title}</b>
+          <small style={{ display: "block", marginTop: 2, fontSize: 11, color: "#7a8698", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary}</small>
+        </span>
+        <span style={{ flex: "none", fontSize: 18, color: "#8f99a7", transform: open ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>
+      </button>
+    );
+  };
+
   const profile = (
     <>
       <div className="profile-header" style={{ gap: 14 }}>
@@ -3492,7 +3512,9 @@ const home = (
         <p>{L(`Ещё ${100 - levelProgress} XP до следующего уровня`, `${100 - levelProgress} XP to the next level`)}</p>
       </div>
 
-      <p style={sectionTitle}>{L("Цели и напоминания", "Goals & reminders")}</p>
+            {profAcc("goals", "🎯", L("Цели и напоминания", "Goals & reminders"), `${goalLabel} · ${reminderOn ? reminderTime : L("без напоминаний", "no reminders")}`)}
+      {profOpen === "goals" && (
+        <div style={{ margin: "8px 0 4px" }}>
       <div className="settings-list" style={{ marginTop: 0 }}>
         <button onClick={cycleGoal}>
           <span className="settings-icon blue"><Icon name="target" /></span>
@@ -3527,40 +3549,11 @@ const home = (
         </label>
       </div>
 
-      <p style={sectionTitle}>{L("Приложение", "App")}</p>
-      <div className="settings-list" style={{ marginTop: 0 }}>
-        <div className="reminder-setting" style={{ borderBottom: 0 }}>
-          <span className="settings-icon blue"><Icon name="globe" /></span>
-          <span>
-            <b>{L("Язык", "Language")}</b>
-            <small>{L("Язык приложения", "App language")}</small>
-          </span>
-          <div style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: "#eef2f8" }}>
-            {[["ru", "РУС"], ["en", "ENG"]].map(([code, label]) => (
-              <button
-                key={code}
-                onClick={() => setLang(code)}
-                style={{ display: "block", width: "auto", padding: "7px 12px", border: 0, borderBottom: 0, borderRadius: 9, background: lang === code ? "#315da8" : "transparent", color: lang === code ? "#fff" : "#6b7a90", fontSize: 10, fontWeight: 800, textAlign: "center", cursor: "pointer" }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="settings-list" style={{ marginTop: 22 }}>
-        <button onClick={() => { setOnboardStep(0); setOnboardNote(""); setOnboardingOpen(true); }} style={{ borderBottom: 0 }}>
-          <span className="settings-icon blue" style={{ fontSize: 16 }}>💡</span>
-          <span>
-            <b>{L("Как это работает", "How it works")}</b>
-            <small>{L("Короткое знакомство с приложением", "A quick tour of the app")}</small>
-          </span>
-          <strong>›</strong>
-        </button>
-      </div>
-
-      <p style={sectionTitle}>{L("Оформление", "Appearance")}</p>
+              </div>
+      )}
+      {profAcc("look", "🎨", L("Оформление и язык", "Appearance & language"), `${themePref === "dark" ? L("Тёмная", "Dark") : themePref === "auto" ? L("Как в системе", "System") : L("Светлая", "Light")} · ${lang === "ru" ? "РУС" : "ENG"}`)}
+      {profOpen === "look" && (
+        <div style={{ margin: "8px 0 4px" }}>
       <div className="settings-list" style={{ marginTop: 0 }}>
         {[
           ["🌓", L("Тема", "Theme"), themePref, setThemePref, [["light", L("Светлая", "Light")], ["dark", L("Тёмная", "Dark")], ["auto", L("Как в системе", "System")]]],
@@ -3586,7 +3579,33 @@ const home = (
         ))}
       </div>
 
-      <p style={sectionTitle}>{L("Звук и вибрация", "Sound & vibration")}</p>
+      
+      <div className="settings-list" style={{ marginTop: 10 }}>
+        <div className="reminder-setting" style={{ borderBottom: 0 }}>
+          <span className="settings-icon blue"><Icon name="globe" /></span>
+          <span>
+            <b>{L("Язык", "Language")}</b>
+            <small>{L("Язык приложения", "App language")}</small>
+          </span>
+          <div style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: "#eef2f8" }}>
+            {[["ru", "РУС"], ["en", "ENG"]].map(([code, label]) => (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                style={{ display: "block", width: "auto", padding: "7px 12px", border: 0, borderBottom: 0, borderRadius: 9, background: lang === code ? "#315da8" : "transparent", color: lang === code ? "#fff" : "#6b7a90", fontSize: 10, fontWeight: 800, textAlign: "center", cursor: "pointer" }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+        </div>
+      )}
+      {profAcc("sound", "🔊", L("Звук и вибрация", "Sound & vibration"), `${soundOn ? L("звук вкл", "sound on") : L("звук выкл", "sound off")} · ${vibrationOn ? L("вибрация вкл", "vibration on") : L("вибрация выкл", "vibration off")}`)}
+      {profOpen === "sound" && (
+        <div style={{ margin: "8px 0 4px" }}>
       <div className="settings-list" style={{ marginTop: 0 }}>
         {[
           ["🔊", L("Звуки", "Sounds"), L("Щелчки колеса, монеты, награды", "Wheel clicks, coins, rewards"), soundOn, () => { const next = !soundOn; setSoundOn(next); if (next) { setFeedback(true, vibrationOn); playSound("coin"); } }],
@@ -3605,7 +3624,11 @@ const home = (
         ))}
       </div>
 
-      <p style={sectionTitle}>{L("Работа в фоне", "Background work")}</p>
+              </div>
+      )}
+      {profAcc("steps", "👟", L("Шагомер и источник шагов", "Pedometer & step source"), `${batteryOk === false ? L("нужно разрешение", "needs permission") : L("работает в фоне", "runs in background")} · Health Connect ${hcEnabled ? L("вкл", "on") : L("выкл", "off")}`)}
+      {profOpen === "steps" && (
+        <div style={{ margin: "8px 0 4px" }}>
       <div className="settings-list" style={{ marginTop: 0 }}>
         <div className="reminder-setting" style={{ borderBottom: 0 }}>
           <span className="settings-icon" style={{ background: batteryOk === false ? "#fff3df" : "#e6f7ea", color: batteryOk === false ? "#d98a1c" : "#3c9a5a" }}><Icon name="battery" /></span>
@@ -3625,8 +3648,8 @@ const home = (
         </div>
       </div>
 
-      <p style={sectionTitle}>{L("Источник шагов", "Step source")}</p>
-      <div className="settings-list" style={{ marginTop: 0 }}>
+      
+      <div className="settings-list" style={{ marginTop: 10 }}>
         <div className="reminder-setting" style={{ borderBottom: 0 }}>
           <span className="settings-icon" style={{ background: "#ffeceb", color: "#e0483e" }}><Icon name="heart" /></span>
           <span>
@@ -3653,7 +3676,11 @@ const home = (
         </p>
       )}
 
-      <p style={sectionTitle}>{L("Данные", "Data")}</p>
+              </div>
+      )}
+      {profAcc("data", "💾", L("Данные и копия", "Data & backup"), L("Сброс дня, резервная копия", "Reset day, backup"))}
+      {profOpen === "data" && (
+        <div style={{ margin: "8px 0 4px" }}>
       <div className="settings-list" style={{ marginTop: 0 }}>
         <button
           onClick={() => {
@@ -3713,6 +3740,24 @@ const home = (
             {restoreArmed ? L("Нажми ещё раз — текущие данные заменятся", "Tap again — current data will be replaced") : L("Восстановить", "Restore")}
           </button>
         </div>
+      )}
+        </div>
+      )}
+      {profAcc("help", "💡", L("Помощь", "Help"), L("Как это работает", "How it works"))}
+      {profOpen === "help" && (
+        <div style={{ margin: "8px 0 4px" }}>
+      <div className="settings-list" style={{ marginTop: 0 }}>
+        <button onClick={() => { setOnboardStep(0); setOnboardNote(""); setOnboardingOpen(true); }} style={{ borderBottom: 0 }}>
+          <span className="settings-icon blue" style={{ fontSize: 16 }}>💡</span>
+          <span>
+            <b>{L("Как это работает", "How it works")}</b>
+            <small>{L("Короткое знакомство с приложением", "A quick tour of the app")}</small>
+          </span>
+          <strong>›</strong>
+        </button>
+      </div>
+
+              </div>
       )}
     </>
   );
