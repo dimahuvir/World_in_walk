@@ -366,6 +366,37 @@ function framePoint(t, size = 88, radius = 30) {
 // Он живой: дышит, моргает, смотрит по сторонам, машет крыльями; когда ты идёшь — переваливается и семенит.
 const PET_BODY = ["#fff4dc", "#ffe27a", "#ffc94a", "#f6a53b", "#ffd23f"];
 
+const shadeHex = (hex, amount) => {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
+  const r = mix((n >> 16) & 255);
+  const g = mix((n >> 8) & 255);
+  const b = mix(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+};
+
+// Объём: несколько тёмных «срезов» позади питомца + плавное покачивание, поэтому при повороте видно толщину
+function Pet3D({ stage = 1, size = 80, sway = true, children }) {
+  const s = Math.max(0, Math.min(4, stage));
+  const r = [0, 22, 25, 28, 30][s];
+  const cy = 62 - (s >= 3 ? 2 : 0);
+  const layers = [-0.15, -0.115, -0.08, -0.045];
+  const dark = shadeHex(PET_BODY[s], -0.38);
+  return (
+    <span className="pet-anim" style={{ display: "block", position: "relative", width: size, height: size, transformStyle: "preserve-3d", animation: sway ? "wiw-sway 7s ease-in-out infinite" : undefined }}>
+      {layers.map((z, i) => (
+        <svg key={i} viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transform: `translateZ(${Math.round(z * size)}px)` }}>
+          {s === 0
+            ? <path d="M50 12C68 12 79 44 79 62c0 17-12 28-29 28S21 79 21 62C21 44 32 12 50 12z" fill={shadeHex("#e8d3a4", -0.1 * (i + 1))} />
+            : <ellipse cx="50" cy={cy} rx={r} ry={r * 1.02} fill={shadeHex(PET_BODY[s], -0.1 - i * 0.04)} />}
+        </svg>
+      ))}
+      <span style={{ display: "block", position: "relative", transform: "translateZ(0.5px)" }}>{children}</span>
+      <span style={{ display: "none" }}>{dark}</span>
+    </span>
+  );
+}
+
 function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = false, outfit = 0 }) {
   const s = Math.max(0, Math.min(4, stage));
   const parts = [];
@@ -373,9 +404,27 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
   const moveAt = (name, seconds, origin, extra = "") => (alive ? { transformBox: "fill-box", transformOrigin: origin, animation: `${name} ${seconds}s ${extra || "ease-in-out"} infinite` } : {});
   parts.push(<ellipse key="shadow" cx="50" cy="92" rx={s === 0 ? 20 : 15 + s * 2} ry="3.6" fill="rgba(20,30,60,.16)" style={alive && active ? moveAt("wiw-shadow", 0.5, "50% 50%") : undefined} />);
 
+  const baseC = PET_BODY[s];
+  parts.push(
+    <defs key="shade">
+      <radialGradient id={`pb${s}`} cx=".34" cy=".28" r=".85">
+        <stop offset="0" stopColor={shadeHex(baseC, 0.55)} />
+        <stop offset=".45" stopColor={baseC} />
+        <stop offset="1" stopColor={shadeHex(baseC, -0.3)} />
+      </radialGradient>
+      <radialGradient id={`pl${s}`} cx=".4" cy=".3" r=".9">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="1" stopColor={shadeHex(s === 4 ? "#fff9e0" : "#fff3c9", -0.12)} />
+      </radialGradient>
+      <linearGradient id={`pw${s}`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={shadeHex(s === 4 ? "#ffb81f" : s === 3 ? "#e8902a" : "#f3b73e", 0.35)} />
+        <stop offset="1" stopColor={shadeHex(s === 4 ? "#ffb81f" : s === 3 ? "#e8902a" : "#f3b73e", -0.18)} />
+      </linearGradient>
+    </defs>
+  );
   if (s === 0) {
     const eggBody = [];
-    eggBody.push(<path key="egg" d="M50 12C68 12 79 44 79 62c0 17-12 28-29 28S21 79 21 62C21 44 32 12 50 12z" fill="#fff4dc" stroke="#e0c99a" strokeWidth="1.6" />);
+    eggBody.push(<path key="egg" d="M50 12C68 12 79 44 79 62c0 17-12 28-29 28S21 79 21 62C21 44 32 12 50 12z" fill={`url(#pb0)`} stroke="#e0c99a" strokeWidth="1.6" />);
     [[40, 46, 4.5], [58, 58, 5.5], [44, 72, 4], [62, 40, 3.2], [34, 62, 3]].forEach(([x, y, r], i) => eggBody.push(<circle key={`spot${i}`} cx={x} cy={y} r={r} fill="#f1cf8f" />));
     eggBody.push(<path key="shine" d="M36 36c2-8 7-13 12-15" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".85" />);
     if (mood === "happy" || mood === "good" || active) eggBody.push(<path key="crack" d="M38 56l6 5 5-6 6 6 5-5" fill="none" stroke="#c9a867" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />);
@@ -402,7 +451,7 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
       const x = 50 + side * (r - 1);
       const flap = (
         <g key={`wg${side}`} className="pet-anim" style={sleepy ? undefined : moveAt(side < 0 ? "wiw-flap-l" : "wiw-flap-r", flapSpeed, side < 0 ? "90% 20%" : "10% 20%")}>
-          <ellipse cx={x} cy={cy + 2} rx={wing[0]} ry={wing[1]} fill={wingColor} transform={`rotate(${rot} ${x} ${cy + 2})`} />
+          <ellipse cx={x} cy={cy + 2} rx={wing[0]} ry={wing[1]} fill={`url(#pw${s})`} transform={`rotate(${rot} ${x} ${cy + 2})`} />
           {s >= 3 && <ellipse cx={x + side * 3} cy={cy + 9} rx={wing[0] - 3} ry={wing[1] - 6} fill={s === 4 ? "#ffd23f" : "#f3b73e"} transform={`rotate(${rot * 1.6} ${x + side * 3} ${cy + 9})`} />}
         </g>
       );
@@ -425,8 +474,9 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
       );
       body.push(foot);
     });
-    body.push(<ellipse key="body" cx="50" cy={cy} rx={r} ry={r * 1.02} fill={PET_BODY[s]} />);
-    body.push(<ellipse key="belly" cx="50" cy={cy + r * 0.28} rx={r * 0.6} ry={r * 0.62} fill={s === 4 ? "#fff9e0" : "#fff3c9"} />);
+    body.push(<ellipse key="body" cx="50" cy={cy} rx={r} ry={r * 1.02} fill={`url(#pb${s})`} />);
+    body.push(<ellipse key="spec" cx={50 - r * 0.38} cy={cy - r * 0.55} rx={r * 0.3} ry={r * 0.16} fill="#ffffff" opacity=".5" transform={`rotate(-28 ${50 - r * 0.38} ${cy - r * 0.55})`} />);
+    body.push(<ellipse key="belly" cx="50" cy={cy + r * 0.28} rx={r * 0.6} ry={r * 0.62} fill={`url(#pl${s})`} />);
     const capOn = outfit >= 2;
     // шарфик: растёт вместе с птенцом, меняет цвет
     if (s >= 2) {
@@ -2482,10 +2532,12 @@ export default function App() {
         <button
           onClick={(event) => { event.stopPropagation(); petTalk(); }}
           aria-label={petName}
-          style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander 15s ease-in-out infinite" }}
+          style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", transformStyle: "preserve-3d", animation: "wiw-wander 15s ease-in-out infinite" }}
         >
-          <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-            <PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />
+          <span key={petHop} style={{ display: "block", transformStyle: "preserve-3d", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
+            <Pet3D stage={petStage} size={66}>
+              <PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />
+            </Pet3D>
           </span>
         </button>
       </span>
@@ -3577,7 +3629,7 @@ const home = (
           {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
         </button>
       )}
-      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-spin{to{transform:rotate(360deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}} @keyframes wiw-neon{0%,100%{box-shadow:0 0 0 2px #c9f25c,0 0 10px 1px rgba(201,242,92,.7),inset 0 0 8px rgba(201,242,92,.3)}50%{box-shadow:0 0 0 2px #dfff7a,0 0 18px 3px rgba(201,242,92,.95),inset 0 0 12px rgba(201,242,92,.5)}} .bottom-nav button{margin:7px 4px;border-radius:16px;transition:box-shadow .2s} .bottom-nav button.active,.bottom-nav button:active{box-shadow:0 0 0 2px #c9f25c,0 0 14px 2px rgba(201,242,92,.8),inset 0 0 10px rgba(201,242,92,.35);animation:wiw-neon 1.8s ease-in-out infinite} @media (prefers-reduced-motion: reduce){.bottom-nav button.active{animation:none}}"}</style>
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:perspective(520px) translateX(0) rotateY(0deg)}22%{transform:perspective(520px) translateX(24px) rotateY(0deg)}30%{transform:perspective(520px) translateX(24px) rotateY(180deg)}58%{transform:perspective(520px) translateX(-8px) rotateY(180deg)}66%{transform:perspective(520px) translateX(-8px) rotateY(360deg)}} @keyframes wiw-wander-big{0%,100%{transform:perspective(700px) translateX(0) rotateY(0deg)}20%{transform:perspective(700px) translateX(80px) rotateY(0deg)}28%{transform:perspective(700px) translateX(80px) rotateY(180deg)}56%{transform:perspective(700px) translateX(-80px) rotateY(180deg)}64%{transform:perspective(700px) translateX(-80px) rotateY(360deg)}} @keyframes wiw-sway{0%,100%{transform:perspective(600px) rotateY(-16deg)}50%{transform:perspective(600px) rotateY(16deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}} @keyframes wiw-neon{0%,100%{box-shadow:0 0 0 2px #c9f25c,0 0 10px 1px rgba(201,242,92,.7),inset 0 0 8px rgba(201,242,92,.3)}50%{box-shadow:0 0 0 2px #dfff7a,0 0 18px 3px rgba(201,242,92,.95),inset 0 0 12px rgba(201,242,92,.5)}} .bottom-nav button{margin:7px 4px;border-radius:16px;transition:box-shadow .2s} .bottom-nav button.active,.bottom-nav button:active{box-shadow:0 0 0 2px #c9f25c,0 0 14px 2px rgba(201,242,92,.8),inset 0 0 10px rgba(201,242,92,.35);animation:wiw-neon 1.8s ease-in-out infinite} @media (prefers-reduced-motion: reduce){.bottom-nav button.active{animation:none}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
@@ -3842,9 +3894,11 @@ const home = (
                 <div style={{ position: "absolute", top: 0, padding: "7px 12px", borderRadius: 14, background: "#fff", boxShadow: "0 4px 12px rgba(0,0,0,.1)", fontSize: 12, fontWeight: 700, color: "#315da8", animation: "wiw-pop .3s ease-out" }}>{petBubble}</div>
               )}
               <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
-                <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander-big 22s ease-in-out infinite" }}>
-                  <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-                    <PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />
+                <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", transformStyle: "preserve-3d", animation: "wiw-wander-big 22s ease-in-out infinite" }}>
+                  <span key={petHop} style={{ display: "block", transformStyle: "preserve-3d", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
+                    <Pet3D stage={petStage} size={190}>
+                      <PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />
+                    </Pet3D>
                   </span>
                 </button>
               </div>
