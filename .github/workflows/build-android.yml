@@ -52,6 +52,9 @@ jobs:
           echo "=== any other place that mentions connect-client ==="
           grep -rn "connect-client" --include=build.gradle --include=*.gradle . 2>/dev/null | grep -v node_modules/.cache | head -20 || true
 
+      - name: Install 3D engine (three.js)
+        run: npm install three@0.170.0 --no-save
+
       - name: Build web app
         run: npm run build
 
