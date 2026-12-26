@@ -1,0 +1,331 @@
+import { useEffect, useRef, useState } from "react";
+
+// Настоящий 3D-питомец «Вингс» (three.js). Если 3D не запустился — показывается запасной плоский птенец (fallback).
+const BODY = ["#fff4dc", "#ffe27a", "#ffc94a", "#f6a53b", "#ffd23f"];
+const WING = ["#f3b73e", "#f3b73e", "#f3b73e", "#e8902a", "#ffb81f"];
+const SCARF = ["", "", "#4fc36d", "#ff6b6b", "#8b5cf6"];
+const SCALE = [1, 0.8, 0.9, 1.0, 1.08];
+const WING_SIZE = [null, [0.2, 0.52], [0.24, 0.62], [0.28, 0.72], [0.34, 0.86]];
+
+function buildPet(THREE, stage, outfit) {
+  const mat = (color, rough = 0.55, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
+  const sph = new THREE.SphereGeometry(1, 48, 36);
+  const mesh = (geo, material, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) => {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(...pos);
+    m.scale.set(...scale);
+    m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  };
+  const s = Math.max(0, Math.min(4, stage));
+  const root = new THREE.Group();
+  const hop = new THREE.Group();
+  root.add(hop);
+  const parts = { hop, root, wings: [], feet: [], eyesOpen: null, eyesHappy: null, eyesSleepy: null, brows: null, body: null, egg: null, scarfTail: null };
+  const bird = new THREE.Group();
+  hop.add(bird);
+
+  if (s === 0) {
+    // яйцо
+    const pts = [];
+    for (let i = 0; i <= 48; i += 1) {
+      const t = (i / 48) * Math.PI;
+      const r = Math.sin(t) * (0.92 + 0.14 * Math.cos(t));
+      pts.push(new THREE.Vector2(r * 1.05, 1.3 - Math.cos(t) * 1.28));
+    }
+    const egg = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), mat(BODY[0], 0.45));
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    egg.add(shell);
+    [[-0.4, 0.2, 0.9, 0.17], [0.55, -0.05, 0.8, 0.2], [-0.2, -0.5, 0.85, 0.15], [0.35, 0.55, 0.75, 0.12], [-0.65, -0.1, 0.7, 0.11], [0.05, 0.05, 0.99, 0.1]].forEach(([nx, ny, nz, r]) => {
+      const n = new THREE.Vector3(nx, ny, nz).normalize();
+      const spot = mesh(sph, mat("#f1cf8f", 0.7), [n.x * 0.98, 1.3 + n.y * 1.16, n.z * 0.98], [r, r, 0.03]);
+      spot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      egg.add(spot);
+    });
+    bird.add(egg);
+    parts.egg = egg;
+    return parts;
+  }
+
+  const k = SCALE[s];
+  bird.scale.setScalar(k);
+  const body = new THREE.Group();
+  bird.add(body);
+  parts.body = body;
+  const bodyColor = BODY[s];
+
+  // за спиной: плащ (4 стадия) и рюкзак (с 3 стадии)
+  if (s === 4) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.8, 0);
+    shape.lineTo(0.8, 0);
+    shape.lineTo(1.5, -1.9);
+    shape.quadraticCurveTo(0, -2.2, -1.5, -1.9);
+    shape.closePath();
+    const cape = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat("#d9355f", 0.7, { side: THREE.DoubleSide }));
+    cape.position.set(0, 2.25, -0.95);
+    cape.rotation.x = 0.18;
+    cape.castShadow = true;
+    body.add(cape);
+  }
+  if (s >= 3) body.add(mesh(sph, mat("#a0612f", 0.7), [0, 1.2, -1.2], [0.7, 0.75, 0.38]));
+
+  // тело и животик
+  body.add(mesh(sph, mat(bodyColor, 0.7), [0, 1.4, 0], [1.25, 1.28, 1.15]));
+  body.add(mesh(sph, mat(s === 4 ? "#fff9e0" : "#fff0c0", 0.8), [0, 1.15, 0.45], [0.88, 0.9, 0.75]));
+
+  // хохолок (под кепкой не нужен)
+  if (s >= 2 && outfit < 2) {
+    const tufts = s >= 3 ? [[0, 2.62, 0.12, 0.34, 0], [-0.2, 2.55, 0.1, 0.28, 0.45], [0.2, 2.55, 0.1, 0.28, -0.45]] : [[0, 2.62, 0.12, 0.3, 0]];
+    tufts.forEach(([x, y, rx, ry, rz]) => body.add(mesh(sph, mat(bodyColor, 0.7), [x, y, 0.02], [rx, ry, rx], [0, 0, rz])));
+  }
+
+  // глаза: три варианта (открытые, весёлые, сонные) переключаются по настроению
+  const eyesOpen = new THREE.Group();
+  const eyesHappy = new THREE.Group();
+  const eyesSleepy = new THREE.Group();
+  const brows = new THREE.Group();
+  [-1, 1].forEach((side) => {
+    const x = side * 0.46;
+    const eye = new THREE.Group();
+    eye.position.set(x, 1.77, 0);
+    eye.add(mesh(sph, mat("#ffffff", 0.25), [0, 0, 1.0], [0.24, 0.27, 0.16]));
+    eye.add(mesh(sph, mat("#1d2433", 0.2), [0, 0, 1.13], [0.14, 0.17, 0.08]));
+    eye.add(mesh(sph, mat("#ffffff", 0.1), [-side * 0.03, 0.07, 1.2], [0.05, 0.05, 0.03]));
+    eyesOpen.add(eye);
+    const happy = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 12, 24, Math.PI), mat("#1d2433", 0.4));
+    happy.position.set(x, 1.74, 1.12);
+    eyesHappy.add(happy);
+    const sleepy = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 12, 24, Math.PI), mat("#1d2433", 0.4));
+    sleepy.position.set(x, 1.84, 1.12);
+    sleepy.rotation.z = Math.PI;
+    eyesSleepy.add(sleepy);
+    const brow = mesh(new THREE.CapsuleGeometry(0.03, 0.26, 6, 12), mat("#1d2433", 0.4), [x * 1.05, 2.08, 1.02], [1, 1, 1], [0, 0, side * (Math.PI / 2 - 0.45)]);
+    brows.add(brow);
+    body.add(mesh(sph, mat("#ff9fb0", 0.9, { transparent: true, opacity: 0.8 }), [side * 0.82, 1.4, 0.92], [0.2, 0.13, 0.08], [0, side * 0.6, 0]));
+  });
+  body.add(eyesOpen, eyesHappy, eyesSleepy, brows);
+  parts.eyesOpen = eyesOpen;
+  parts.eyesHappy = eyesHappy;
+  parts.eyesSleepy = eyesSleepy;
+  parts.brows = brows;
+
+  // клюв
+  body.add(mesh(new THREE.ConeGeometry(0.2, 0.42, 32), mat("#ff9a3c", 0.4), [0, 1.57, 1.28], [1, 1, 0.8], [Math.PI / 2 + 0.15, 0, 0]));
+
+  // крылья
+  const wingSize = WING_SIZE[s];
+  [-1, 1].forEach((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 1.28, 1.85, 0.05);
+    const wing = mesh(sph, mat(WING[s], 0.7), [side * 0.12, -0.46, 0], [wingSize[0], wingSize[1] * 0.92, 0.55]);
+    pivot.add(wing);
+    pivot.userData.base = side * 0.14;
+    pivot.rotation.z = pivot.userData.base;
+    pivot.userData.side = side;
+    body.add(pivot);
+    parts.wings.push(pivot);
+  });
+
+  // шарфик: растёт со стадиями, цвет меняется
+  if (s >= 2) {
+    body.add(mesh(new THREE.TorusGeometry(1.1, 0.17, 24, 72), mat(SCARF[s], 0.75), [0, 1.0, 0.04], [1.02, 1, 1.0], [Math.PI / 2 - 0.1, 0, 0]));
+    const tail = mesh(new THREE.CapsuleGeometry(0.14, 0.5, 8, 16), mat(SCARF[s], 0.75), [0.7, 0.6, 0.95], [1, 1, 0.6], [0.15, 0, 0.25]);
+    body.add(tail);
+    parts.scarfTail = tail;
+  }
+
+  // наряд дня
+  if (outfit === 1) {
+    body.add(mesh(new THREE.TorusGeometry(0.98, 0.09, 16, 64), mat("#ff5a5f", 0.6), [0, 2.2, 0], [1.0, 1.0, 0.92], [Math.PI / 2 - 0.12, 0, 0]));
+    body.add(mesh(new THREE.CapsuleGeometry(0.07, 0.4, 6, 12), mat("#ff5a5f", 0.6), [0.92, 2.1, -0.55], [1, 1, 1], [0.2, 0, -0.9]));
+    body.add(mesh(new THREE.CapsuleGeometry(0.07, 0.34, 6, 12), mat("#ff5a5f", 0.6), [0.95, 2.28, -0.5], [1, 1, 1], [0.3, 0, -0.3]));
+  }
+  if (outfit >= 2) {
+    body.add(mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), mat("#3a66d4", 0.5), [0, 2.27, 0], [1.02, 0.78, 0.98], [0.12, 0, 0]));
+    body.add(mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.1, 48, 1), mat("#27479b", 0.5), [0, 2.25, 0.05], [1, 1, 0.98], [0.12, 0, 0]));
+    body.add(mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), mat("#27479b", 0.5), [0, 2.21, 0.98], [0.78, 0.09, 0.62], [0.18, 0, 0]));
+    body.add(mesh(sph, mat("#ffd23f", 0.4), [0, 3.07, 0.02], [0.07, 0.07, 0.07]));
+  } else if (s === 4) {
+    const crown = new THREE.Group();
+    crown.position.set(0, 2.78, 0.02);
+    crown.add(mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.2, 24, 1, true), mat("#ffcf3a", 0.35, { side: THREE.DoubleSide })));
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      crown.add(mesh(new THREE.ConeGeometry(0.07, 0.24, 12), mat("#ffcf3a", 0.35), [Math.sin(a) * 0.3, 0.2, Math.cos(a) * 0.3]));
+    }
+    body.add(crown);
+  }
+  if (s === 4) {
+    const halo = mesh(new THREE.TorusGeometry(0.5, 0.045, 12, 40), mat("#ffe27a", 0.3, { emissive: "#ffd23f", emissiveIntensity: 0.6 }), [0, outfit >= 2 ? 3.38 : 3.2, 0.02], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    body.add(halo);
+  }
+  if (outfit >= 3) {
+    [-1, 1].forEach((side) => body.add(mesh(sph, mat("#1d2735", 0.2), [side * 0.46, 1.77, 1.2], [0.3, 0.22, 0.1])));
+    body.add(mesh(new THREE.CapsuleGeometry(0.03, 0.3, 6, 12), mat("#1d2735", 0.3), [0, 1.78, 1.22], [1, 1, 1], [0, 0, Math.PI / 2]));
+  }
+  if (outfit >= 4) {
+    [-1, 1].forEach((side) => body.add(mesh(new THREE.CapsuleGeometry(0.04, 0.5, 6, 12), mat("#e0245e", 0.5), [side * 0.18, 1.1, 1.1], [1, 1, 0.5], [0, 0, side * 0.5])));
+    body.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 32), mat("#ffd23f", 0.25, { metalness: 0.4 }), [0, 0.78, 1.17], [1, 1, 1], [Math.PI / 2 + 0.2, 0, 0]));
+  }
+
+  // ноги и крылатые кроссовки
+  [-1, 1].forEach((side) => {
+    const g = new THREE.Group();
+    g.position.set(side * 0.6, 0, 0.62);
+    g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.34, 16), mat("#ff9a3c", 0.5), [0, 0.3, -0.05]));
+    g.add(mesh(sph, mat("#ffffff", 0.35), [0, 0.22, 0.1], [0.42, 0.27, 0.66]));
+    g.add(mesh(new THREE.CapsuleGeometry(0.2, 0.42, 8, 24), mat("#c8f467", 0.5), [0, 0.07, 0.1], [1.35, 0.55, 1.15], [Math.PI / 2, 0, 0]));
+    g.add(mesh(sph, mat("#6b91dc", 0.4), [side * 0.3, 0.3, 0.2], [0.07, 0.07, 0.34]));
+    g.add(mesh(sph, mat("#ffffff", 0.4), [side * 0.44, 0.42, -0.12], [0.06, 0.26, 0.24], [0.5, 0, side * 0.7]));
+    bird.add(g);
+    parts.feet.push(g);
+  });
+  return parts;
+}
+
+export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, active = false, width = 96, height = 84, wander = true, facing = 0, hopKey = 0, fallback = null }) {
+  const canvasRef = useRef(null);
+  const propsRef = useRef({});
+  const [failed, setFailed] = useState(false);
+  propsRef.current = { mood, active, wander, facing, hopKey };
+
+  useEffect(() => {
+    let disposed = false;
+    let raf = 0;
+    let cleanup = () => {};
+    (async () => {
+      try {
+        const THREE = await import("three");
+        if (disposed) return;
+        const canvas = canvasRef.current;
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height, false);
+        renderer.setClearColor(0x000000, 0);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight("#ffffff", "#e9e2c8", 1.9));
+        const sun = new THREE.DirectionalLight("#fff6e6", 1.7);
+        sun.position.set(3, 6, 5);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+        scene.add(sun);
+        const rim = new THREE.DirectionalLight("#cfe6ff", 0.9);
+        rim.position.set(-4, 3, -4);
+        scene.add(rim);
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(7, 48), new THREE.ShadowMaterial({ opacity: 0.22 }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 100);
+        camera.position.set(0, 2.5, 8.4);
+        camera.lookAt(0, 1.6, 0);
+        const halfW = Math.tan((28 * Math.PI) / 360) * 8.4 * (width / height);
+        const range = Math.max(0, halfW - 1.9);
+
+        let pet = null;
+        let builtKey = "";
+        const rebuild = (stg, out) => {
+          if (pet) {
+            scene.remove(pet.root);
+            pet.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+          }
+          pet = buildPet(THREE, stg, out);
+          scene.add(pet.root);
+        };
+        const st = { x: 0, targetX: 0, yaw: 0, nextMove: 1.5, hop: 0, lastHopKey: propsRef.current.hopKey, blinkAt: 2.5, blinkUntil: 0 };
+        let visible = true;
+        const observer = "IntersectionObserver" in window ? new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }) : null;
+        if (observer) observer.observe(canvas);
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let last = performance.now();
+        const tick = (now) => {
+          raf = requestAnimationFrame(tick);
+          if (!visible || document.hidden) { last = now; return; }
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const t = now / 1000;
+          const p = propsRef.current;
+          const key = `${stageRef.current}|${outfitRef.current}`;
+          if (key !== builtKey) { builtKey = key; rebuild(stageRef.current, outfitRef.current); }
+          if (p.hopKey !== st.lastHopKey) { st.lastHopKey = p.hopKey; st.hop = 1; }
+          // самостоятельная прогулка по сцене
+          let moving = false;
+          if (p.wander && range > 0.05 && !reduced) {
+            if (Math.abs(st.targetX - st.x) > 0.03) {
+              moving = true;
+              st.x += Math.sign(st.targetX - st.x) * Math.min(Math.abs(st.targetX - st.x), dt * 0.9);
+            } else if (t > st.nextMove) {
+              st.targetX = (Math.random() * 2 - 1) * range;
+              st.nextMove = t + 3 + Math.random() * 4;
+            }
+          }
+          const dir = Math.sign(st.targetX - st.x) || 1;
+          const targetYaw = moving ? dir * 0.95 : p.wander ? Math.sin(t * 0.7) * 0.22 : p.facing;
+          st.yaw += (targetYaw - st.yaw) * Math.min(1, dt * 6);
+          const stepping = moving || p.active;
+          pet.root.position.x = st.x;
+          pet.root.rotation.y = st.yaw;
+          // подпрыгивание: тап, радость
+          st.hop = Math.max(0, st.hop - dt * 2.2);
+          const hopY = Math.sin(st.hop * Math.PI) * 0.7 + (p.mood === "happy" && !stepping ? Math.abs(Math.sin(t * 4)) * 0.12 : 0);
+          pet.hop.position.y = hopY;
+          if (pet.egg) {
+            pet.egg.rotation.z = Math.sin(t * (p.active ? 9 : 1.6)) * (p.active ? 0.09 : 0.05);
+          } else {
+            const sleepy = p.mood === "sleepy";
+            const breathe = Math.sin(t * (sleepy ? 1.2 : 2.2)) * 0.02;
+            pet.body.scale.set(1 + breathe, 1 - breathe, 1 + breathe);
+            pet.body.rotation.z = stepping ? Math.sin(t * 12) * 0.07 : Math.sin(t * 0.8) * 0.02;
+            pet.body.rotation.x = sleepy ? 0.14 : p.mood === "sad" ? 0.08 : 0;
+            const flap = sleepy ? 0 : p.active ? 0.5 : p.mood === "happy" ? 0.3 : 0.1;
+            const speed = p.active ? 18 : p.mood === "happy" ? 8 : 2.6;
+            pet.wings.forEach((w) => { w.rotation.z = w.userData.base + w.userData.side * Math.abs(Math.sin(t * speed + (w.userData.side > 0 ? 0 : 0.3))) * flap; });
+            pet.feet.forEach((f, i) => { f.position.y = stepping ? Math.max(0, Math.sin(t * 13 + i * Math.PI)) * 0.2 : 0; });
+            if (pet.scarfTail) pet.scarfTail.rotation.z = 0.25 + Math.sin(t * (stepping ? 9 : 2)) * 0.12;
+            // моргание
+            if (t > st.blinkAt) { st.blinkUntil = t + 0.13; st.blinkAt = t + 2.5 + Math.random() * 3; }
+            const blink = t < st.blinkUntil ? 0.1 : 1;
+            pet.eyesOpen.children.forEach((e) => { e.scale.y = blink; });
+            const closedKind = p.mood === "sleepy" ? "sleepy" : p.mood === "happy" || p.mood === "good" ? "happy" : "open";
+            pet.eyesOpen.visible = closedKind === "open";
+            pet.eyesHappy.visible = closedKind === "happy";
+            pet.eyesSleepy.visible = closedKind === "sleepy";
+            pet.brows.visible = p.mood === "sad";
+          }
+          renderer.render(scene, camera);
+        };
+        raf = requestAnimationFrame(tick);
+        cleanup = () => {
+          cancelAnimationFrame(raf);
+          if (observer) observer.disconnect();
+          scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+          renderer.dispose();
+          renderer.forceContextLoss();
+        };
+      } catch (error) {
+        if (!disposed) setFailed(true);
+      }
+    })();
+    return () => {
+      disposed = true;
+      cleanup();
+    };
+  }, [width, height]);
+
+  // стадия и наряд читаются прямо в кадре, поэтому модель пересобирается без перезапуска сцены
+  const stageRef = useRef(stage);
+  const outfitRef = useRef(outfit);
+  stageRef.current = stage;
+  outfitRef.current = outfit;
+
+  if (failed) return fallback;
+  return <canvas ref={canvasRef} width={width} height={height} aria-hidden="true" style={{ display: "block", width, height, touchAction: "manipulation" }} />;
+}
