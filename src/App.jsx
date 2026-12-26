@@ -1283,6 +1283,7 @@ export default function App() {
   });
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyCity, setJourneyCity] = useState("");
+  const [journeyPhoto, setJourneyPhoto] = useState("");
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
   const [vibrationOn, setVibrationOn] = useState(() => localStorage.getItem("wiw_vibration") !== "0");
   const [petBoost, setPetBoost] = useState(() => Number(localStorage.getItem("wiw_pet_boost")) || 0);
@@ -4181,29 +4182,32 @@ const home = (
               const worldPercent = Math.min(100, (lifetimeSteps / JOURNEY[JOURNEY.length - 1].steps) * 100);
               const here = JOURNEY[reachedIdx];
               const scene = JOURNEY_SCENE[here.id] || ["#6c91da", "#e6efff", "#315da8"];
-              const petX = 4 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * 0.58;
+              const petX = 2 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * 0.5;
               return (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ position: "relative", height: 270, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
-                    {here.id === "odesa" ? (
-                      <span aria-hidden="true" style={{ position: "absolute", right: 10, top: 52 }}><SeasideHotel size={172} /></span>
-                    ) : here.id === "kyiv" ? (
-                      <span aria-hidden="true" style={{ position: "absolute", right: 14, top: 18 }}><KyivMotherland size={150} /></span>
-                    ) : (
-                      <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
-                    )}
-                    {here.id === "odesa" && (
-                      <span aria-hidden="true" style={{ position: "absolute", zIndex: 3, left: "40%", bottom: 3, fontSize: 50, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
-                    )}
-                    {JOURNEY_EXTRA[here.id] && (
-                      <span aria-hidden="true" className="pet-anim" style={{ position: "absolute", left: "30%", top: 128, fontSize: 58, lineHeight: 1, opacity: 0.95, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
-                    )}
-                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34, width: "100%", height: 92, opacity: 0.55 }}>
+                  <div style={{ position: "relative", height: 310, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
+                    {/* слои сцены идут по порядку: небо → дальний город → достопримечательности → земля → питомец, чтобы ничего не перекрывало друг друга */}
+                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 92, width: "100%", height: 64, opacity: 0.32 }}>
                       <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
                     </svg>
-                    <img src={`/cities/${here.id}.jpg`} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                    <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 38%,rgba(0,0,0,0) 70%,rgba(0,0,0,.25) 100%)" }} />
-                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 40, background: `linear-gradient(180deg,${scene[2]},${scene[2]}cc)` }} />
+                    <img src={`/cities/${here.id}.jpg`} alt="" onLoad={() => setJourneyPhoto(here.id)} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 218, width: "100%", objectFit: "cover" }} />
+                    <div aria-hidden="true" style={{ display: journeyPhoto === here.id ? "none" : "block" }}>
+                      {here.id === "odesa" ? (
+                        <span style={{ position: "absolute", right: 10, bottom: 86 }}><SeasideHotel size={128} /></span>
+                      ) : here.id === "kyiv" ? (
+                        <span style={{ position: "absolute", right: 16, bottom: 88 }}><KyivMotherland size={104} /></span>
+                      ) : (
+                        <span style={{ position: "absolute", right: 14, bottom: 90, fontSize: 100, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
+                      )}
+                      {JOURNEY_EXTRA[here.id] && (
+                        <span className="pet-anim" style={{ position: "absolute", left: "24%", bottom: here.id === "odesa" ? 84 : 92, fontSize: 56, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
+                      )}
+                    </div>
+                    <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 34%)" }} />
+                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 92, background: `linear-gradient(180deg,${scene[2]},${scene[2]}d9)`, boxShadow: "0 -3px 8px rgba(0,0,0,.18)" }} />
+                    {here.id === "odesa" && (
+                      <span aria-hidden="true" style={{ position: "absolute", right: 20, bottom: 12, fontSize: 46, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
+                    )}
                     <div style={{ position: "absolute", left: 16, top: 14, right: 16, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,.45)" }}>
                       <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.9 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
                       <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[here.id].flag} {here.name[lang === "ru" ? 0 : 1]}</div>
@@ -4211,7 +4215,7 @@ const home = (
                         {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
                       </div>
                     </div>
-                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 8, width: 150, transition: "left .8s" }}>
+                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 4, width: 150, transition: "left .8s" }}>
                       <PetStage3D stage={Math.max(1, petStage)} mood="happy" outfit={petOutfit} active wander={false} facing={0.7} width={150} height={130} fallback={<PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />} />
                     </div>
                   </div>
