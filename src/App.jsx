@@ -45,12 +45,74 @@ function Icon({ name, size = 22 }) {
 }
 
 // Цвет надетой обуви: передаётся всем логотипам в приложении
-const SkinContext = createContext("none");
+const SkinContext = createContext({ id: "mint", filter: "none", design: "png" });
+
+// Одна модель обуви (нос направо): разные формы — кроссовки, кеды, ботинки, сандалии, крылатые
+function ShoeBody({ kind, p }) {
+  const sole = <path d="M4 31H53Q57 31 57 35Q57 37 54 37H6Q3 37 3 34Z" fill={p.sole} />;
+  const low = "M4 30C4 18 12 12 22 14L33 20C40 22 47 20 53 24C57 26 57 30 55 31H4Z";
+  if (kind === "hightop") return (
+    <>
+      <path d="M4 31V8Q4 4 8 4H17Q19 4 19 7V17C26 19 33 21 40 22C47 23 52 24 55 27V31Z" fill={p.body} />
+      {sole}
+      <path d="M8 13H17M8 19H17" stroke={p.accent} strokeWidth="2" strokeLinecap="round" />
+      <path d="M22 22L30 25M26 19L34 22" stroke={p.accent} strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+  if (kind === "boot") return (
+    <>
+      <path d="M12 37V3Q12 1 14 1H25V23C34 24 42 27 48 30C53 32 56 34 56 37Z" fill={p.body} />
+      {sole}
+      <path d="M12 9H25" stroke={p.accent} strokeWidth="2.2" />
+      <path d="M20 16L26 20M20 24L26 27" stroke={p.accent} strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+  if (kind === "sandal") return (
+    <>
+      {sole}
+      <path d="M8 30C12 22 22 18 30 20C38 22 46 22 52 26" fill="none" stroke={p.body} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M14 26C18 16 30 14 40 18" fill="none" stroke={p.accent} strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+  if (kind === "winged") return (
+    <>
+      <path d="M8 20C2 14 3 5 10 3C8 8 9 14 12 18Z" fill={p.accent} />
+      <path d="M12 21C7 13 9 5 17 4C14 9 14 14 16 18Z" fill={p.accent} opacity=".7" />
+      <path d={low} fill={p.body} />
+      {sole}
+      <path d="M22 20L30 24M26 17L34 21" stroke={p.accent} strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+  return (
+    <>
+      <path d={low} fill={p.body} />
+      {sole}
+      <path d="M22 21L30 25M26 18L34 22" stroke={p.accent} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M5 24H25" stroke={p.accent} strokeWidth="1.4" opacity=".7" />
+    </>
+  );
+}
+
+// Пара обуви выбранного образца
+function ShoeArt({ skin, className = "", style }) {
+  return (
+    <svg className={className} style={style} viewBox="0 0 120 42" aria-hidden="true">
+      <g transform="translate(0,2)"><ShoeBody kind={skin.design} p={skin.palette} /></g>
+      <g transform="translate(58,0)"><ShoeBody kind={skin.design} p={skin.palette} /></g>
+    </svg>
+  );
+}
+
+// Обувь с выбранным цветом: новые модели — рисунок, классика и событийные — картинка с фильтром
+function ShoeFigure({ skin, className = "", style, alt = "" }) {
+  if (skin && skin.design && skin.design !== "png") return <ShoeArt skin={skin} className={className} style={style} />;
+  const tint = skin && skin.filter && skin.filter !== "none" ? `${skin.filter} ` : "";
+  return <img className={className} style={{ ...style, filter: `${tint}drop-shadow(0 2px 2px #172d5a35)` }} src="/cards/winged-mint.png" alt={alt} />;
+}
 
 function WingedLogo({ walking = false, className = "", style }) {
   const skin = useContext(SkinContext);
-  const filter = `${skin && skin !== "none" ? `${skin} ` : ""}drop-shadow(0 2px 2px #172d5a35)`;
-  return <img className={`winged-logo ${walking ? "walking" : ""} ${className}`} style={{ ...style, filter }} src="/cards/winged-mint.png" alt="Winged sandals" />;
+  return <ShoeFigure skin={skin} className={`winged-logo ${walking ? "walking" : ""} ${className}`} style={style} alt="Winged sandals" />;
 }
 
 function ProgressRing({ progress, lang = "ru", walking = false }) {
@@ -811,12 +873,14 @@ const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 // Коллекция: цвет крылатой обуви, рамки аватара и титулы.
 // price — цена в монетах; need — условие, при котором предмет открывается сам.
 const SKINS = [
-  { id: "mint", name: ["Классика", "Classic"], price: 0, filter: "none" },
-  { id: "gold", name: ["Золотые", "Gold"], price: 150, filter: "hue-rotate(14deg) saturate(2.3) brightness(1.22)" },
-  { id: "pink", name: ["Розовые", "Pink"], price: 200, filter: "hue-rotate(300deg) saturate(1.9) brightness(1.1)" },
-  { id: "emerald", name: ["Изумрудные", "Emerald"], price: 200, filter: "hue-rotate(105deg) saturate(1.8)" },
-  { id: "fire", name: ["Огненные", "Fire"], price: 250, filter: "hue-rotate(-28deg) saturate(2.8) brightness(.95)" },
-  { id: "night", name: ["Ночные", "Night"], need: { type: "streak", value: 7 }, filter: "hue-rotate(195deg) saturate(1.7) brightness(.88)" },
+  { id: "mint", name: ["Классика", "Classic"], price: 0, filter: "none", design: "png" },
+  { id: "gold", name: ["Золотые крылья", "Golden wings"], price: 150, filter: "none", design: "winged", palette: { body: "#f5c542", sole: "#fff3c4", accent: "#fff8dc" } },
+  { id: "pink", name: ["Розовые кеды", "Pink hi-tops"], price: 200, filter: "none", design: "hightop", palette: { body: "#ff8fb8", sole: "#fffafc", accent: "#c2185b" } },
+  { id: "emerald", name: ["Изумрудные ботинки", "Emerald boots"], price: 200, filter: "none", design: "boot", palette: { body: "#2e8b57", sole: "#1b4d33", accent: "#a5f3c6" } },
+  { id: "fire", name: ["Огненные кроссовки", "Fire runners"], price: 250, filter: "none", design: "runner", palette: { body: "#ff6b3d", sole: "#2b1d12", accent: "#ffd166" } },
+  { id: "sky", name: ["Небесные сандалии", "Sky sandals"], price: 220, filter: "none", design: "sandal", palette: { body: "#7dd3fc", sole: "#0ea5e9", accent: "#ffffff" } },
+  { id: "violet", name: ["Аметистовые кеды", "Amethyst hi-tops"], price: 260, filter: "none", design: "hightop", palette: { body: "#a78bfa", sole: "#f5f3ff", accent: "#4c1d95" } },
+  { id: "night", name: ["Ночные", "Night"], need: { type: "streak", value: 7 }, filter: "none", design: "runner", palette: { body: "#1f2a5a", sole: "#0b1020", accent: "#5ee7ff" } },
 ];
 
 const FRAMES = [
@@ -3331,7 +3395,7 @@ const home = (
           {SKINS.map((item) =>
             collectionItem("skins", item, (
               <div style={previewBox}>
-                <img src="/cards/winged-mint.png" alt="" style={{ width: 54, height: 44, objectFit: "contain", filter: item.filter }} />
+                <ShoeFigure skin={item} style={{ width: 86, height: 36, objectFit: "contain" }} />
               </div>
             ))
           )}
@@ -3781,7 +3845,7 @@ const home = (
   const pendingPopups = (dailyPending ? 1 : 0) + (newCards.length ? 1 : 0) + newUnlocks.length;
 
   return (
-    <SkinContext.Provider value={activeSkin.filter}>
+    <SkinContext.Provider value={activeSkin}>
     <div className="app-shell">
       {(showCard || showUnlock || showDaily) && pendingPopups >= 2 && (
         <div style={{ position: "fixed", left: "50%", top: "calc(env(safe-area-inset-top, 0px) + 14px)", transform: "translateX(-50%)", zIndex: 95, padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,.92)", color: "#315da8", fontSize: 11, fontWeight: 800, boxShadow: "0 4px 14px rgba(0,0,0,.2)" }}>
@@ -4010,7 +4074,7 @@ const home = (
               )}
               {unlockExtra === "2" && (
                 <span style={{ width: 90, height: 90, display: "grid", placeItems: "center", borderRadius: 26, background: "linear-gradient(145deg,#dff3e8,#b8e7d3)" }}>
-                  <img src="/cards/winged-mint.png" alt="" style={{ width: 72, height: 58, objectFit: "contain", filter: unlockItem.skin.filter }} />
+                  <ShoeFigure skin={unlockItem.skin} style={{ width: 110, height: 44, objectFit: "contain" }} />
                 </span>
               )}
               {unlockExtra === "0" && <CoinWW size={84} />}
