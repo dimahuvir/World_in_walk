@@ -366,6 +366,24 @@ function framePoint(t, size = 88, radius = 30) {
 // Он живой: дышит, моргает, смотрит по сторонам, машет крыльями; когда ты идёшь — переваливается и семенит.
 const PET_BODY = ["#fff4dc", "#ffe27a", "#ffc94a", "#f6a53b", "#ffd23f"];
 
+// Маленькое кольцо-показатель (км и калории рядом с числом шагов)
+function MiniRing({ value, label, progress, color, size = 46 }) {
+  const r = 19;
+  const c = 2 * Math.PI * r;
+  return (
+    <span style={{ position: "relative", flex: "none", width: size, height: size, display: "inline-block" }}>
+      <svg viewBox="0 0 46 46" width={size} height={size} aria-hidden="true" style={{ display: "block", transform: "rotate(-90deg)" }}>
+        <circle cx="23" cy="23" r={r} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="4" />
+        <circle cx="23" cy="23" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, Math.max(0.02, progress)))} style={{ transition: "stroke-dashoffset .6s" }} />
+      </svg>
+      <span style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.05, color: "#ffffff" }}>
+        <b style={{ fontSize: 11, fontWeight: 800 }}>{value}</b>
+        <small style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#bac6df" }}>{label}</small>
+      </span>
+    </span>
+  );
+}
+
 const shadeHex = (hex, amount) => {
   const n = parseInt(hex.slice(1), 16);
   const mix = (c) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
@@ -2834,7 +2852,13 @@ const home = (
         <div className="hero-main">
           <ProgressRing progress={progress} lang={lang} walking={walking} />
           <div className="hero-number">
-            <span>{steps.toLocaleString(locale)}</span>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 10px" }}>
+              <span style={{ display: "block", fontSize: 32, lineHeight: 1.1, fontWeight: 800, letterSpacing: "-1.3px" }}>{steps.toLocaleString(locale)}</span>
+              <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <MiniRing value={distance} label={L("км", "km")} progress={(steps * 0.00072) / Math.max(0.1, goal * 0.00072)} color="#c9f25c" />
+                <MiniRing value={calories.toLocaleString(locale)} label={L("ккал", "kcal")} progress={(steps * 0.045) / Math.max(1, goal * 0.045)} color="#ffb25c" />
+              </span>
+            </div>
             <small>{L("из", "of")} {goal.toLocaleString(locale)} {L("шагов", "steps")}</small>
             <div className="goal-line">
               <span style={{ width: `${progress}%` }} />
@@ -2895,18 +2919,6 @@ const home = (
             {L("Открыть настройки", "Open settings")}
           </button>
         )}
-      </div>
-
-      <div className="stat-grid">
-        {stats.map((item) => (
-          <div className={`stat-card ${walking ? "motion" : ""}`} key={item.label}>
-            <div className={`stat-icon ${item.tone}`} style={{ width: 40, height: 38, borderRadius: 14, marginBottom: 9, flex: "none" }}>
-              {item.icon === "feet" ? <WingedLogo walking={walking} className="stat-winged-logo" /> : <Icon name={item.icon} size={19} />}
-            </div>
-            <strong>{item.value}</strong>
-            <span>{item.label}</span>
-          </div>
-        ))}
       </div>
 
       <section className="section-heading">
