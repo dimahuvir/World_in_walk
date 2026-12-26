@@ -365,7 +365,7 @@ function framePoint(t, size = 88, radius = 30) {
 // Он живой: дышит, моргает, смотрит по сторонам, машет крыльями; когда ты идёшь — переваливается и семенит.
 const PET_BODY = ["#fff4dc", "#ffe27a", "#ffc94a", "#f6a53b", "#ffd23f"];
 
-function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = false }) {
+function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = false, outfit = 0 }) {
   const s = Math.max(0, Math.min(4, stage));
   const parts = [];
   const move = (name, seconds, extra = "") => (alive ? { transformBox: "fill-box", transformOrigin: "50% 100%", animation: `${name} ${seconds}s ${extra || "ease-in-out"} infinite` } : {});
@@ -408,23 +408,44 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
       body.push(flap);
     });
     [-1, 1].forEach((side) => {
+      // крылатые кроссовки на лапках: носок смотрит наружу, на пятке маленькое крылышко
+      const gx = 50 + side * 11;
+      const gy = cy + r - 2;
       const foot = (
         <g key={`ft${side}`} className="pet-anim" style={active ? { transformBox: "fill-box", transformOrigin: "50% 100%", animation: `wiw-step 0.36s ease-in-out ${side < 0 ? 0 : 0.18}s infinite` } : undefined}>
-          <path d={`M${50 + side * 9} ${cy + r - 1}v6m-3 0h6`} stroke="#ff9a3c" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <g transform={`translate(${gx} ${gy}) scale(${side < 0 ? 1 : -1} 1)`}>
+            <path d="M0 -2v5" stroke="#ff9a3c" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M4 3.5c3-1 6-5 8-8c-1 5-3 7-6 9z" fill="#ffffff" stroke="#2b3347" strokeWidth=".6" strokeLinejoin="round" />
+            <path d="M-7.5 8.2Q-7.5 3.6 -3 3.2L2.6 3.2Q5.8 3.4 6 8.2Z" fill="#ffffff" stroke="#2b3347" strokeWidth=".8" strokeLinejoin="round" />
+            <path d="M-6.4 6.6L-1 5.4" stroke="#6b91dc" strokeWidth="1.5" strokeLinecap="round" />
+            <rect x="-8" y="7.6" width="14.4" height="2.6" rx="1.3" fill="#c8f467" stroke="#2b3347" strokeWidth=".6" />
+          </g>
         </g>
       );
       body.push(foot);
     });
     body.push(<ellipse key="body" cx="50" cy={cy} rx={r} ry={r * 1.02} fill={PET_BODY[s]} />);
     body.push(<ellipse key="belly" cx="50" cy={cy + r * 0.28} rx={r * 0.6} ry={r * 0.62} fill={s === 4 ? "#fff9e0" : "#fff3c9"} />);
+    const capOn = outfit >= 2;
+    // шарфик: растёт вместе с птенцом, меняет цвет
     if (s >= 2) {
+      const scarf = ["", "", "#4fc36d", "#ff6b6b", "#8b5cf6"][s];
+      const sy = cy + r * 0.4;
+      body.push(<path key="scarf" d={`M${50 - r * 0.8} ${sy - 1} Q50 ${sy + r * 0.3} ${50 + r * 0.8} ${sy - 1}`} fill="none" stroke={scarf} strokeWidth={5 + s * 0.4} strokeLinecap="round" />);
+      body.push(
+        <g key="scarftail" className="pet-anim" style={alive ? moveAt("wiw-tuft", active ? 0.5 : 1.8, "0% 0%") : undefined}>
+          <path d={`M${50 + r * 0.55} ${sy + 3} l${5 + s} ${9 + s} l-6 -1 l-3 -4z`} fill={scarf} stroke="rgba(0,0,0,.12)" strokeWidth=".6" />
+        </g>
+      );
+    }
+    if (s >= 2 && !capOn) {
       body.push(<ellipse key="tuft0" cx="50" cy={cy - r - 1} rx="3" ry="7" fill={PET_BODY[s]} className="pet-anim" style={alive ? moveAt("wiw-tuft", 3.2, "50% 100%") : undefined} />);
       if (s >= 3) {
         body.push(<ellipse key="tuft1" cx="44" cy={cy - r + 1} rx="2.6" ry="6" fill={PET_BODY[s]} transform={`rotate(-28 44 ${cy - r + 1})`} />);
         body.push(<ellipse key="tuft2" cx="56" cy={cy - r + 1} rx="2.6" ry="6" fill={PET_BODY[s]} transform={`rotate(28 56 ${cy - r + 1})`} />);
       }
     }
-    if (s === 4) body.push(<path key="crown" d={`M41 ${cy - r + 2}l2-9 5 5 2-8 2 8 5-5 2 9z`} fill="#ffcf3a" stroke="#c4871a" strokeWidth="1" strokeLinejoin="round" />);
+    if (s === 4 && !capOn) body.push(<path key="crown" d={`M41 ${cy - r + 2}l2-9 5 5 2-8 2 8 5-5 2 9z`} fill="#ffcf3a" stroke="#c4871a" strokeWidth="1" strokeLinejoin="round" />);
     // лицо
     const ex = r * 0.38;
     const ey = cy - r * 0.18;
@@ -450,6 +471,40 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
     }
     body.push(...eyes);
     body.push(<path key="beak" d={`M46.5 ${cy - 0.5}h7l-3.5 5z`} fill="#ff9a3c" stroke="#e57b1f" strokeWidth=".6" strokeLinejoin="round" className="pet-anim" style={alive && mood === "happy" ? moveAt("wiw-chirp", 1.3, "50% 0%") : undefined} />);
+    // наряд дня: меняется по ходу шагов
+    const hy = cy - r * 0.55;
+    const hw = r * 0.83;
+    if (outfit === 1) {
+      body.push(<path key="band" d={`M${50 - hw} ${hy} Q50 ${hy + 5} ${50 + hw} ${hy}`} fill="none" stroke="#ff5a5f" strokeWidth="3.6" strokeLinecap="round" />);
+      body.push(
+        <g key="bandtail" className="pet-anim" style={alive ? moveAt("wiw-tuft", active ? 0.4 : 1.6, "0% 50%") : undefined}>
+          <path d={`M${50 + hw} ${hy} l7 -3 l-1 5 l6 1 l-8 3z`} fill="#ff5a5f" />
+        </g>
+      );
+    }
+    if (capOn) {
+      const cw = r * 0.82;
+      const cyc = cy - r * 0.55 - 1;
+      body.push(<path key="cap" d={`M${50 - cw} ${cyc} C${50 - cw} ${cyc - r * 1.05} ${50 + cw} ${cyc - r * 1.05} ${50 + cw} ${cyc}Z`} fill="#3a66d4" stroke="#27479b" strokeWidth=".8" />);
+      body.push(<path key="capstripe" d={`M50 ${cyc - r * 0.72} V${cyc}`} stroke="#ffffff" strokeWidth="2.2" opacity=".85" />);
+      body.push(<circle key="capbtn" cx="50" cy={cyc - r * 0.74} r="2" fill="#ffd23f" />);
+      body.push(<ellipse key="visor" cx="50" cy={cyc + 1.5} rx={cw + 4} ry="3.4" fill="#27479b" />);
+    }
+    if (outfit >= 3) {
+      const gy = ey;
+      [-1, 1].forEach((side) => body.push(<rect key={`gl${side}`} x={50 + side * ex - 5.8} y={gy - 4.2} width="11.6" height="8.4" rx="3.4" fill="#1d2735" opacity=".94" />));
+      body.push(<path key="glb" d={`M${50 - ex + 5.8} ${gy - 1}h${2 * ex - 11.6}`} stroke="#1d2735" strokeWidth="1.6" />);
+      [-1, 1].forEach((side) => body.push(<path key={`gg${side}`} d={`M${50 + side * ex - 3.6} ${gy - 2.4}l2.4 0`} stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity=".8" />));
+    }
+    if (outfit >= 4) {
+      const my = cy + r * 0.62;
+      body.push(<path key="rib" d={`M${50 - 5} ${cy + r * 0.45}L50 ${my}L${50 + 5} ${cy + r * 0.45}`} fill="none" stroke="#e0245e" strokeWidth="2.2" />);
+      body.push(<circle key="med" cx="50" cy={my + 3} r="5" fill="#ffd23f" stroke="#c4871a" strokeWidth="1" />);
+      body.push(<path key="medstar" d={`M50 ${my + 0.2}l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z`} fill="#fff" />);
+    }
+    // за спиной: рюкзак (с 3 стадии) и плащ героя (4 стадия)
+    if (s >= 3) body.unshift(<ellipse key="pack" cx={50 + r * 0.92} cy={cy + r * 0.3} rx="6.5" ry="9.5" fill="#a0612f" stroke="#7a4520" strokeWidth=".8" />);
+    if (s === 4) body.unshift(<path key="cape" d={`M${50 - r * 0.75} ${cy - r * 0.2} L${50 - r * 1.25} ${cy + r * 1.05} Q50 ${cy + r * 1.3} ${50 + r * 1.25} ${cy + r * 1.05} L${50 + r * 0.75} ${cy - r * 0.2}Z`} fill="#d9355f" stroke="#a31f45" strokeWidth=".8" />);
     const bodyAnim = !alive ? undefined : active
       ? moveAt("wiw-waddle", 0.5, "50% 100%")
       : sleepy ? moveAt("wiw-breathe-slow", 4.6, "50% 100%")
@@ -764,6 +819,48 @@ const JOURNEY = [
   { id: "finish", emoji: "🏆", name: ["Москва — кругосветка завершена!", "Moscow — around the world!"], steps: 6300000, coins: 100 },
 ];
 
+// Оформление путешествия: регионы, флаги и интересные факты о городах
+const JOURNEY_REGIONS = [
+  { from: 0, name: ["Европа", "Europe"], emoji: "🌍", from_c: "#6c91da", to_c: "#315da8" },
+  { from: 10, name: ["Азия", "Asia"], emoji: "🌏", from_c: "#ffa35b", to_c: "#d9486f" },
+  { from: 16, name: ["Австралия", "Australia"], emoji: "🦘", from_c: "#4ad6aa", to_c: "#1f8aa8" },
+  { from: 17, name: ["Америка", "Americas"], emoji: "🌎", from_c: "#b894ff", to_c: "#6a3fd0" },
+  { from: 20, name: ["Африка", "Africa"], emoji: "🐘", from_c: "#ffd04a", to_c: "#e0801f" },
+  { from: 22, name: ["Финиш", "Finish"], emoji: "🏆", from_c: "#ffe27a", to_c: "#c4871a" },
+];
+const journeyRegionOf = (index) => {
+  let found = 0;
+  JOURNEY_REGIONS.forEach((region, i) => {
+    if (index >= region.from) found = i;
+  });
+  return found;
+};
+const JOURNEY_INFO = {
+  moscow: { flag: "🇷🇺", fact: ["Здесь твой путь начался: первый шаг — самый важный.", "Your journey starts here: the first step matters most."] },
+  spb: { flag: "🇷🇺", fact: ["Город стоит на островах дельты Невы, а мостов в нём больше трёхсот.", "The city stands on islands of the Neva delta, with over three hundred bridges."] },
+  helsinki: { flag: "🇫🇮", fact: ["В Финляндии почти столько же саун, сколько жителей.", "Finland has almost as many saunas as people."] },
+  stockholm: { flag: "🇸🇪", fact: ["В музее «Васа» стоит боевой корабль 1628 года, поднятый со дна.", "The Vasa museum shows a warship from 1628 raised from the seabed."] },
+  berlin: { flag: "🇩🇪", fact: ["Берлинская стена стояла 28 лет — с 1961 по 1989 год.", "The Berlin Wall stood for 28 years, from 1961 to 1989."] },
+  paris: { flag: "🇫🇷", fact: ["Эйфелеву башню построили чуть больше чем за два года.", "The Eiffel Tower was built in just over two years."] },
+  london: { flag: "🇬🇧", fact: ["Биг-Бен — это на самом деле колокол внутри башни.", "Big Ben is actually the bell inside the tower."] },
+  rome: { flag: "🇮🇹", fact: ["Колизей вмещал около 50 000 зрителей.", "The Colosseum held around 50,000 spectators."] },
+  athens: { flag: "🇬🇷", fact: ["Первые современные Олимпийские игры прошли здесь в 1896 году.", "The first modern Olympic Games took place here in 1896."] },
+  istanbul: { flag: "🇹🇷", fact: ["Стамбул стоит сразу на двух континентах — в Европе и Азии.", "Istanbul spans two continents — Europe and Asia."] },
+  dubai: { flag: "🇦🇪", fact: ["Бурдж-Халифа — самое высокое здание мира: 828 метров.", "Burj Khalifa is the tallest building in the world: 828 metres."] },
+  delhi: { flag: "🇮🇳", fact: ["Красный форт почти двести лет был резиденцией императоров Великих Моголов.", "The Red Fort was the home of Mughal emperors for nearly two hundred years."] },
+  bangkok: { flag: "🇹🇭", fact: ["Полное церемониальное название Бангкока — одно из самых длинных у городов мира.", "Bangkok's full ceremonial name is one of the longest city names in the world."] },
+  singapore: { flag: "🇸🇬", fact: ["Сингапур — город-государство, в нём почти нет свободной земли, зато много садов.", "Singapore is a city-state with little free land but lots of gardens."] },
+  beijing: { flag: "🇨🇳", fact: ["Запретный город — почти тысяча зданий, ему больше 500 лет.", "The Forbidden City has nearly a thousand buildings and is over 500 years old."] },
+  tokyo: { flag: "🇯🇵", fact: ["Перекрёсток Сибуя за один зелёный свет переходят тысячи людей.", "Thousands of people cross Shibuya intersection on a single green light."] },
+  sydney: { flag: "🇦🇺", fact: ["Сиднейскую оперу строили 14 лет.", "The Sydney Opera House took 14 years to build."] },
+  la: { flag: "🇺🇸", fact: ["Голливудская надпись в 1923 году была рекламой жилого района.", "The Hollywood sign began in 1923 as a real-estate ad."] },
+  nyc: { flag: "🇺🇸", fact: ["Статуя Свободы — подарок Франции, открыта в 1886 году.", "The Statue of Liberty was a gift from France, unveiled in 1886."] },
+  rio: { flag: "🇧🇷", fact: ["Статуя Христа-Искупителя — 30 метров ростом, без постамента.", "Christ the Redeemer is 30 metres tall, not counting the pedestal."] },
+  cape: { flag: "🇿🇦", fact: ["На пляже Боулдерс рядом с городом живут настоящие пингвины.", "Real penguins live on Boulders Beach near the city."] },
+  cairo: { flag: "🇪🇬", fact: ["Пирамиде Хеопса около 4 500 лет.", "The Great Pyramid is about 4,500 years old."] },
+  finish: { flag: "🏁", fact: ["Ты прошёл вокруг света — 6 300 000 шагов! Ты — легенда.", "You walked around the world — 6,300,000 steps! You're a legend."] },
+};
+
 // Награды за уровни: монеты каждый уровень, а на некоторых — ещё и рамка или цвет обуви
 const levelCoins = (level) => 10 + level * 5;
 const LEVEL_ITEMS = {
@@ -1017,6 +1114,7 @@ export default function App() {
   const [tierAwarded, setTierAwarded] = useState(() => readJson("wiw_goal_tiers", null) || Object.fromEntries(Object.entries(goalCounts).map(([step, count]) => [step, tierOf(count)])));
   const [journeyReached, setJourneyReached] = useState(() => Number(localStorage.getItem("wiw_journey_reached")) || 0);
   const [journeyOpen, setJourneyOpen] = useState(false);
+  const [journeyCity, setJourneyCity] = useState("");
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
   const [vibrationOn, setVibrationOn] = useState(() => localStorage.getItem("wiw_vibration") !== "0");
   const [petBoost, setPetBoost] = useState(() => Number(localStorage.getItem("wiw_pet_boost")) || 0);
@@ -2288,6 +2386,24 @@ export default function App() {
   const hourNow = new Date().getHours();
   const goalProgress = realSteps / goal;
   const petMood = hourNow >= 22 || hourNow < 6 ? "sleepy" : goalProgress >= 1 ? "happy" : goalProgress >= 0.5 ? "good" : hourNow >= 18 && realSteps < 1500 ? "sad" : "normal";
+  // наряд птенца меняется по ходу дня: повязка → кепка → очки → медаль
+  const petTodayTier = goalProgress >= 1 ? 4 : goalProgress >= 0.7 ? 3 : goalProgress >= 0.4 ? 2 : goalProgress >= 0.15 ? 1 : 0;
+  // Гардероб навсегда: сколько дней ты достигал каждой ступени (считается по всей истории, с новым днём не сбрасывается)
+  const WARDROBE_FRACTION = [0, 0.15, 0.4, 0.7, 1];
+  const WARDROBE_NEED = [0, 1, 3, 7, 14];
+  const wardrobeDays = [0, 1, 2, 3, 4].map((tier) => {
+    if (tier === 0) return 0;
+    const past = Object.entries(history).filter(([day, value]) => day !== dayNow && value >= goal * WARDROBE_FRACTION[tier]).length;
+    return past + (goalProgress >= WARDROBE_FRACTION[tier] ? 1 : 0);
+  });
+  let petWardrobe = 0;
+  for (let tier = 1; tier <= 4; tier += 1) {
+    if (wardrobeDays[tier] >= WARDROBE_NEED[tier]) petWardrobe = tier;
+    else break;
+  }
+  // носит лучшее из навсегда открытого и сегодняшнего
+  const petOutfit = Math.max(petWardrobe, petTodayTier);
+  const petOutfitNames = ["", L("спортивная повязка", "sports headband"), L("кепка", "cap"), L("крутые очки", "cool shades"), L("медаль чемпиона", "champion medal")];
   const petMoodText = {
     happy: L("Ура! Цель выполнена — я в восторге!", "Yay! Goal reached — I'm thrilled!"),
     good: L("Больше половины цели — так держать!", "Over half the goal — keep it up!"),
@@ -2298,6 +2414,24 @@ export default function App() {
   const petStageName = petBase.name[lang === "ru" ? 0 : 1];
   // Нажатия на питомца: каждое следующее подряд — другой, более богатый звук
   const petTapRef = useRef({ count: 0, timer: null });
+  const outfitRef = useRef(null);
+  const wardrobeRef = useRef(null);
+  useEffect(() => {
+    const before = wardrobeRef.current;
+    wardrobeRef.current = petWardrobe;
+    if (before !== null && petWardrobe > before && petStage > 0) {
+      showNotice(L(`🎁 Наряд «${petOutfitNames[petWardrobe]}» теперь у ${petName} навсегда!`, `🎁 "${petOutfitNames[petWardrobe]}" is now ${petName}'s forever!`));
+    }
+  }, [petWardrobe]);
+  useEffect(() => {
+    const before = outfitRef.current;
+    outfitRef.current = petOutfit;
+    if (before !== null && petOutfit > before && petStage > 0) {
+      setPetHop((value) => value + 1);
+      buzz(40);
+      showNotice(L(`🐦 ${petName} обновил наряд: ${petOutfitNames[petOutfit]}!`, `🐦 ${petName} got a new outfit: ${petOutfitNames[petOutfit]}!`));
+    }
+  }, [petOutfit]);
   const [petHop, setPetHop] = useState(0);
   const petTalk = () => {
     const tracker = petTapRef.current;
@@ -2350,7 +2484,7 @@ export default function App() {
           style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander 15s ease-in-out infinite" }}
         >
           <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-            <PetArt stage={petStage} mood={petMood} size={66} active={walking} />
+            <PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />
           </span>
         </button>
       </span>
@@ -2986,8 +3120,10 @@ const home = (
             {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString(locale)} ${L("шагов", "steps")}`}
           </span>
         </div>
-        <div className="goal-card-sneakers">
-          <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} />
+        <div className="goal-card-sneakers" style={{ height: 170, margin: "4px 0 6px", alignItems: "center", position: "relative" }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 190, height: 190, marginLeft: -95, marginTop: -95, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,.18) 55%,rgba(255,255,255,0) 72%)" }} />
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 8, width: 130, height: 14, marginLeft: -65, borderRadius: "50%", background: "rgba(0,0,0,.22)", filter: "blur(4px)" }} />
+          <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} style={{ position: "relative", width: "100%", maxWidth: 270, height: 160, transform: "rotate(-4deg)" }} />
         </div>
         <h3>{card.title}</h3>
         <p>{card.subtitle}</p>
@@ -3743,7 +3879,7 @@ const home = (
               <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
                 <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander-big 22s ease-in-out infinite" }}>
                   <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-                    <PetArt stage={petStage} mood={petMood} size={190} active={walking} />
+                    <PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />
                   </span>
                 </button>
               </div>
@@ -3751,6 +3887,16 @@ const home = (
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 12, fontWeight: 800, color: "#c4871a" }}>{petStageName}</div>
               <div style={{ marginTop: 4, fontSize: 12, color: "#6b7a90" }}>{petStage === 0 ? L("Погладь яйцо — оно тёплое", "Tap the egg — it is warm") : petMoodText}</div>
+              {petStage > 0 && (
+                <div style={{ marginTop: 8, display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                  {[1, 2, 3, 4].map((tier) => (
+                    <span key={tier} style={{ padding: "4px 9px", borderRadius: 999, fontSize: 10, fontWeight: 800, background: petOutfit >= tier ? "#e6f7ea" : "#eef1f6", color: petOutfit >= tier ? "#2f8a4c" : "#a6aebb" }}>
+                      {["", "🎀", "🧢", "😎", "🏅"][tier]} {petWardrobe >= tier ? L("навсегда ✓", "forever ✓") : petOutfit >= tier ? `${L("сегодня", "today")} · ${Math.min(wardrobeDays[tier], WARDROBE_NEED[tier])}/${WARDROBE_NEED[tier]}${L(" дн.", "d")}` : `${[0, 15, 40, 70, 100][tier]}% · ${Math.min(wardrobeDays[tier], WARDROBE_NEED[tier])}/${WARDROBE_NEED[tier]}${L(" дн.", "d")}`}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {petStage > 0 && <div style={{ marginTop: 6, fontSize: 10, color: "#99a2af" }}>{L("Наряд открывается навсегда, когда ты достиг его ступени нужное число дней. Он не сбрасывается с новым днём.", "An outfit unlocks forever once you reach its step enough days. It never resets with a new day.")}</div>}
               <div style={{ marginTop: 6, fontSize: 10, color: "#99a2af" }}>{petPetted === dayNow ? L("Сегодня ты уже погладил питомца ✓ (но звуки можно слушать сколько угодно!)", "You already petted your pet today ✓ (but the sounds are unlimited!)") : L("Нажимай на питомца: чем чаще, тем веселее звук. Первое нажатие дня — +1 монета", "Tap your pet: the more taps, the merrier the sound. First tap of the day: +1 coin")}</div>
               <div style={{ margin: "14px auto 0", maxWidth: 320, padding: "11px 14px", borderRadius: 16, background: "#fff", border: "1px solid #e4efe8" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 800, color: "#1d2735" }}>
@@ -3894,32 +4040,101 @@ const home = (
             </div>
             <button onClick={() => setJourneyOpen(false)} aria-label={L("Закрыть", "Close")} style={{ width: 36, height: 36, border: 0, borderRadius: 12, background: "#eef1f6", color: "#52607a", fontSize: 18, cursor: "pointer" }}>✕</button>
           </div>
-          <div style={{ flex: 1, overflowY: "auto", padding: "14px 18px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
+          <div style={{ flex: 1, overflowY: "auto", padding: "14px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
+            {(() => {
+              const region = JOURNEY_REGIONS[journeyRegionOf(journeyFinished ? JOURNEY.length - 1 : reachedIdx + 1)];
+              const worldPercent = Math.min(100, (lifetimeSteps / JOURNEY[JOURNEY.length - 1].steps) * 100);
+              const here = JOURNEY[reachedIdx];
+              return (
+                <div style={{ marginBottom: 16, padding: "16px 16px 14px", borderRadius: 24, color: "#fff", background: `linear-gradient(135deg,${region.from_c},${region.to_c})`, boxShadow: "0 10px 24px rgba(40,60,120,.28)", overflow: "hidden", position: "relative" }}>
+                  <div aria-hidden="true" style={{ position: "absolute", right: -18, top: -22, fontSize: 120, opacity: 0.16 }}>{region.emoji}</div>
+                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.8 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
+                    <span style={{ width: 62, height: 62, display: "grid", placeItems: "center", borderRadius: 20, background: "rgba(255,255,255,.22)", fontSize: 34 }}>{here.emoji}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.2 }}>{JOURNEY_INFO[here.id].flag} {here.name[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ marginTop: 3, fontSize: 11, opacity: 0.85 }}>
+                        {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
+                      </div>
+                    </div>
+                  </div>
+                  {!journeyFinished && (
+                    <div style={{ position: "relative", marginTop: 22 }}>
+                      <div style={{ position: "absolute", left: `${Math.min(92, Math.max(0, legPercent))}%`, bottom: 8, width: 44, marginLeft: -22, transition: "left .6s" }}>
+                        <PetArt stage={Math.max(1, petStage)} mood="happy" size={44} active outfit={petOutfit} />
+                      </div>
+                      <div style={{ height: 10, borderRadius: 10, background: "rgba(255,255,255,.28)", overflow: "hidden" }}>
+                        <div style={{ width: `${legPercent}%`, height: "100%", borderRadius: 10, background: "#c9f25c" }} />
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 10, opacity: 0.9 }}>
+                        <span>{legPercent}%</span>
+                        <span>{L(`ещё ${stepsToNext.toLocaleString(locale)} шагов · ≈ ${(stepsToNext * 0.00072).toFixed(0)} км`, `${stepsToNext.toLocaleString(locale)} steps · ≈ ${(stepsToNext * 0.00072).toFixed(0)} km to go`)}</span>
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ marginTop: 12, padding: "8px 10px", borderRadius: 12, background: "rgba(255,255,255,.16)", fontSize: 11 }}>
+                    🌍 {L("Весь маршрут", "Whole route")}: {worldPercent.toFixed(1)}%
+                    <div style={{ marginTop: 5, display: "flex", gap: 3 }}>
+                      {JOURNEY.map((stop, i) => (
+                        <span key={stop.id} style={{ flex: 1, height: 6, borderRadius: 3, background: i <= reachedIdx ? "#c9f25c" : "rgba(255,255,255,.3)" }} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             {JOURNEY.map((stop, index) => {
               const visited = index <= reachedIdx;
               const current = index === reachedIdx + 1;
+              const far = !visited && !current;
+              const info = JOURNEY_INFO[stop.id];
+              const regionIdx = journeyRegionOf(index);
+              const region = JOURNEY_REGIONS[regionIdx];
+              const startsRegion = index === 0 || journeyRegionOf(index - 1) !== regionIdx;
+              const regionCities = JOURNEY.map((item, i) => i).filter((i) => journeyRegionOf(i) === regionIdx);
+              const regionDone = regionCities.filter((i) => i <= reachedIdx).length;
+              const open = journeyCity === stop.id;
               return (
-                <div key={stop.id} style={{ display: "flex", gap: 12 }}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-                    <span style={{ width: 42, height: 42, display: "grid", placeItems: "center", borderRadius: 14, background: visited ? "#e6f7ea" : current ? "#fff3cf" : "#eef1f6", fontSize: 21, filter: visited || current ? "none" : "grayscale(1) opacity(.55)", border: current ? "2px solid #f0b42a" : "2px solid transparent", boxSizing: "border-box" }}>{stop.emoji}</span>
-                    {index < JOURNEY.length - 1 && <span style={{ width: 3, flex: 1, minHeight: 22, margin: "3px 0", borderRadius: 2, background: index < reachedIdx ? "#4fc36d" : "#dfe4ec" }} />}
-                  </div>
-                  <div style={{ flex: 1, paddingBottom: 14 }}>
-                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-                      <b style={{ fontSize: 13, color: visited || current ? "#1d2735" : "#9aa5b5" }}>{stop.name[lang === "ru" ? 0 : 1]}</b>
-                      {visited && index > 0 && <span style={{ fontSize: 10, fontWeight: 800, color: "#3c9a5a" }}>✓</span>}
+                <div key={stop.id}>
+                  {startsRegion && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: index === 0 ? "0 2px 8px" : "16px 2px 8px" }}>
+                      <span style={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: 10, background: `linear-gradient(135deg,${region.from_c},${region.to_c})`, fontSize: 15 }}>{region.emoji}</span>
+                      <b style={{ flex: 1, fontSize: 13, color: "#1d2735" }}>{region.name[lang === "ru" ? 0 : 1]}</b>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: regionDone === regionCities.length ? "#3c9a5a" : "#8d98a7" }}>{regionDone}/{regionCities.length}</span>
                     </div>
-                    <div style={{ marginTop: 2, fontSize: 10, color: "#99a2af" }}>
-                      {index === 0 ? L("Старт маршрута", "Route start") : `${stop.steps.toLocaleString(locale)} ${L("шагов", "steps")} · +${stop.coins} ${L("мон.", "coins")}`}
-                    </div>
-                    {current && (
-                      <div style={{ marginTop: 7 }}>
-                        <div style={{ height: 6, borderRadius: 6, background: "#e6e9f0", overflow: "hidden" }}>
-                          <div style={{ width: `${legPercent}%`, height: "100%", background: "linear-gradient(90deg,#5b8ee6,#4fc36d)" }} />
-                        </div>
-                        <div style={{ marginTop: 4, fontSize: 10, color: "#6b7a90" }}>{L(`Осталось ${stepsToNext.toLocaleString(locale)} шагов (≈ ${(stepsToNext * 0.00072).toFixed(0)} км)`, `${stepsToNext.toLocaleString(locale)} steps left (≈ ${(stepsToNext * 0.00072).toFixed(0)} km)`)}</div>
+                  )}
+                  <div
+                    role="button"
+                    onClick={() => visited && setJourneyCity(open ? "" : stop.id)}
+                    style={{ display: "flex", gap: 12, alignItems: "center", margin: "0 0 8px", padding: 12, borderRadius: 20, cursor: visited ? "pointer" : "default", boxSizing: "border-box", background: visited ? `linear-gradient(135deg,${region.from_c}22,${region.to_c}33)` : current ? "#fff8e1" : "#fff", border: current ? "2px solid #f0b42a" : visited ? `1px solid ${region.from_c}66` : "1px solid #e9edf2" }}
+                  >
+                    <span style={{ flex: "none", width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 17, background: visited ? `linear-gradient(135deg,${region.from_c},${region.to_c})` : current ? "#ffe9a8" : "#eef1f6", fontSize: far ? 22 : 28, boxShadow: visited ? "0 5px 12px rgba(40,60,120,.22)" : "none" }}>
+                      {far ? "❓" : stop.emoji}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                        <b style={{ fontSize: 14, color: far ? "#9aa5b5" : "#1d2735" }}>{info.flag} {stop.name[lang === "ru" ? 0 : 1]}</b>
+                        {visited && index > 0 && <span style={{ padding: "2px 7px", borderRadius: 8, background: "#e0f6e6", color: "#2f8a4c", fontSize: 9, fontWeight: 800 }}>✓ {L("был", "visited")}</span>}
+                        {current && <span style={{ padding: "2px 7px", borderRadius: 8, background: "#ffe9a8", color: "#8a6a10", fontSize: 9, fontWeight: 800 }}>{L("впереди", "next")}</span>}
                       </div>
-                    )}
+                      <div style={{ marginTop: 3, fontSize: 10, color: "#8d98a7" }}>
+                        {index === 0 ? L("Старт маршрута", "Route start") : `${stop.steps.toLocaleString(locale)} ${L("шагов", "steps")} · ${visited ? L("получено", "got") : L("награда", "reward")} +${stop.coins} ${L("мон.", "coins")}`}
+                      </div>
+                      {current && (
+                        <div style={{ marginTop: 7 }}>
+                          <div style={{ height: 6, borderRadius: 6, background: "#ece3c4", overflow: "hidden" }}>
+                            <div style={{ width: `${legPercent}%`, height: "100%", background: "linear-gradient(90deg,#f0b42a,#4fc36d)" }} />
+                          </div>
+                          <div style={{ marginTop: 4, fontSize: 10, color: "#6b7a90" }}>{L(`Осталось ${stepsToNext.toLocaleString(locale)} шагов (≈ ${(stepsToNext * 0.00072).toFixed(0)} км)`, `${stepsToNext.toLocaleString(locale)} steps left (≈ ${(stepsToNext * 0.00072).toFixed(0)} km)`)}</div>
+                        </div>
+                      )}
+                      {visited && (
+                        <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.45, color: "#44546b", display: open ? "block" : "-webkit-box", WebkitLineClamp: open ? "unset" : 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                          💡 {info.fact[lang === "ru" ? 0 : 1]}
+                        </div>
+                      )}
+                      {far && <div style={{ marginTop: 4, fontSize: 10, color: "#aab3c0" }}>🔒 {L("Что тут интересного — узнаешь, когда дойдёшь", "Walk here to find out what's special")}</div>}
+                    </div>
                   </div>
                 </div>
               );
