@@ -250,6 +250,39 @@ function tone(frequency, start, duration, type = "sine", volume = 0.09) {
   oscillator.stop(begin + duration + 0.03);
 }
 
+// скользящий тон (чирикание): частота плавно меняется от from к to
+function glide(from, to, start, duration, type = "sine", volume = 0.08) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const begin = ctx.currentTime + start;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(from, begin);
+  oscillator.frequency.exponentialRampToValueAtTime(to, begin + duration);
+  gain.gain.setValueAtTime(0.0001, begin);
+  gain.gain.exponentialRampToValueAtTime(volume, begin + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, begin + duration);
+  oscillator.connect(gain);
+  gain.connect(ctx.destination);
+  oscillator.start(begin);
+  oscillator.stop(begin + duration + 0.03);
+}
+
+// Звуки питомца: чем больше нажатий подряд, тем богаче звук
+function playPetSound(level) {
+  if (!soundEnabled) return;
+  if (level <= 1) glide(1900, 2700, 0, 0.1);
+  else if (level === 2) { glide(2100, 3000, 0, 0.08); glide(2500, 3400, 0.11, 0.1); }
+  else if (level === 3) [0, 0.1, 0.2].forEach((t, i) => glide(2000 + i * 350, 2800 + i * 400, t, 0.08));
+  else if (level === 4) for (let i = 0; i < 7; i += 1) glide(i % 2 ? 3100 : 2400, i % 2 ? 2500 : 3200, i * 0.06, 0.06, "triangle", 0.07);
+  else if (level === 5) [[1047, 0], [1319, 0.1], [1568, 0.2], [2093, 0.3]].forEach(([f, t]) => glide(f, f * 1.12, t, 0.14, "triangle", 0.08));
+  else {
+    [[1047, 0], [1319, 0.09], [1568, 0.18], [2093, 0.27], [2637, 0.38]].forEach(([f, t]) => glide(f, f * 1.1, t, 0.16, "triangle", 0.085));
+    glide(3000, 4200, 0.55, 0.22, "sine", 0.06);
+  }
+}
+
 const SOUND_PATTERNS = {
   tick: [[1500, 0, 0.025, "square", 0.025]],
   coin: [[988, 0, 0.07, "square", 0.05], [1319, 0.07, 0.2, "square", 0.05]],
@@ -757,6 +790,66 @@ const journeyIndexFor = (total) => {
   return found;
 };
 
+// NFT-карты — игровые коллекционные карты за игровые монеты (не криптовалюта и не настоящие инвестиции).
+// У каждой карты 100 акций: можно купить карту целиком или по акциям; акции приносят дивиденды каждый день.
+const NFT_SHARES = 100;
+const NFT_SELL_RATE = 0.9;
+const NFT_RARITY = {
+  common: { name: ["Обычная", "Common"], from: "#8fb4ee", to: "#3a66b4", rate: 0.01 },
+  rare: { name: ["Редкая", "Rare"], from: "#86dbb0", to: "#2f8f6b", rate: 0.012 },
+  epic: { name: ["Эпическая", "Epic"], from: "#c9a6f7", to: "#6b3fb8", rate: 0.015 },
+  legendary: { name: ["Легендарная", "Legendary"], from: "#ffe27a", to: "#c4871a", rate: 0.02 },
+};
+const NFT_CARDS = [
+  { id: "sneaker", emoji: "👟", rarity: "common", name: ["Крылатый кроссовок", "Winged sneaker"], price: 400 },
+  { id: "ticket", emoji: "🎫", rarity: "common", name: ["Золотой билет", "Golden ticket"], price: 500 },
+  { id: "compass", emoji: "🧭", rarity: "common", name: ["Компас странника", "Wanderer's compass"], price: 500 },
+  { id: "peak", emoji: "⛰️", rarity: "common", name: ["Горный пик", "Mountain peak"], price: 600 },
+  { id: "bird", emoji: "🐦", rarity: "rare", name: ["Птица Вингс", "Wings the bird"], price: 2000 },
+  { id: "lighthouse", emoji: "🗼", rarity: "rare", name: ["Маяк дорог", "Road lighthouse"], price: 2500 },
+  { id: "hourglass", emoji: "⏳", rarity: "rare", name: ["Песочные часы", "Hourglass"], price: 3000 },
+  { id: "map", emoji: "🗺️", rarity: "epic", name: ["Карта мира", "World map"], price: 6000 },
+  { id: "crown", emoji: "👑", rarity: "epic", name: ["Корона марафонца", "Marathoner's crown"], price: 8000 },
+  { id: "phoenix", emoji: "🔥", rarity: "epic", name: ["Феникс", "Phoenix"], price: 10000 },
+  { id: "diamond", emoji: "💎", rarity: "legendary", name: ["Алмазный шаг", "Diamond step"], price: 20000 },
+  { id: "star", emoji: "🌟", rarity: "legendary", name: ["Звёздный путник", "Star wanderer"], price: 30000 },
+];
+const nftSharePrice = (card) => card.price / NFT_SHARES;
+
+function NftArt({ card, owned = 0, size = 120 }) {
+  const tone = NFT_RARITY[card.rarity];
+  const full = owned >= NFT_SHARES;
+  const index = NFT_CARDS.findIndex((item) => item.id === card.id) + 1;
+  const gradId = `nft-${card.id}`;
+  return (
+    <svg viewBox="0 0 120 150" width={size} height={size * 1.25} aria-hidden="true" style={{ display: "block", filter: owned > 0 ? "none" : "saturate(.55) brightness(.95)" }}>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={tone.from} />
+          <stop offset="1" stopColor={tone.to} />
+        </linearGradient>
+        <clipPath id={`${gradId}-clip`}><rect x="4" y="4" width="112" height="142" rx="14" /></clipPath>
+      </defs>
+      <rect x="2" y="2" width="116" height="146" rx="16" fill={full ? "#ffd75e" : "#ffffff"} opacity={full ? 1 : 0.9} />
+      <rect x="4" y="4" width="112" height="142" rx="14" fill={`url(#${gradId})`} />
+      <g clipPath={`url(#${gradId}-clip)`}>
+        <circle cx="96" cy="26" r="46" fill="#ffffff" opacity=".12" />
+        <circle cx="18" cy="130" r="40" fill="#000000" opacity=".1" />
+        <g className="pet-anim" style={{ animation: "wiw-foil 4.5s ease-in-out infinite" }}>
+          <rect x="-40" y="-10" width="26" height="190" fill="#ffffff" opacity=".22" transform="rotate(20 60 75)" />
+        </g>
+      </g>
+      <rect x="12" y="12" width="96" height="86" rx="10" fill="#ffffff" opacity=".2" />
+      <text x="60" y="68" fontSize="50" textAnchor="middle" dominantBaseline="central">{card.emoji}</text>
+      <text x="14" y="112" fontSize="9" fontWeight="800" fill="#ffffff" opacity=".9">{tone.name[0].toUpperCase()}</text>
+      <text x="106" y="112" fontSize="9" fontWeight="800" fill="#ffffff" textAnchor="end" opacity=".9">№ {String(index).padStart(3, "0")}</text>
+      <rect x="12" y="120" width="96" height="18" rx="9" fill="#000000" opacity=".28" />
+      <rect x="12" y="120" width={Math.max(0, Math.min(1, owned / NFT_SHARES)) * 96} height="18" rx="9" fill="#ffffff" opacity=".85" />
+      <text x="60" y="130.5" fontSize="9" fontWeight="800" textAnchor="middle" dominantBaseline="central" fill="#1d2735">{owned}% {full ? "💎" : ""}</text>
+    </svg>
+  );
+}
+
 const FREEZE_PRICE = 50;
 const FREEZE_MAX = 2;
 
@@ -860,6 +953,7 @@ export default function App() {
   const [themePref, setThemePref] = useState(() => localStorage.getItem("wiw_theme") || "light");
   const [textScale, setTextScale] = useState(() => localStorage.getItem("wiw_text_scale") || "normal");
   const [systemDark, setSystemDark] = useState(() => Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
+  const [nft, setNft] = useState(() => readJson("wiw_nft", { shares: {}, day: "", pending: 0 }));
   const [petOpen, setPetOpen] = useState(false);
   const [eventClaims, setEventClaims] = useState(() => readJson("wiw_event_claims", {}));
   const [petBubble, setPetBubble] = useState("");
@@ -948,6 +1042,7 @@ export default function App() {
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
   useEffect(() => localStorage.setItem("wiw_pet_name", petName), [petName]);
+  useEffect(() => localStorage.setItem("wiw_nft", JSON.stringify(nft)), [nft]);
   // тема и размер интерфейса
   useEffect(() => {
     localStorage.setItem("wiw_theme", themePref);
@@ -1451,6 +1546,8 @@ export default function App() {
       if (prize.type === "pet") {
         // рост питомца: добавляется к его «возрасту» (в шагах), но не к дневным шагам и не к достижениям
         setPetBoost((value) => value + prize.value);
+        setPetHop((value) => value + 1);
+        showNotice(L(`🐣 Птица выросла: +${prize.value.toLocaleString(locale)} к росту`, `🐣 Your bird grew: +${prize.value.toLocaleString(locale)} growth`));
       }
 
       if (prize.type === "xp") {
@@ -2123,12 +2220,23 @@ export default function App() {
     normal: L("Готов к прогулке! Идём?", "Ready for a walk! Shall we?"),
   }[petMood];
   const petStageName = petBase.name[lang === "ru" ? 0 : 1];
+  // Нажатия на питомца: каждое следующее подряд — другой, более богатый звук
+  const petTapRef = useRef({ count: 0, timer: null });
+  const [petHop, setPetHop] = useState(0);
   const petTalk = () => {
+    const tracker = petTapRef.current;
+    tracker.count += 1;
+    window.clearTimeout(tracker.timer);
+    tracker.timer = window.setTimeout(() => { tracker.count = 0; }, 5000);
+    const level = Math.min(tracker.count, 6);
+    playPetSound(level);
+    buzz(level >= 6 ? [30, 25, 30, 25, 60] : level >= 4 ? [25, 20, 25] : 18);
+    setPetHop((value) => value + 1);
     const phrases = lang === "ru"
       ? ["Чирик! Идём гулять!", "Мне нравится, когда ты ходишь!", "Каждый шаг — мне крылышко!", "Ещё чуть-чуть — и цель!", "Ты лучший!"]
       : ["Tweet! Let's walk!", "I love it when you walk!", "Every step grows my wings!", "Just a bit more!", "You're the best!"];
-    setPetBubble(phrases[Math.floor(Math.random() * phrases.length)]);
-    window.setTimeout(() => setPetBubble(""), 2600);
+    setPetBubble(level >= 6 ? L("Ура-а-а! 🎉", "Yaaay! 🎉") : phrases[Math.floor(Math.random() * phrases.length)]);
+    window.setTimeout(() => setPetBubble(""), 2400);
     if (petPetted !== dayNow) {
       setPetPetted(dayNow);
       setCoins((value) => value + 1);
@@ -2149,13 +2257,26 @@ export default function App() {
     setNewUnlocks((queue) => [...queue, ...popups.slice(-2)]);
   }, [petStage]);
 
+  const petGrown = petSteps - petBase.steps;
+  const petRange = petMaxed ? 1 : petNext.steps - petBase.steps;
   const petCard = (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => setPetOpen(true)}
-      style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", margin: "0 0 14px", padding: "12px 16px", border: "1px solid #dcebe3", borderRadius: 22, background: "linear-gradient(135deg,#f1faf5,#fff9e6)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
+      onKeyDown={(event) => event.key === "Enter" && setPetOpen(true)}
+      style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", margin: "0 0 14px", padding: "10px 16px 12px 8px", border: "1px solid #dcebe3", borderRadius: 22, background: "linear-gradient(135deg,#f1faf5,#fff9e6)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
     >
-      <span style={{ flex: "none", width: 68, height: 68, display: "grid", placeItems: "center", borderRadius: 20, background: "#fff", boxShadow: "0 4px 12px rgba(60,120,90,.14)", animation: `wiw-bob ${petMood === "happy" ? 1.1 : 2.4}s ease-in-out infinite` }}>
-        <PetArt stage={petStage} mood={petMood} size={58} active={walking} />
+      <span style={{ flex: "none", width: 96, height: 72, display: "grid", placeItems: "center", overflow: "visible" }}>
+        <button
+          onClick={(event) => { event.stopPropagation(); petTalk(); }}
+          aria-label={petName}
+          style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander 15s ease-in-out infinite" }}
+        >
+          <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
+            <PetArt stage={petStage} mood={petMood} size={66} active={walking} />
+          </span>
+        </button>
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
@@ -2165,13 +2286,69 @@ export default function App() {
         <span style={{ display: "block", marginTop: 3, fontSize: 10, lineHeight: 1.35, color: "#6b7a90" }}>
           {petStage === 0 ? L(`Яйцо тёплое. Ещё ${petLeft.toLocaleString(locale)} шагов — и вылупится`, `The egg is warm. ${petLeft.toLocaleString(locale)} more steps to hatch`) : petMoodText}
         </span>
-        <span style={{ display: "block", height: 5, marginTop: 7, borderRadius: 5, background: "rgba(60,120,90,.14)", overflow: "hidden" }}>
-          <span style={{ display: "block", width: `${petPercent}%`, height: "100%", borderRadius: 5, background: "linear-gradient(90deg,#ffc94a,#4fc36d)" }} />
+        <span style={{ display: "block", height: 7, marginTop: 8, borderRadius: 7, background: "rgba(60,120,90,.16)", overflow: "hidden" }}>
+          <span style={{ display: "block", width: `${petGrown > 0 ? Math.max(petPercent, 4) : 0}%`, height: "100%", borderRadius: 7, background: "linear-gradient(90deg,#ffc94a,#4fc36d)", transition: "width .6s" }} />
+        </span>
+        <span style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 9, color: "#8d98a7" }}>
+          <span>{L("Рост", "Growth")}: {petMaxed ? L("максимум", "max") : `${petGrown.toLocaleString(locale)} / ${petRange.toLocaleString(locale)}`}</span>
+          {petBoost > 0 && <span>🐣 +{petBoost.toLocaleString(locale)} {L("от колеса", "from wheel")}</span>}
         </span>
       </span>
       <span style={{ color: "#99a2af", fontSize: 18 }}>›</span>
-    </button>
+    </div>
   );
+
+  // ---------- NFT-карты и акции ----------
+  const nftOwned = (card) => nft.shares[card.id] || 0;
+  const nftDividendPerDay = (state) => NFT_CARDS.reduce((sum, card) => sum + (state.shares[card.id] || 0) * nftSharePrice(card) * NFT_RARITY[card.rarity].rate, 0);
+  // дивиденды копятся по дням (не больше 3 дней без захода)
+  useEffect(() => {
+    const today = localDay();
+    setNft((current) => {
+      if (!current.day) return { ...current, day: today };
+      if (current.day === today) return current;
+      const [y1, m1, d1] = current.day.split("-").map(Number);
+      const [y2, m2, d2] = today.split("-").map(Number);
+      const days = Math.min(3, Math.max(0, Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000)));
+      return { ...current, day: today, pending: current.pending + nftDividendPerDay(current) * days };
+    });
+  }, [daily.lastDay]);
+
+  const buyNft = (card, count) => {
+    const owned = nftOwned(card);
+    const amount = Math.min(count, NFT_SHARES - owned);
+    if (amount <= 0) return;
+    const cost = Math.round(amount * nftSharePrice(card));
+    if (coins < cost) {
+      showNotice(L(`Нужно ещё ${cost - coins} монет`, `${cost - coins} more coins needed`));
+      return;
+    }
+    setCoins((value) => value - cost);
+    setNft((current) => ({ ...current, shares: { ...current.shares, [card.id]: owned + amount } }));
+    playSound("coin");
+    buzz(30);
+    if (owned + amount >= NFT_SHARES) setNewUnlocks((queue) => [...queue, `nft:${card.id}`]);
+    else showNotice(L(`Куплено акций: ${amount} · у тебя ${owned + amount}%`, `Shares bought: ${amount} · you own ${owned + amount}%`));
+  };
+  const sellNft = (card) => {
+    const owned = nftOwned(card);
+    if (owned <= 0) return;
+    const gain = Math.floor(nftSharePrice(card) * NFT_SELL_RATE);
+    setNft((current) => ({ ...current, shares: { ...current.shares, [card.id]: owned - 1 } }));
+    setCoins((value) => value + gain);
+    showNotice(L(`Продана 1 акция: +${gain} монет`, `1 share sold: +${gain} coins`));
+  };
+  const claimDividends = () => {
+    const amount = Math.floor(nft.pending);
+    if (amount < 1) return;
+    setNft((current) => ({ ...current, pending: current.pending - amount }));
+    setCoins((value) => value + amount);
+    playSound("coin");
+    buzz(30);
+    showNotice(L(`Дивиденды: +${amount} монет`, `Dividends: +${amount} coins`));
+  };
+  const portfolioValue = Math.round(NFT_CARDS.reduce((sum, card) => sum + nftOwned(card) * nftSharePrice(card), 0));
+  const dividendsPerDay = nftDividendPerDay(nft);
 
   // ---------- Заморозка серии ----------
   useEffect(() => {
@@ -2564,29 +2741,64 @@ const home = (
       </div>
 
       <div className="section-heading compact">
-        <h3>{L("Магазин", "Store")}</h3>
+        <h3>{L("NFT-карты", "NFT cards")}</h3>
       </div>
-      <div className="reward-grid">
-        <button onClick={() => buyCoupon(L("Кофе", "Coffee"), 100)}>
-          <span className="reward-emoji">☕</span>
-          <b>{L("Кофе", "Coffee")}</b>
-          <small>100 {L("монет", "coins")}</small>
-          <em>{L("Получить купон", "Get coupon")}</em>
+      <p style={{ margin: "-4px 2px 12px", fontSize: 10, lineHeight: 1.5, color: "#8d98a7" }}>
+        {L("Игровые коллекционные карты за игровые монеты — не криптовалюта и не настоящие инвестиции. Купи карту целиком или по акциям (100 акций = 100% карты): акции приносят дивиденды каждый день.", "In-game collectible cards for in-game coins — not cryptocurrency or real investments. Buy a card outright or by shares (100 shares = 100% of a card): shares pay dividends every day.")}
+      </p>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 14px", padding: "12px 14px", borderRadius: 18, background: "linear-gradient(135deg,#eef3ff,#f3efff)", border: "1px solid #dde3f7" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 10, color: "#7b8aa3" }}>{L("Портфель", "Portfolio")}</div>
+          <div style={{ fontSize: 17, fontWeight: 800, color: "#1d2735" }}>{portfolioValue.toLocaleString(locale)} {L("монет", "coins")}</div>
+          <div style={{ marginTop: 2, fontSize: 10, color: "#6b7a90" }}>{L("Дивиденды", "Dividends")}: ≈ {dividendsPerDay.toFixed(1)} {L("мон./день", "coins/day")}</div>
+        </div>
+        <button
+          onClick={claimDividends}
+          disabled={Math.floor(nft.pending) < 1}
+          style={{ flex: "none", padding: "10px 12px", border: 0, borderRadius: 12, background: Math.floor(nft.pending) >= 1 ? "#c9f25c" : "#eef1f6", color: Math.floor(nft.pending) >= 1 ? "#14214d" : "#a6aebb", fontSize: 11, fontWeight: 800, cursor: Math.floor(nft.pending) >= 1 ? "pointer" : "default" }}
+        >
+          {Math.floor(nft.pending) >= 1 ? L(`Забрать ${Math.floor(nft.pending)}`, `Collect ${Math.floor(nft.pending)}`) : L("Нет дивидендов", "No dividends")}
         </button>
-        <button onClick={() => buyCoupon(L("Музыка", "Music"), 300)}>
-          <span className="reward-emoji">🎧</span>
-          <b>{L("Музыка", "Music")}</b>
-          <small>300 {L("монет", "coins")}</small>
-          <em>{L("Получить купон", "Get coupon")}</em>
-        </button>
-        <button onClick={() => buyCoupon(L("Эко-бонус", "Eco bonus"), 500)}>
-          <span className="reward-emoji">🌿</span>
-          <b>{L("Эко-бонус", "Eco bonus")}</b>
-          <small>500 {L("монет", "coins")}</small>
-          <em>{L("Получить купон", "Get coupon")}</em>
-        </button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
+        {NFT_CARDS.map((card) => {
+          const owned = nftOwned(card);
+          const sharePrice = nftSharePrice(card);
+          const remaining = NFT_SHARES - owned;
+          const buttonStyle = { display: "block", width: "100%", padding: "9px 4px", border: 0, borderRadius: 10, fontSize: 10, fontWeight: 800, cursor: "pointer", boxSizing: "border-box", justifyContent: "center" };
+          return (
+            <div key={card.id} style={{ padding: 12, borderRadius: 20, background: "#fff", border: owned >= NFT_SHARES ? "2px solid #f0b42a" : "1px solid #e9edf2", boxSizing: "border-box" }}>
+              <div style={{ display: "grid", placeItems: "center" }}><NftArt card={card} owned={owned} size={118} /></div>
+              <div style={{ marginTop: 9, fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{card.name[lang === "ru" ? 0 : 1]}</div>
+              <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>
+                {NFT_RARITY[card.rarity].name[lang === "ru" ? 0 : 1]} · {card.price.toLocaleString(locale)} · {L("акция", "share")} {sharePrice.toLocaleString(locale)}
+              </div>
+              <div style={{ display: "grid", gap: 5, marginTop: 9 }}>
+                {remaining > 0 ? (
+                  <>
+                    <button onClick={() => buyNft(card, remaining)} style={{ ...buttonStyle, background: "#c9f25c", color: "#14214d" }}>
+                      {owned > 0 ? L("Докупить всё", "Buy the rest") : L("Купить целиком", "Buy outright")} · {Math.round(remaining * sharePrice).toLocaleString(locale)}
+                    </button>
+                    <div style={{ display: "flex", gap: 5 }}>
+                      <button onClick={() => buyNft(card, 1)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+1 · {sharePrice.toLocaleString(locale)}</button>
+                      <button onClick={() => buyNft(card, 10)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+10 · {(sharePrice * 10).toLocaleString(locale)}</button>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ padding: "9px 4px", borderRadius: 10, background: "#fff4cf", color: "#8a6a2a", fontSize: 10, fontWeight: 800, textAlign: "center" }}>{L("💎 Ты владелец карты", "💎 You own this card")}</div>
+                )}
+                {owned > 0 && (
+                  <button onClick={() => sellNft(card)} style={{ ...buttonStyle, background: "transparent", color: "#99a2af", fontWeight: 700 }}>
+                    {L("Продать 1 акцию", "Sell 1 share")} · {Math.floor(sharePrice * NFT_SELL_RATE).toLocaleString(locale)}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
+      {coupons.length > 0 && (<>
       <div className="section-heading compact">
         <h3>{L("Мои купоны", "My coupons")}</h3>
       </div>
@@ -2621,6 +2833,7 @@ const home = (
           ))
         )}
       </div>
+      </>)}
     </>
   );
 
@@ -2662,7 +2875,7 @@ const home = (
   };
 
   const popupId = newCards.length ? Math.max(...newCards) : null;
-  const popupCard = active === "home" && popupId ? goalCards.find((card) => card.steps === popupId) : null;
+  const popupCard = popupId ? goalCards.find((card) => card.steps === popupId) : null;
   const extraCards = new Set(newCards).size - 1;
   const dismissCard = (openCollection) => {
     setNewCards([]);
@@ -3098,11 +3311,13 @@ const home = (
   );
 
   const showDaily = active === "home" && dailyPending && !onboardingOpen;
-  const showCard = !showDaily && Boolean(popupCard) && !onboardingOpen;
+
   const unlockId = newUnlocks[0];
   const [unlockKind, unlockKey, unlockExtra, unlockThird, unlockFourth] = unlockId ? unlockId.split(":") : [];
   const unlockItem = unlockKind === "week" ? { id: unlockKey } : unlockKind === "events" ? EVENTS.find((entry) => entry.id === unlockKey.split("-")[0]) : unlockKind === "pets" ? { stage: Number(unlockKey) } : unlockKind === "chest" ? { id: "chest" } : unlockKind === "levels" ? { level: Number(unlockKey) } : unlockKind === "golden" ? goalCards.find((card) => card.steps === Number(unlockKey)) : unlockKind === "cities" ? JOURNEY[Number(unlockKey)] : unlockKind === "freeze" ? { id: unlockKey } : unlockKind === "titles" ? TITLES.find((item) => item.id === unlockKey) : unlockKind === "frames" ? FRAMES.find((item) => item.id === unlockKey) : unlockKind === "skins" ? SKINS.find((item) => item.id === unlockKey) : null;
-  const showUnlock = active === "home" && !showDaily && !showCard && !onboardingOpen && Boolean(unlockItem);
+  // сначала важные награды (уровень, город, сундук…), потом карточки; показываются на любом экране
+  const showUnlock = !showDaily && !onboardingOpen && Boolean(unlockItem);
+  const showCard = !showDaily && !showUnlock && Boolean(popupCard) && !onboardingOpen;
 
   // звук и вибрация, когда появляется окно награды
   const popupKey = showDaily ? "daily" : showCard ? `card${popupId}` : showUnlock ? `u:${unlockId}` : "";
@@ -3116,7 +3331,12 @@ const home = (
   return (
     <SkinContext.Provider value={activeSkin.filter}>
     <div className="app-shell">
-      {active === "home" && (newCards.length ? 1 : 0) + newUnlocks.length >= 2 && (showCard || showUnlock) && (
+      {(showCard || showUnlock || showDaily) && pendingPopups >= 2 && (
+        <div style={{ position: "fixed", left: "50%", top: "calc(env(safe-area-inset-top, 0px) + 14px)", transform: "translateX(-50%)", zIndex: 95, padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,.92)", color: "#315da8", fontSize: 11, fontWeight: 800, boxShadow: "0 4px 14px rgba(0,0,0,.2)" }}>
+          {L(`Наград в очереди: ${pendingPopups}`, `Rewards waiting: ${pendingPopups}`)}
+        </div>
+      )}
+      {(showCard || showUnlock) && pendingPopups >= 4 && (
         <button
           onClick={() => { setNewCards([]); setNewUnlocks([]); }}
           style={{ position: "fixed", left: "50%", bottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)", transform: "translateX(-50%)", zIndex: 95, padding: "10px 16px", border: 0, borderRadius: 999, background: "rgba(255,255,255,.92)", color: "#315da8", fontSize: 12, fontWeight: 800, boxShadow: "0 6px 18px rgba(0,0,0,.25)", cursor: "pointer" }}
@@ -3124,7 +3344,7 @@ const home = (
           {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
         </button>
       )}
-      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
@@ -3388,14 +3608,31 @@ const home = (
               {petBubble && (
                 <div style={{ position: "absolute", top: 0, padding: "7px 12px", borderRadius: 14, background: "#fff", boxShadow: "0 4px 12px rgba(0,0,0,.1)", fontSize: 12, fontWeight: 700, color: "#315da8", animation: "wiw-pop .3s ease-out" }}>{petBubble}</div>
               )}
-              <button onClick={petTalk} aria-label={petName} style={{ padding: 0, border: 0, background: "none", cursor: "pointer", animation: petBubble ? "wiw-hop .6s ease-out" : `wiw-bob ${petMood === "happy" ? 1.1 : 2.4}s ease-in-out infinite` }}>
-                <PetArt stage={petStage} mood={petMood} size={190} active={walking} />
-              </button>
+              <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
+                <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", animation: "wiw-wander-big 22s ease-in-out infinite" }}>
+                  <span key={petHop} style={{ display: "block", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
+                    <PetArt stage={petStage} mood={petMood} size={190} active={walking} />
+                  </span>
+                </button>
+              </div>
             </div>
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 12, fontWeight: 800, color: "#c4871a" }}>{petStageName}</div>
               <div style={{ marginTop: 4, fontSize: 12, color: "#6b7a90" }}>{petStage === 0 ? L("Погладь яйцо — оно тёплое", "Tap the egg — it is warm") : petMoodText}</div>
-              <div style={{ marginTop: 6, fontSize: 10, color: "#99a2af" }}>{petPetted === dayNow ? L("Сегодня ты уже погладил питомца ✓", "You already petted your pet today ✓") : L("Погладь его — получишь +1 монету (раз в день)", "Pet it for +1 coin (once a day)")}</div>
+              <div style={{ marginTop: 6, fontSize: 10, color: "#99a2af" }}>{petPetted === dayNow ? L("Сегодня ты уже погладил питомца ✓ (но звуки можно слушать сколько угодно!)", "You already petted your pet today ✓ (but the sounds are unlimited!)") : L("Нажимай на питомца: чем чаще, тем веселее звук. Первое нажатие дня — +1 монета", "Tap your pet: the more taps, the merrier the sound. First tap of the day: +1 coin")}</div>
+              <div style={{ margin: "14px auto 0", maxWidth: 320, padding: "11px 14px", borderRadius: 16, background: "#fff", border: "1px solid #e4efe8" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 800, color: "#1d2735" }}>
+                  <span>{L("Рост", "Growth")}</span>
+                  <span>{petMaxed ? L("максимум", "max") : `${petGrown.toLocaleString(locale)} / ${petRange.toLocaleString(locale)}`}</span>
+                </div>
+                <div style={{ height: 9, margin: "7px 0 6px", borderRadius: 9, background: "rgba(60,120,90,.16)", overflow: "hidden" }}>
+                  <div style={{ width: `${petGrown > 0 ? Math.max(petPercent, 3) : 0}%`, height: "100%", borderRadius: 9, background: "linear-gradient(90deg,#ffc94a,#4fc36d)", transition: "width .6s" }} />
+                </div>
+                <div style={{ fontSize: 10, color: "#8d98a7" }}>
+                  {L(`Из твоих шагов: ${Math.max(0, petSteps - petBoost - petBase.steps).toLocaleString(locale)}`, `From your steps: ${Math.max(0, petSteps - petBoost - petBase.steps).toLocaleString(locale)}`)}
+                  {petBoost > 0 && ` · ${L("от колеса", "from wheel")}: +${petBoost.toLocaleString(locale)}`}
+                </div>
+              </div>
             </div>
             <label style={{ display: "block", margin: "18px 0 0", color: "#8f99a7", fontSize: 10, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase" }}>
               {L("Имя питомца", "Pet name")}
