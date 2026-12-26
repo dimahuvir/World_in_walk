@@ -792,60 +792,136 @@ const journeyIndexFor = (total) => {
 
 // NFT-карты — игровые коллекционные карты за игровые монеты (не криптовалюта и не настоящие инвестиции).
 // У каждой карты 100 акций: можно купить карту целиком или по акциям; акции приносят дивиденды каждый день.
+// Дивиденды растут, если ты ходишь (×0.5 / ×1 / ×1.5 по шагам за день), если собираешь наборы и если ловишь «карту дня» со скидкой.
 const NFT_SHARES = 100;
 const NFT_SELL_RATE = 0.9;
+const NFT_DEAL_DISCOUNT = 0.2;
 const NFT_RARITY = {
-  common: { name: ["Обычная", "Common"], from: "#8fb4ee", to: "#3a66b4", rate: 0.01 },
-  rare: { name: ["Редкая", "Rare"], from: "#86dbb0", to: "#2f8f6b", rate: 0.012 },
-  epic: { name: ["Эпическая", "Epic"], from: "#c9a6f7", to: "#6b3fb8", rate: 0.015 },
-  legendary: { name: ["Легендарная", "Legendary"], from: "#ffe27a", to: "#c4871a", rate: 0.02 },
+  common: { name: ["Обычная", "Common"], from: "#8fd0ff", to: "#2f6fd0", edge: ["#cfe6ff", "#6fa8f0", "#cfe6ff"], rate: 0.012, sparks: 3 },
+  rare: { name: ["Редкая", "Rare"], from: "#7ff0c2", to: "#1f9b78", edge: ["#d8fff0", "#3fd0a0", "#d8fff0"], rate: 0.015, sparks: 5 },
+  epic: { name: ["Эпическая", "Epic"], from: "#e0a8ff", to: "#6a2fd0", edge: ["#ffd1fb", "#9a6bff", "#7fe0ff"], rate: 0.018, sparks: 8 },
+  legendary: { name: ["Легендарная", "Legendary"], from: "#ffe98a", to: "#e07a10", edge: ["#fff6c4", "#ffb11f", "#fff6c4"], rate: 0.022, sparks: 12 },
 };
+// наборы: собери все карты редкости целиком — получи бонус к дивидендам
+const NFT_SETS = [
+  { rarity: "common", bonus: 0.1 },
+  { rarity: "rare", bonus: 0.15 },
+  { rarity: "epic", bonus: 0.2 },
+  { rarity: "legendary", bonus: 0.3 },
+];
+const NFT_ALL_BONUS = 0.5;
 const NFT_CARDS = [
-  { id: "sneaker", emoji: "👟", rarity: "common", name: ["Крылатый кроссовок", "Winged sneaker"], price: 400 },
-  { id: "ticket", emoji: "🎫", rarity: "common", name: ["Золотой билет", "Golden ticket"], price: 500 },
-  { id: "compass", emoji: "🧭", rarity: "common", name: ["Компас странника", "Wanderer's compass"], price: 500 },
-  { id: "peak", emoji: "⛰️", rarity: "common", name: ["Горный пик", "Mountain peak"], price: 600 },
-  { id: "bird", emoji: "🐦", rarity: "rare", name: ["Птица Вингс", "Wings the bird"], price: 2000 },
-  { id: "lighthouse", emoji: "🗼", rarity: "rare", name: ["Маяк дорог", "Road lighthouse"], price: 2500 },
-  { id: "hourglass", emoji: "⏳", rarity: "rare", name: ["Песочные часы", "Hourglass"], price: 3000 },
-  { id: "map", emoji: "🗺️", rarity: "epic", name: ["Карта мира", "World map"], price: 6000 },
-  { id: "crown", emoji: "👑", rarity: "epic", name: ["Корона марафонца", "Marathoner's crown"], price: 8000 },
-  { id: "phoenix", emoji: "🔥", rarity: "epic", name: ["Феникс", "Phoenix"], price: 10000 },
-  { id: "diamond", emoji: "💎", rarity: "legendary", name: ["Алмазный шаг", "Diamond step"], price: 20000 },
-  { id: "star", emoji: "🌟", rarity: "legendary", name: ["Звёздный путник", "Star wanderer"], price: 30000 },
+  { id: "sneaker", emoji: "👟", rarity: "common", name: ["Крылатый кроссовок", "Winged sneaker"], price: 250, sky: ["#8fe3ff", "#ffe9a8"], ground: "#4bbf6b", deco: "hills" },
+  { id: "ticket", emoji: "🎫", rarity: "common", name: ["Золотой билет", "Golden ticket"], price: 400, sky: ["#ff9ad5", "#ffd27a"], ground: "#d9486f", deco: "stars" },
+  { id: "compass", emoji: "🧭", rarity: "common", name: ["Компас странника", "Wanderer's compass"], price: 500, sky: ["#6fd3ff", "#3a7be0"], ground: "#2a9d8f", deco: "waves" },
+  { id: "peak", emoji: "⛰️", rarity: "common", name: ["Горный пик", "Mountain peak"], price: 700, sky: ["#9ad0ff", "#ffe0f0"], ground: "#6b7fd0", deco: "hills" },
+  { id: "bird", emoji: "🐦", rarity: "rare", name: ["Птица Вингс", "Wings the bird"], price: 1500, sky: ["#7ff0ff", "#a6ff9a"], ground: "#2fb36a", deco: "hills" },
+  { id: "lighthouse", emoji: "🗼", rarity: "rare", name: ["Маяк дорог", "Road lighthouse"], price: 2200, sky: ["#2a3f9a", "#ff9a6b"], ground: "#143a6b", deco: "waves" },
+  { id: "hourglass", emoji: "⏳", rarity: "rare", name: ["Песочные часы", "Hourglass"], price: 3000, sky: ["#ffc86b", "#ff6b9a"], ground: "#b8541f", deco: "stars" },
+  { id: "map", emoji: "🗺️", rarity: "epic", name: ["Карта мира", "World map"], price: 5000, sky: ["#4ad0ff", "#7b3fe0"], ground: "#1f5fb0", deco: "waves" },
+  { id: "crown", emoji: "👑", rarity: "epic", name: ["Корона марафонца", "Marathoner's crown"], price: 7000, sky: ["#ff7ad0", "#6a2fd0"], ground: "#4b1f8a", deco: "stars" },
+  { id: "phoenix", emoji: "🔥", rarity: "epic", name: ["Феникс", "Phoenix"], price: 9000, sky: ["#ffb21f", "#e0245e"], ground: "#8a1230", deco: "rays" },
+  { id: "diamond", emoji: "💎", rarity: "legendary", name: ["Алмазный шаг", "Diamond step"], price: 15000, sky: ["#7ffcff", "#6a5cff"], ground: "#1f2a8a", deco: "rays" },
+  { id: "star", emoji: "🌟", rarity: "legendary", name: ["Звёздный путник", "Star wanderer"], price: 25000, sky: ["#2a1a6b", "#ff6bd0"], ground: "#120a3a", deco: "rays" },
 ];
 const nftSharePrice = (card) => card.price / NFT_SHARES;
+// «карта дня»: каждый день одна карта продаётся со скидкой (одинаково у всех, считается по дате)
+const nftDealCard = (day) => {
+  let hash = 0;
+  for (let i = 0; i < day.length; i += 1) hash = (hash * 31 + day.charCodeAt(i)) % 100003;
+  return NFT_CARDS[hash % NFT_CARDS.length];
+};
+// множитель дивидендов за день по шагам
+const nftActivityMult = (daySteps) => (daySteps >= (Number(localStorage.getItem("wiw_goal")) || 12000) ? 1.5 : daySteps >= 3000 ? 1 : 0.5);
+const nftSetBonus = (shares) => {
+  let bonus = 0;
+  let allFull = true;
+  NFT_SETS.forEach((set) => {
+    const cards = NFT_CARDS.filter((card) => card.rarity === set.rarity);
+    if (cards.every((card) => (shares[card.id] || 0) >= NFT_SHARES)) bonus += set.bonus;
+    else allFull = false;
+  });
+  return bonus + (allFull ? NFT_ALL_BONUS : 0);
+};
 
-function NftArt({ card, owned = 0, size = 120 }) {
+function NftArt({ card, owned = 0, size = 150, deal = false }) {
   const tone = NFT_RARITY[card.rarity];
   const full = owned >= NFT_SHARES;
   const index = NFT_CARDS.findIndex((item) => item.id === card.id) + 1;
-  const gradId = `nft-${card.id}`;
+  const gid = `nft-${card.id}`;
+  const rays = card.deco === "rays";
+  const sparkSpots = [[24, 52], [112, 48], [30, 118], [108, 122], [70, 40], [18, 86], [122, 88], [52, 132], [92, 134], [40, 66], [100, 70], [76, 124]];
   return (
-    <svg viewBox="0 0 120 150" width={size} height={size * 1.25} aria-hidden="true" style={{ display: "block", filter: owned > 0 ? "none" : "saturate(.55) brightness(.95)" }}>
+    <svg viewBox="0 0 140 188" width="100%" style={{ display: "block", maxWidth: size, filter: owned > 0 ? "drop-shadow(0 6px 10px rgba(30,40,90,.25))" : "saturate(.7) drop-shadow(0 4px 8px rgba(30,40,90,.15))" }} aria-hidden="true">
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={`${gid}-edge`} x1="0" y1="0" x2="1" y2="1">
+          {tone.edge.map((color, i) => <stop key={i} offset={i / 2} stopColor={full ? ["#fff3b0", "#ffb11f", "#fff3b0"][i] : color} />)}
+        </linearGradient>
+        <linearGradient id={`${gid}-card`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={tone.from} />
           <stop offset="1" stopColor={tone.to} />
         </linearGradient>
-        <clipPath id={`${gradId}-clip`}><rect x="4" y="4" width="112" height="142" rx="14" /></clipPath>
+        <linearGradient id={`${gid}-sky`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={card.sky[0]} />
+          <stop offset="1" stopColor={card.sky[1]} />
+        </linearGradient>
+        <radialGradient id={`${gid}-glow`} cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".95" />
+          <stop offset=".55" stopColor="#ffffff" stopOpacity=".35" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id={`${gid}-clip`}><rect x="10" y="34" width="120" height="110" rx="12" /></clipPath>
+        <clipPath id={`${gid}-all`}><rect x="3" y="3" width="134" height="182" rx="18" /></clipPath>
       </defs>
-      <rect x="2" y="2" width="116" height="146" rx="16" fill={full ? "#ffd75e" : "#ffffff"} opacity={full ? 1 : 0.9} />
-      <rect x="4" y="4" width="112" height="142" rx="14" fill={`url(#${gradId})`} />
-      <g clipPath={`url(#${gradId}-clip)`}>
-        <circle cx="96" cy="26" r="46" fill="#ffffff" opacity=".12" />
-        <circle cx="18" cy="130" r="40" fill="#000000" opacity=".1" />
+      <rect x="1" y="1" width="138" height="186" rx="20" fill={`url(#${gid}-edge)`} />
+      <rect x="3" y="3" width="134" height="182" rx="18" fill={`url(#${gid}-card)`} />
+      <text x="70" y="21" fontSize="11.5" fontWeight="800" textAnchor="middle" fill="#ffffff" style={{ paintOrder: "stroke", stroke: "rgba(0,0,0,.28)", strokeWidth: 2.2 }}>{card.name[0]}</text>
+      <rect x="9" y="33" width="122" height="112" rx="13" fill="#ffffff" opacity=".9" />
+      <g clipPath={`url(#${gid}-clip)`}>
+        <rect x="10" y="34" width="120" height="110" fill={`url(#${gid}-sky)`} />
+        {card.deco === "stars" && <circle cx="108" cy="58" r="13" fill="#fff6c0" opacity=".9" />}
+        {card.deco === "hills" && <circle cx="106" cy="56" r="14" fill="#fff4b0" opacity=".95" />}
+        {rays && (
+          <g className="pet-anim" style={{ transformOrigin: "70px 88px", animation: "wiw-spin 24s linear infinite" }}>
+            {Array.from({ length: 12 }).map((_, i) => (
+              <path key={i} d="M70 88 L58 -20 L82 -20 Z" fill="#ffffff" opacity=".2" transform={`rotate(${i * 30} 70 88)`} />
+            ))}
+          </g>
+        )}
+        <circle cx="70" cy="88" r="46" fill={`url(#${gid}-glow)`} />
+        {card.deco === "waves" ? (
+          <>
+            <path d="M10 120 Q30 108 50 120 T90 120 T130 120 V144 H10 Z" fill={card.ground} opacity=".85" />
+            <path d="M10 130 Q30 120 50 130 T90 130 T130 130 V144 H10 Z" fill={card.ground} />
+          </>
+        ) : (
+          <>
+            <path d="M10 126 Q40 100 70 122 Q100 104 130 124 V144 H10 Z" fill={card.ground} opacity=".8" />
+            <path d="M10 134 Q50 116 80 132 Q110 120 130 132 V144 H10 Z" fill={card.ground} />
+          </>
+        )}
+        <ellipse cx="70" cy="128" rx="26" ry="5" fill="#000" opacity=".25" />
+        <text x="70" y="86" fontSize="64" textAnchor="middle" dominantBaseline="central" style={{ filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))" }}>{card.emoji}</text>
+        {sparkSpots.slice(0, tone.sparks).map(([x, y], i) => (
+          <path key={i} d={`M${x} ${y - 5}l1.6 3.4 3.4 1.6-3.4 1.6L${x} ${y + 5}l-1.6-3.4-3.4-1.6 3.4-1.6z`} fill="#ffffff" className="pet-anim" style={{ animation: `wiw-twinkle ${1.6 + (i % 4) * 0.5}s ease-in-out ${i * 0.25}s infinite` }} />
+        ))}
+      </g>
+      <g clipPath={`url(#${gid}-all)`}>
         <g className="pet-anim" style={{ animation: "wiw-foil 4.5s ease-in-out infinite" }}>
-          <rect x="-40" y="-10" width="26" height="190" fill="#ffffff" opacity=".22" transform="rotate(20 60 75)" />
+          <rect x="-50" y="-10" width="30" height="210" fill="#ffffff" opacity=".28" transform="rotate(20 70 94)" />
         </g>
       </g>
-      <rect x="12" y="12" width="96" height="86" rx="10" fill="#ffffff" opacity=".2" />
-      <text x="60" y="68" fontSize="50" textAnchor="middle" dominantBaseline="central">{card.emoji}</text>
-      <text x="14" y="112" fontSize="9" fontWeight="800" fill="#ffffff" opacity=".9">{tone.name[0].toUpperCase()}</text>
-      <text x="106" y="112" fontSize="9" fontWeight="800" fill="#ffffff" textAnchor="end" opacity=".9">№ {String(index).padStart(3, "0")}</text>
-      <rect x="12" y="120" width="96" height="18" rx="9" fill="#000000" opacity=".28" />
-      <rect x="12" y="120" width={Math.max(0, Math.min(1, owned / NFT_SHARES)) * 96} height="18" rx="9" fill="#ffffff" opacity=".85" />
-      <text x="60" y="130.5" fontSize="9" fontWeight="800" textAnchor="middle" dominantBaseline="central" fill="#1d2735">{owned}% {full ? "💎" : ""}</text>
+      <text x="12" y="158" fontSize="9" fontWeight="800" fill="#ffffff" style={{ paintOrder: "stroke", stroke: "rgba(0,0,0,.3)", strokeWidth: 1.6 }}>{tone.name[0].toUpperCase()}</text>
+      <text x="128" y="158" fontSize="9" fontWeight="800" fill="#ffffff" textAnchor="end" style={{ paintOrder: "stroke", stroke: "rgba(0,0,0,.3)", strokeWidth: 1.6 }}>№ {String(index).padStart(3, "0")}</text>
+      <rect x="10" y="164" width="120" height="16" rx="8" fill="#000000" opacity=".32" />
+      <rect x="10" y="164" width={Math.max(0, Math.min(1, owned / NFT_SHARES)) * 120} height="16" rx="8" fill={full ? "#ffd75e" : "#ffffff"} opacity=".92" />
+      <text x="70" y="172.5" fontSize="9.5" fontWeight="800" textAnchor="middle" dominantBaseline="central" fill={owned / NFT_SHARES > 0.5 ? "#1d2735" : "#ffffff"}>{full ? "💎 100%" : `${owned}%`}</text>
+      {deal && (
+        <g>
+          <rect x="14" y="38" width="46" height="18" rx="9" fill="#ff3b5c" stroke="#fff" strokeWidth="1.5" />
+          <text x="37" y="47.5" fontSize="9.5" fontWeight="800" textAnchor="middle" dominantBaseline="central" fill="#fff">−{Math.round(NFT_DEAL_DISCOUNT * 100)}%</text>
+        </g>
+      )}
     </svg>
   );
 }
@@ -2300,8 +2376,10 @@ export default function App() {
 
   // ---------- NFT-карты и акции ----------
   const nftOwned = (card) => nft.shares[card.id] || 0;
-  const nftDividendPerDay = (state) => NFT_CARDS.reduce((sum, card) => sum + (state.shares[card.id] || 0) * nftSharePrice(card) * NFT_RARITY[card.rarity].rate, 0);
-  // дивиденды копятся по дням (не больше 3 дней без захода)
+  const dealCard = nftDealCard(localDay());
+  const setBonus = (state) => nftSetBonus(state.shares);
+  const nftDividendPerDay = (state) => NFT_CARDS.reduce((sum, card) => sum + (state.shares[card.id] || 0) * nftSharePrice(card) * NFT_RARITY[card.rarity].rate, 0) * (1 + setBonus(state));
+  // дивиденды копятся за прошедшие дни (не больше 3 дней без захода); размер зависит от шагов в тот день
   useEffect(() => {
     const today = localDay();
     setNft((current) => {
@@ -2309,16 +2387,29 @@ export default function App() {
       if (current.day === today) return current;
       const [y1, m1, d1] = current.day.split("-").map(Number);
       const [y2, m2, d2] = today.split("-").map(Number);
-      const days = Math.min(3, Math.max(0, Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000)));
-      return { ...current, day: today, pending: current.pending + nftDividendPerDay(current) * days };
+      const start = new Date(y1, m1 - 1, d1);
+      const days = Math.min(3, Math.max(0, Math.round((new Date(y2, m2 - 1, d2) - start) / 86400000)));
+      const saved = readJson("wiw_history", {});
+      const base = nftDividendPerDay(current);
+      let earned = 0;
+      for (let i = days - 1; i >= 0; i -= 1) {
+        const date = new Date(y2, m2 - 1, d2 - 1 - (days - 1 - i));
+        const key = dayKeyOf(date);
+        const value = Math.max(saved[key] || 0, history[key] || 0);
+        const isYesterday = i === days - 1;
+        earned += base * (value > 0 ? nftActivityMult(value) : isYesterday ? 1 : 0.5);
+      }
+      return { ...current, day: today, pending: current.pending + earned };
     });
   }, [daily.lastDay]);
+  const todayMult = nftActivityMult(steps);
 
   const buyNft = (card, count) => {
     const owned = nftOwned(card);
     const amount = Math.min(count, NFT_SHARES - owned);
     if (amount <= 0) return;
-    const cost = Math.round(amount * nftSharePrice(card));
+    const discount = card.id === dealCard.id ? 1 - NFT_DEAL_DISCOUNT : 1;
+    const cost = Math.round(amount * nftSharePrice(card) * discount);
     if (coins < cost) {
       showNotice(L(`Нужно ещё ${cost - coins} монет`, `${cost - coins} more coins needed`));
       return;
@@ -2746,50 +2837,91 @@ const home = (
       <p style={{ margin: "-4px 2px 12px", fontSize: 10, lineHeight: 1.5, color: "#8d98a7" }}>
         {L("Игровые коллекционные карты за игровые монеты — не криптовалюта и не настоящие инвестиции. Купи карту целиком или по акциям (100 акций = 100% карты): акции приносят дивиденды каждый день.", "In-game collectible cards for in-game coins — not cryptocurrency or real investments. Buy a card outright or by shares (100 shares = 100% of a card): shares pay dividends every day.")}
       </p>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 14px", padding: "12px 14px", borderRadius: 18, background: "linear-gradient(135deg,#eef3ff,#f3efff)", border: "1px solid #dde3f7" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10, color: "#7b8aa3" }}>{L("Портфель", "Portfolio")}</div>
-          <div style={{ fontSize: 17, fontWeight: 800, color: "#1d2735" }}>{portfolioValue.toLocaleString(locale)} {L("монет", "coins")}</div>
-          <div style={{ marginTop: 2, fontSize: 10, color: "#6b7a90" }}>{L("Дивиденды", "Dividends")}: ≈ {dividendsPerDay.toFixed(1)} {L("мон./день", "coins/day")}</div>
+      <div style={{ margin: "0 0 12px", padding: "14px", borderRadius: 20, background: "linear-gradient(135deg,#1f3a8a,#5b3fa8)", color: "#fff", boxShadow: "0 8px 20px rgba(49,60,140,.25)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 10, opacity: 0.75 }}>{L("Портфель", "Portfolio")}</div>
+            <div style={{ fontSize: 20, fontWeight: 800 }}>{portfolioValue.toLocaleString(locale)} {L("монет", "coins")}</div>
+            <div style={{ marginTop: 2, fontSize: 11, opacity: 0.85 }}>
+              {L("Дивиденды", "Dividends")}: ≈ {(dividendsPerDay * todayMult).toFixed(1)} {L("мон. за сегодня", "coins today")}
+            </div>
+          </div>
+          <button
+            onClick={claimDividends}
+            disabled={Math.floor(nft.pending) < 1}
+            style={{ flex: "none", padding: "11px 13px", border: 0, borderRadius: 12, background: Math.floor(nft.pending) >= 1 ? "#c9f25c" : "rgba(255,255,255,.18)", color: Math.floor(nft.pending) >= 1 ? "#14214d" : "rgba(255,255,255,.6)", fontSize: 11, fontWeight: 800, cursor: Math.floor(nft.pending) >= 1 ? "pointer" : "default" }}
+          >
+            {Math.floor(nft.pending) >= 1 ? L(`Забрать ${Math.floor(nft.pending)}`, `Collect ${Math.floor(nft.pending)}`) : L("Пока пусто", "Nothing yet")}
+          </button>
         </div>
-        <button
-          onClick={claimDividends}
-          disabled={Math.floor(nft.pending) < 1}
-          style={{ flex: "none", padding: "10px 12px", border: 0, borderRadius: 12, background: Math.floor(nft.pending) >= 1 ? "#c9f25c" : "#eef1f6", color: Math.floor(nft.pending) >= 1 ? "#14214d" : "#a6aebb", fontSize: 11, fontWeight: 800, cursor: Math.floor(nft.pending) >= 1 ? "pointer" : "default" }}
-        >
-          {Math.floor(nft.pending) >= 1 ? L(`Забрать ${Math.floor(nft.pending)}`, `Collect ${Math.floor(nft.pending)}`) : L("Нет дивидендов", "No dividends")}
-        </button>
+        <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 12, background: "rgba(255,255,255,.14)", fontSize: 11, lineHeight: 1.45 }}>
+          🚶 {L("Ходи — и дивиденды растут:", "Walk — dividends grow:")} {L("меньше 3 000 шагов ×0.5 · от 3 000 ×1 · цель дня ×1.5.", "under 3,000 steps ×0.5 · 3,000+ ×1 · daily goal ×1.5.")}
+          <div style={{ marginTop: 3, fontWeight: 800, color: todayMult >= 1.5 ? "#c9f25c" : "#fff" }}>
+            {L("Сегодня сейчас:", "Today so far:")} ×{todayMult}{todayMult < 1.5 ? ` · ${L("до ×1.5 ещё", "to ×1.5:")} ${Math.max(0, goal - steps).toLocaleString(locale)} ${L("шагов", "steps")}` : " ✓"}
+          </div>
+        </div>
+      </div>
+      <div style={{ display: "grid", gap: 7, margin: "0 0 14px" }}>
+        <div style={{ padding: "10px 12px", borderRadius: 16, background: "#fff1f3", border: "1px solid #ffd3da", display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 24 }}>🔥</span>
+          <span style={{ flex: 1, fontSize: 11, lineHeight: 1.4, color: "#7a2236" }}>
+            <b>{L("Карта дня", "Card of the day")}: {dealCard.name[lang === "ru" ? 0 : 1]}</b><br />
+            {L(`Скидка ${Math.round(NFT_DEAL_DISCOUNT * 100)}% только сегодня. Завтра будет другая карта.`, `${Math.round(NFT_DEAL_DISCOUNT * 100)}% off today only. A new card tomorrow.`)}
+          </span>
+        </div>
+        <div style={{ padding: "10px 12px", borderRadius: 16, background: "#f4f0ff", border: "1px solid #ded4fb", fontSize: 11, lineHeight: 1.5, color: "#4b3a86" }}>
+          <b>🧩 {L("Наборы дают бонус к дивидендам", "Sets boost dividends")}</b>
+          <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {NFT_SETS.map((set) => {
+              const cards = NFT_CARDS.filter((card) => card.rarity === set.rarity);
+              const have = cards.filter((card) => nftOwned(card) >= NFT_SHARES).length;
+              const done = have === cards.length;
+              return (
+                <span key={set.rarity} style={{ padding: "4px 8px", borderRadius: 999, background: done ? "#c9f25c" : "#fff", color: done ? "#14214d" : "#4b3a86", fontWeight: 700, fontSize: 10 }}>
+                  {NFT_RARITY[set.rarity].name[lang === "ru" ? 0 : 1]} {have}/{cards.length} → +{Math.round(set.bonus * 100)}%
+                </span>
+              );
+            })}
+            <span style={{ padding: "4px 8px", borderRadius: 999, background: "#ffe9a8", color: "#6b4b00", fontWeight: 700, fontSize: 10 }}>
+              {L("Все 12 карт", "All 12 cards")} → +{Math.round(NFT_ALL_BONUS * 100)}%
+            </span>
+          </div>
+          {setBonus(nft) > 0 && <div style={{ marginTop: 6, fontWeight: 800 }}>{L("Сейчас бонус", "Current bonus")}: +{Math.round(setBonus(nft) * 100)}%</div>}
+        </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
         {NFT_CARDS.map((card) => {
           const owned = nftOwned(card);
-          const sharePrice = nftSharePrice(card);
+          const isDeal = card.id === dealCard.id;
+          const sharePrice = nftSharePrice(card) * (isDeal ? 1 - NFT_DEAL_DISCOUNT : 1);
           const remaining = NFT_SHARES - owned;
-          const buttonStyle = { display: "block", width: "100%", padding: "9px 4px", border: 0, borderRadius: 10, fontSize: 10, fontWeight: 800, cursor: "pointer", boxSizing: "border-box", justifyContent: "center" };
+          const perDay = card.price * NFT_RARITY[card.rarity].rate;
+          const buttonStyle = { display: "block", width: "100%", padding: "10px 4px", border: 0, borderRadius: 10, fontSize: 11, fontWeight: 800, cursor: "pointer", boxSizing: "border-box", justifyContent: "center" };
           return (
-            <div key={card.id} style={{ padding: 12, borderRadius: 20, background: "#fff", border: owned >= NFT_SHARES ? "2px solid #f0b42a" : "1px solid #e9edf2", boxSizing: "border-box" }}>
-              <div style={{ display: "grid", placeItems: "center" }}><NftArt card={card} owned={owned} size={118} /></div>
-              <div style={{ marginTop: 9, fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{card.name[lang === "ru" ? 0 : 1]}</div>
-              <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>
-                {NFT_RARITY[card.rarity].name[lang === "ru" ? 0 : 1]} · {card.price.toLocaleString(locale)} · {L("акция", "share")} {sharePrice.toLocaleString(locale)}
+            <div key={card.id} style={{ padding: 8, borderRadius: 22, background: "#fff", border: owned >= NFT_SHARES ? "2px solid #f0b42a" : "1px solid #e9edf2", boxSizing: "border-box", minWidth: 0 }}>
+              <div style={{ display: "grid", placeItems: "center" }}><NftArt card={card} owned={owned} size={190} deal={isDeal} /></div>
+              <div style={{ margin: "8px 2px 0", fontSize: 10, color: "#6b7a90", lineHeight: 1.4 }}>
+                {isDeal && <div style={{ color: "#d6264b", fontWeight: 800 }}>🔥 {L("Цена карты", "Card price")}: <s style={{ opacity: 0.6 }}>{card.price.toLocaleString(locale)}</s> {Math.round(card.price * (1 - NFT_DEAL_DISCOUNT)).toLocaleString(locale)}</div>}
+                {!isDeal && <div>{L("Цена карты", "Card price")}: <b style={{ color: "#1d2735" }}>{card.price.toLocaleString(locale)}</b></div>}
+                <div>{L("Акция", "Share")}: {sharePrice.toLocaleString(locale, { maximumFractionDigits: 1 })} · {L("доход", "income")} ≈ {perDay.toFixed(1)}/{L("день", "day")}</div>
               </div>
-              <div style={{ display: "grid", gap: 5, marginTop: 9 }}>
+              <div style={{ display: "grid", gap: 5, marginTop: 8 }}>
                 {remaining > 0 ? (
                   <>
                     <button onClick={() => buyNft(card, remaining)} style={{ ...buttonStyle, background: "#c9f25c", color: "#14214d" }}>
                       {owned > 0 ? L("Докупить всё", "Buy the rest") : L("Купить целиком", "Buy outright")} · {Math.round(remaining * sharePrice).toLocaleString(locale)}
                     </button>
                     <div style={{ display: "flex", gap: 5 }}>
-                      <button onClick={() => buyNft(card, 1)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+1 · {sharePrice.toLocaleString(locale)}</button>
-                      <button onClick={() => buyNft(card, 10)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+10 · {(sharePrice * 10).toLocaleString(locale)}</button>
+                      <button onClick={() => buyNft(card, 1)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+1% · {Math.round(sharePrice).toLocaleString(locale)}</button>
+                      <button onClick={() => buyNft(card, 10)} style={{ ...buttonStyle, background: "#edf3ff", color: "#315da8" }}>+10% · {Math.round(sharePrice * 10).toLocaleString(locale)}</button>
                     </div>
                   </>
                 ) : (
-                  <div style={{ padding: "9px 4px", borderRadius: 10, background: "#fff4cf", color: "#8a6a2a", fontSize: 10, fontWeight: 800, textAlign: "center" }}>{L("💎 Ты владелец карты", "💎 You own this card")}</div>
+                  <div style={{ padding: "10px 4px", borderRadius: 10, background: "#fff4cf", color: "#8a6a2a", fontSize: 11, fontWeight: 800, textAlign: "center" }}>{L("💎 Ты владелец карты", "💎 You own this card")}</div>
                 )}
                 {owned > 0 && (
-                  <button onClick={() => sellNft(card)} style={{ ...buttonStyle, background: "transparent", color: "#99a2af", fontWeight: 700 }}>
-                    {L("Продать 1 акцию", "Sell 1 share")} · {Math.floor(sharePrice * NFT_SELL_RATE).toLocaleString(locale)}
+                  <button onClick={() => sellNft(card)} style={{ ...buttonStyle, background: "transparent", color: "#99a2af", fontWeight: 700, fontSize: 10 }}>
+                    {L("Продать 1%", "Sell 1%")} · {Math.floor(nftSharePrice(card) * NFT_SELL_RATE).toLocaleString(locale)}
                   </button>
                 )}
               </div>
@@ -3314,7 +3446,7 @@ const home = (
 
   const unlockId = newUnlocks[0];
   const [unlockKind, unlockKey, unlockExtra, unlockThird, unlockFourth] = unlockId ? unlockId.split(":") : [];
-  const unlockItem = unlockKind === "week" ? { id: unlockKey } : unlockKind === "events" ? EVENTS.find((entry) => entry.id === unlockKey.split("-")[0]) : unlockKind === "pets" ? { stage: Number(unlockKey) } : unlockKind === "chest" ? { id: "chest" } : unlockKind === "levels" ? { level: Number(unlockKey) } : unlockKind === "golden" ? goalCards.find((card) => card.steps === Number(unlockKey)) : unlockKind === "cities" ? JOURNEY[Number(unlockKey)] : unlockKind === "freeze" ? { id: unlockKey } : unlockKind === "titles" ? TITLES.find((item) => item.id === unlockKey) : unlockKind === "frames" ? FRAMES.find((item) => item.id === unlockKey) : unlockKind === "skins" ? SKINS.find((item) => item.id === unlockKey) : null;
+  const unlockItem = unlockKind === "week" ? { id: unlockKey } : unlockKind === "events" ? EVENTS.find((entry) => entry.id === unlockKey.split("-")[0]) : unlockKind === "pets" ? { stage: Number(unlockKey) } : unlockKind === "chest" ? { id: "chest" } : unlockKind === "levels" ? { level: Number(unlockKey) } : unlockKind === "golden" ? goalCards.find((card) => card.steps === Number(unlockKey)) : unlockKind === "cities" ? JOURNEY[Number(unlockKey)] : unlockKind === "freeze" ? { id: unlockKey } : unlockKind === "titles" ? TITLES.find((item) => item.id === unlockKey) : unlockKind === "frames" ? FRAMES.find((item) => item.id === unlockKey) : unlockKind === "skins" ? SKINS.find((item) => item.id === unlockKey) : unlockKind === "nft" ? NFT_CARDS.find((item) => item.id === unlockKey) : null;
   // сначала важные награды (уровень, город, сундук…), потом карточки; показываются на любом экране
   const showUnlock = !showDaily && !onboardingOpen && Boolean(unlockItem);
   const showCard = !showDaily && !showUnlock && Boolean(popupCard) && !onboardingOpen;
@@ -3344,7 +3476,7 @@ const home = (
           {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
         </button>
       )}
-      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-spin{to{transform:rotate(360deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
@@ -3719,6 +3851,20 @@ const home = (
             </div>
             <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 14, padding: "13px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
               {L("Здорово!", "Awesome!")}
+            </button>
+          </div>
+        </div>
+      )}
+      {showUnlock && unlockItem && unlockKind === "nft" && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
+          <div style={{ width: "min(300px, 100%)", padding: "20px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#2a1f6b,#5b3fa8)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>{L("Карта теперь твоя!", "The card is yours!")}</div>
+            <div style={{ margin: "12px auto 0", width: 190 }}><NftArt card={unlockItem} owned={NFT_SHARES} size={190} /></div>
+            <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.5, color: "rgba(255,255,255,.8)" }}>
+              {L("Она приносит дивиденды каждый день. Собери весь набор редкости — получишь бонус к доходу.", "It pays dividends every day. Collect the whole rarity set for an income bonus.")}
+            </div>
+            <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 14, padding: "12px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+              {L("Отлично", "Great")}
             </button>
           </div>
         </div>
