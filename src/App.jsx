@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
+import PetStage3D from "./components/PetStage3D";
 import { setDarkMode } from "./themeColors";
 
 const WEEK_DAYS = {
@@ -937,6 +938,44 @@ function SeasideHotel({ size = 170 }) {
   );
 }
 
+// Киев: монумент «Родина-мать» — меч в поднятой руке и щит с украинским гербом (тризубом)
+function KyivMotherland({ size = 170 }) {
+  return (
+    <svg viewBox="0 -4 120 164" width={size} height={size * 1.367} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 8px 8px rgba(0,0,0,.35))" }}>
+      <defs>
+        <linearGradient id="kyiv-steel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#f2f6fb" />
+          <stop offset=".55" stopColor="#b9c5d6" />
+          <stop offset="1" stopColor="#7d8ba1" />
+        </linearGradient>
+        <linearGradient id="kyiv-stone" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#c8c2b6" />
+          <stop offset="1" stopColor="#8f897d" />
+        </linearGradient>
+      </defs>
+      <path d="M26 156 H94 L90 138 H30Z" fill="url(#kyiv-stone)" />
+      <path d="M36 138 H84 L80 112 H40Z" fill="url(#kyiv-stone)" stroke="#7b766b" strokeWidth="1" />
+      <path d="M46 112 Q47 74 54 62 H68 Q75 74 76 112Z" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
+      <path d="M52 112 Q54 84 56 66 M60 112 L61 70 M69 112 Q67 84 65 66" stroke="#6f7d93" strokeWidth="1" fill="none" opacity=".7" />
+      <path d="M56 62 Q61 56 66 62 L68 70 H54Z" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
+      <circle cx="61" cy="52" r="7" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
+      <path d="M68 48 Q82 50 84 66 Q76 58 66 58Z" fill="#a4b1c4" stroke="#6f7d93" strokeWidth=".8" />
+      <path d="M66 66 L82 42" stroke="url(#kyiv-steel)" strokeWidth="7" strokeLinecap="round" />
+      <path d="M66 66 L82 42" stroke="#6f7d93" strokeWidth=".8" strokeLinecap="round" opacity=".5" />
+      <path d="M80 44 L84 -2 L88 44Z" fill="#e6edf6" stroke="#7d8ba1" strokeWidth="1" strokeLinejoin="round" />
+      <rect x="75" y="42" width="18" height="4" rx="2" fill="#c9a43a" stroke="#8a6d1c" strokeWidth=".8" />
+      <path d="M54 70 L44 84" stroke="url(#kyiv-steel)" strokeWidth="6" strokeLinecap="round" />
+      <path d="M20 70 H48 V96 Q48 112 34 118 Q20 112 20 96Z" fill="#2a6fd6" stroke="#dfe6f0" strokeWidth="2.4" strokeLinejoin="round" />
+      <g stroke="#ffd23f" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M34 76 V108" />
+        <path d="M26 78 V90 Q26 97 34 97 Q42 97 42 90 V78" />
+        <path d="M30 104 H38" />
+      </g>
+      <path d="M34 73 L31.5 79 H36.5Z M26 75 L23.8 80.5 H28.2Z M42 75 L39.8 80.5 H44.2Z" fill="#ffd23f" />
+    </svg>
+  );
+}
+
 // Сцена города: цвета неба и земли + достопримечательность (эмодзи). Если положить фото в public/cities/<id>.jpg — оно покажется вместо рисунка.
 const JOURNEY_SCENE = {
   odesa: ["#5ec8ff", "#ffe6b0", "#2b7fb8"], kyiv: ["#ffd86b", "#ff9ec0", "#3b6b4a"], minsk: ["#8fb8ff", "#e8f0ff", "#4a6a8a"],
@@ -950,7 +989,7 @@ const JOURNEY_SCENE = {
   cairo: ["#ffcf6b", "#ffe9b0", "#a0702a"], finish: ["#ffe27a", "#ff9ec0", "#7a4a1a"],
 };
 // Дополнительные детали на заднем плане сцены (например, корабль в море)
-const JOURNEY_EXTRA = { odesa: "🚢", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵" };
+const JOURNEY_EXTRA = { odesa: "🚢", kyiv: "⛪", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵" };
 const JOURNEY_INFO = {
   odesa: { flag: "🇺🇦", fact: ["Потёмкинская лестница — 192 ступени, и она кажется то короче, то длиннее.", "The Potemkin Stairs have 192 steps and look longer from the bottom."] },
   kyiv: { flag: "🇺🇦", fact: ["Киево-Печерская лавра основана в 1051 году.", "Kyiv Pechersk Lavra was founded in 1051."] },
@@ -2606,17 +2645,13 @@ export default function App() {
       onKeyDown={(event) => event.key === "Enter" && setPetOpen(true)}
       style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", margin: "0 0 14px", padding: "10px 16px 12px 8px", border: "1px solid #dcebe3", borderRadius: 22, background: "linear-gradient(135deg,#f1faf5,#fff9e6)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
     >
-      <span style={{ flex: "none", width: 96, height: 72, display: "grid", placeItems: "center", overflow: "visible" }}>
+      <span style={{ flex: "none", width: 96, height: 84, display: "grid", placeItems: "center", overflow: "visible" }}>
         <button
           onClick={(event) => { event.stopPropagation(); petTalk(); }}
           aria-label={petName}
-          style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", transformStyle: "preserve-3d", animation: "wiw-wander 15s ease-in-out infinite" }}
+          style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer" }}
         >
-          <span key={petHop} style={{ display: "block", transformStyle: "preserve-3d", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-            <Pet3D stage={petStage} size={66}>
-              <PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />
-            </Pet3D>
-          </span>
+          <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={96} height={84} hopKey={petHop} fallback={<PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />} />
         </button>
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -3980,12 +4015,8 @@ const home = (
                 <div style={{ position: "absolute", top: 0, padding: "7px 12px", borderRadius: 14, background: "#fff", boxShadow: "0 4px 12px rgba(0,0,0,.1)", fontSize: 12, fontWeight: 700, color: "#315da8", animation: "wiw-pop .3s ease-out" }}>{petBubble}</div>
               )}
               <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
-                <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer", transformStyle: "preserve-3d", animation: "wiw-wander-big 22s ease-in-out infinite" }}>
-                  <span key={petHop} style={{ display: "block", transformStyle: "preserve-3d", animation: petHop ? "wiw-hop .5s ease-out" : undefined }}>
-                    <Pet3D stage={petStage} size={190}>
-                      <PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />
-                    </Pet3D>
-                  </span>
+                <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer" }}>
+                  <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={320} height={240} hopKey={petHop} fallback={<PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />} />
                 </button>
               </div>
             </div>
@@ -4156,6 +4187,8 @@ const home = (
                   <div style={{ position: "relative", height: 270, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
                     {here.id === "odesa" ? (
                       <span aria-hidden="true" style={{ position: "absolute", right: 10, top: 52 }}><SeasideHotel size={172} /></span>
+                    ) : here.id === "kyiv" ? (
+                      <span aria-hidden="true" style={{ position: "absolute", right: 14, top: 18 }}><KyivMotherland size={150} /></span>
                     ) : (
                       <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
                     )}
@@ -4178,10 +4211,8 @@ const home = (
                         {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
                       </div>
                     </div>
-                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 14, width: 124, transition: "left .8s", transformStyle: "preserve-3d" }}>
-                      <Pet3D stage={Math.max(1, petStage)} size={124}>
-                        <PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />
-                      </Pet3D>
+                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 8, width: 150, transition: "left .8s" }}>
+                      <PetStage3D stage={Math.max(1, petStage)} mood="happy" outfit={petOutfit} active wander={false} facing={0.7} width={150} height={130} fallback={<PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />} />
                     </div>
                   </div>
                   <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
