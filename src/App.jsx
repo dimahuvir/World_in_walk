@@ -849,7 +849,7 @@ EVENTS.forEach((event) => {
 
 // Путешествие по миру: все реальные шаги складываются в маршрут. steps — сколько всего шагов нужно до города.
 const JOURNEY = [
-  { id: "odesa", emoji: "🏨", name: ["Одесса (старт)", "Odesa (start)"], steps: 0, coins: 0 },
+  { id: "odesa", emoji: "🏖️", name: ["Одесса (старт)", "Odesa (start)"], steps: 0, coins: 0 },
   { id: "kyiv", emoji: "⛪", name: ["Киев", "Kyiv"], steps: 6000, coins: 5 },
   { id: "minsk", emoji: "📚", name: ["Минск", "Minsk"], steps: 13000, coins: 6 },
   { id: "moscow", emoji: "🏰", name: ["Москва", "Moscow"], steps: 20000, coins: 8 },
@@ -893,6 +893,32 @@ const journeyRegionOf = (index) => {
   });
   return found;
 };
+// Гостиница на берегу моря (Одесса) — нарисована без надписей
+function SeasideHotel({ size = 170 }) {
+  const windows = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 5; col += 1) {
+      if (col === 2 && row === 3) continue;
+      windows.push(<rect key={`w${row}${col}`} x={22 + col * 18} y={44 + row * 17} width="9" height="11" rx="4.5" fill="#6f8fb8" stroke="#ffffff" strokeWidth="1.2" />);
+    }
+  }
+  return (
+    <svg viewBox="0 0 120 130" width={size} height={size * 1.083} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 8px 8px rgba(0,0,0,.3))" }}>
+      <rect x="8" y="34" width="104" height="90" rx="3" fill="#f3dcc0" stroke="#c9a77c" strokeWidth="1.5" />
+      <rect x="40" y="20" width="40" height="104" rx="3" fill="#f8e6cc" stroke="#c9a77c" strokeWidth="1.5" />
+      <path d="M38 22 Q60 -2 82 22Z" fill="#d1564a" stroke="#a63a30" strokeWidth="1.5" />
+      <circle cx="60" cy="10" r="2.6" fill="#ffd23f" />
+      <rect x="8" y="30" width="104" height="5" fill="#d1564a" />
+      {windows}
+      <rect x="50" y="22" width="20" height="12" rx="6" fill="#6f8fb8" stroke="#fff" strokeWidth="1.2" />
+      <path d="M4 100 H116 L110 112 H10Z" fill="#d1564a" opacity=".95" />
+      <rect x="50" y="102" width="20" height="22" rx="10" fill="#ffd27a" stroke="#c9a77c" strokeWidth="1.2" />
+      <path d="M6 124 H114" stroke="#b98f5a" strokeWidth="3" />
+      <g transform="translate(112 124)"><path d="M0 0 Q2 -22 -2 -34" stroke="#7a5a2a" strokeWidth="2.4" fill="none" /><path d="M-2 -34 q-10 -4 -14 4 M-2 -34 q10 -6 14 2 M-2 -34 q-4 -10 -12 -8 M-2 -34 q6 -10 14 -6" stroke="#2f9a5a" strokeWidth="3" fill="none" strokeLinecap="round" /></g>
+    </svg>
+  );
+}
+
 // Сцена города: цвета неба и земли + достопримечательность (эмодзи). Если положить фото в public/cities/<id>.jpg — оно покажется вместо рисунка.
 const JOURNEY_SCENE = {
   odesa: ["#5ec8ff", "#ffe6b0", "#2b7fb8"], kyiv: ["#ffd86b", "#ff9ec0", "#3b6b4a"], minsk: ["#8fb8ff", "#e8f0ff", "#4a6a8a"],
@@ -2708,26 +2734,35 @@ export default function App() {
       onClick={() => setJourneyOpen(true)}
       style={{ display: "block", width: "100%", margin: "0 0 14px", padding: "14px 16px", border: "1px solid #e1e8f3", borderRadius: 22, background: "linear-gradient(135deg,#f0f6ff,#e7f3ee)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <span style={{ width: 46, height: 46, flex: "none", display: "grid", placeItems: "center", borderRadius: 15, background: "#fff", fontSize: 25, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{nextStop.emoji}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: ".06em", color: "#7b8aa3" }}>{L("ПУТЕШЕСТВИЕ ПО МИРУ", "AROUND THE WORLD")}</div>
-          {!journeyFinished && (
-            <div style={{ marginTop: 2, fontSize: 14, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {reachedIdx === 0 ? L("Старт", "Start") : L("Сейчас", "Now")}: {JOURNEY_INFO[prevStop.id].flag} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: ".06em", color: "#7b8aa3" }}>{L("ПУТЕШЕСТВИЕ ПО МИРУ", "AROUND THE WORLD")}</div>
+        <span style={{ color: "#99a2af", fontSize: 18, lineHeight: 1 }}>›</span>
+      </div>
+      {journeyFinished ? (
+        <div style={{ marginTop: 6, fontSize: 15, fontWeight: 800, color: "#1d2735" }}>{L("Кругосветка завершена! 🏆", "Around the world done! 🏆")}</div>
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+            <span style={{ width: 40, height: 40, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: "#fff", fontSize: 22, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{prevStop.emoji}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 9, fontWeight: 800, color: "#8d98a7" }}>{reachedIdx === 0 ? L("СТАРТ", "START") : L("СЕЙЧАС", "NOW")}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#1d2735", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{JOURNEY_INFO[prevStop.id].flag} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}</div>
             </div>
-          )}
-          <div style={{ marginTop: journeyFinished ? 2 : 1, fontSize: 14, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {journeyFinished ? L("Кругосветка завершена! 🏆", "Around the world done! 🏆") : `${L("Дальше", "Next")}: ${JOURNEY_INFO[nextStop.id].flag} ${nextStop.name[lang === "ru" ? 0 : 1]}`}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0, flexDirection: "row-reverse", textAlign: "right" }}>
+            <span style={{ width: 40, height: 40, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: "#fff", fontSize: 22, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{nextStop.emoji}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 9, fontWeight: 800, color: "#8d98a7" }}>{L("ДАЛЬШЕ", "NEXT")}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#1d2735", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{JOURNEY_INFO[nextStop.id].flag} {nextStop.name[lang === "ru" ? 0 : 1]}</div>
+            </div>
           </div>
         </div>
-        <span style={{ color: "#99a2af", fontSize: 18 }}>›</span>
-      </div>
+      )}
       <div style={{ height: 7, margin: "11px 0 6px", borderRadius: 7, background: "rgba(49,93,168,.12)", overflow: "hidden" }}>
         <div style={{ width: `${legPercent}%`, height: "100%", borderRadius: 7, background: "linear-gradient(90deg,#5b8ee6,#4fc36d)", transition: "width .4s" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#6b7a90" }}>
-        <span>{prevStop.emoji} {legPercent}%</span>
+        <span>{legPercent}%</span>
         <span>{journeyFinished ? L("Всего шагов", "Total steps") + ": " + lifetimeSteps.toLocaleString(locale) : L(`ещё ${stepsToNext.toLocaleString(locale)} шагов`, `${stepsToNext.toLocaleString(locale)} steps to go`)}</span>
       </div>
     </button>
@@ -4107,9 +4142,16 @@ const home = (
               return (
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ position: "relative", height: 270, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
-                    <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
+                    {here.id === "odesa" ? (
+                      <span aria-hidden="true" style={{ position: "absolute", right: 10, top: 52 }}><SeasideHotel size={172} /></span>
+                    ) : (
+                      <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
+                    )}
+                    {here.id === "odesa" && (
+                      <span aria-hidden="true" style={{ position: "absolute", zIndex: 3, left: "40%", bottom: 3, fontSize: 50, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
+                    )}
                     {JOURNEY_EXTRA[here.id] && (
-                      <span aria-hidden="true" className="pet-anim" style={{ position: "absolute", left: "38%", top: 138, fontSize: 58, lineHeight: 1, opacity: 0.95, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
+                      <span aria-hidden="true" className="pet-anim" style={{ position: "absolute", left: "30%", top: 128, fontSize: 58, lineHeight: 1, opacity: 0.95, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
                     )}
                     <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34, width: "100%", height: 92, opacity: 0.55 }}>
                       <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
