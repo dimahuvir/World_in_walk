@@ -12,6 +12,7 @@ const WEEK_DAYS = {
 const paths = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
   chart: <><path d="M4 19V5M4 19h17m-14-4 3-4 3 2 5-7"/></>,
+  market: <><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></>,
   gift: <><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8H8.5a2.5 2.5 0 1 1 2.5-2.5V8Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V8Z"/></>,
   user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
   flame: <path d="M12 22c4.5 0 7-3.2 7-7.1 0-3.2-2-5.5-4.8-7.9.2 2.2-.5 3.5-1.7 4.4.2-4.2-2.6-7.5-5.2-8.4.4 3.2-2.3 5.3-2.3 9.2C5 18.8 7.8 22 12 22Z"/>,
@@ -2953,8 +2954,8 @@ const home = (
   const rewards = (
     <>
       <div className="page-title">
-        <p className="eyebrow">{L("МОТИВАЦИЯ", "MOTIVATION")}</p>
-        <h2>{L("Награды", "Rewards")}</h2>
+        <p className="eyebrow">{L("МОНЕТЫ И КАРТЫ", "COINS & CARDS")}</p>
+        <h2>{L("Маркет", "Market")}</h2>
         <p>{L("1 монета за 100 шагов · XP за каждый шаг", "1 coin per 100 steps · XP for every step")}</p>
       </div>
       <div className="balance-card">
@@ -3064,42 +3065,6 @@ const home = (
         })}
       </div>
 
-      {coupons.length > 0 && (<>
-      <div className="section-heading compact">
-        <h3>{L("Мои купоны", "My coupons")}</h3>
-      </div>
-      <div className="coupon-tabs" style={{ flexWrap: "wrap" }}>
-        <button className={couponFilter === "all" ? "active" : ""} onClick={() => setCouponFilter("all")}>
-          {L("Все", "All")} ({coupons.length})
-        </button>
-        <button className={couponFilter === "unused" ? "active" : ""} onClick={() => setCouponFilter("unused")}>
-          {L("Не использованы", "Unused")} ({coupons.filter((coupon) => coupon.status === "unused").length})
-        </button>
-        <button className={couponFilter === "used" ? "active" : ""} onClick={() => setCouponFilter("used")}>
-          {L("Использованы", "Used")} ({coupons.filter((coupon) => coupon.status === "used").length})
-        </button>
-      </div>
-      <div className="coupon-list">
-        {filteredCoupons.length === 0 ? (
-          <div className="empty-coupon">{L("Купонов пока нет", "No coupons yet")}</div>
-        ) : (
-          filteredCoupons.map((coupon) => (
-            <div className={`coupon-card ${coupon.status}`} key={coupon.id}>
-              <span className="coupon-icon">{coupon.status === "used" ? "✓" : "●"}</span>
-              <div>
-                <b>{coupon.title}</b>
-                <small>
-                  {coupon.status === "used" ? L("Использован", "Used") : L("Не использован", "Unused")} · {coupon.createdAt}
-                </small>
-              </div>
-              {coupon.status === "unused" && (
-                <button onClick={() => useCoupon(coupon.id)}>{L("Использовать", "Use")}</button>
-              )}
-            </div>
-          ))
-        )}
-      </div>
-      </>)}
     </>
   );
 
@@ -3113,21 +3078,21 @@ const home = (
         : undefined;
     const toNext = tier === 0 ? GOLD_AT - count : tier === 1 ? DIAMOND_AT - count : 0;
     return (
-      <article className={`goal-card ${card.tone}`} key={card.steps} style={tierStyle}>
+      <article className={`goal-card ${card.tone}`} key={card.steps} style={{ ...tierStyle, display: "flex", flexDirection: "column", padding: "12px 11px 11px", borderRadius: 22, minWidth: 0 }}>
         <div className="goal-card-top">
           <span className="goal-medal">WW</span>
           <span className="goal-card-steps">
             {card.steps >= 20000 ? "MAX" : `${card.steps.toLocaleString(locale)} ${L("шагов", "steps")}`}
           </span>
         </div>
-        <div className="goal-card-sneakers" style={{ height: 170, margin: "4px 0 6px", alignItems: "center", position: "relative" }}>
-          <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 190, height: 190, marginLeft: -95, marginTop: -95, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,.18) 55%,rgba(255,255,255,0) 72%)" }} />
-          <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 8, width: 130, height: 14, marginLeft: -65, borderRadius: "50%", background: "rgba(0,0,0,.22)", filter: "blur(4px)" }} />
-          <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} style={{ position: "relative", width: "100%", maxWidth: 270, height: 160, transform: "rotate(-4deg)" }} />
+        <div className="goal-card-sneakers" style={{ height: 112, margin: "6px 0 6px", alignItems: "center", position: "relative" }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 130, height: 130, marginLeft: -65, marginTop: -65, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,.18) 55%,rgba(255,255,255,0) 72%)" }} />
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 4, width: 90, height: 10, marginLeft: -45, borderRadius: "50%", background: "rgba(0,0,0,.22)", filter: "blur(4px)" }} />
+          <img className={`goal-footwear ${card.assetClass || ""}`} src={card.asset} alt={L("Крылатая обувь", "Winged footwear")} style={{ position: "relative", width: "100%", maxWidth: 170, height: 106, transform: "rotate(-4deg)" }} />
         </div>
-        <h3>{card.title}</h3>
-        <p>{card.subtitle}</p>
-        <b>{tier === 2 ? L("💎 Алмазная карточка", "💎 Diamond card") : tier === 1 ? L("🥇 Золотая карточка", "🥇 Golden card") : L("Цель выполнена", "Goal completed")}</b>
+        <h3 style={{ fontSize: 14, lineHeight: 1.2 }}>{card.title}</h3>
+        <p style={{ margin: "3px 0 7px", fontSize: 9.5 }}>{card.subtitle}</p>
+        <b style={{ fontSize: 9 }}>{tier === 2 ? L("💎 Алмазная карточка", "💎 Diamond card") : tier === 1 ? L("🥇 Золотая карточка", "🥇 Golden card") : L("Цель выполнена", "Goal completed")}</b>
         {count > 0 && (
           <div style={{ marginTop: 8, padding: "5px 9px", borderRadius: 9, background: "rgba(255,255,255,.55)", color: "#1d2735", fontSize: 10, fontWeight: 800, textAlign: "center" }}>
             {L(`Получена ${count} ${timesWord(count)}`, `Earned ${count}×`)}
@@ -3177,10 +3142,10 @@ const home = (
       </div>
 
       {collectionTab === "cards" && (
-      <div className="collection-grid">
+      <div className="collection-grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {goalCards.filter((card) => claimedGoals.includes(card.steps)).map((card) => renderGoalCard(card, goalCounts[card.steps] || 1))}
         {claimedGoals.length === 0 && (
-          <div className="empty-coupon">
+          <div className="empty-coupon" style={{ gridColumn: "1 / -1" }}>
             {L("Выполни первую цель — здесь появится твоя карточка", "Complete your first goal and your card will appear here")}
           </div>
         )}
@@ -3612,7 +3577,7 @@ const home = (
           {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
         </button>
       )}
-      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-spin{to{transform:rotate(360deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}}"}</style>
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:translateX(0) scaleX(1)}22%{transform:translateX(24px) scaleX(1)}28%{transform:translateX(24px) scaleX(-1)}58%{transform:translateX(-8px) scaleX(-1)}64%{transform:translateX(-8px) scaleX(1)}} @keyframes wiw-wander-big{0%,100%{transform:translateX(0) scaleX(1)}20%{transform:translateX(80px) scaleX(1)}26%{transform:translateX(80px) scaleX(-1)}56%{transform:translateX(-80px) scaleX(-1)}62%{transform:translateX(-80px) scaleX(1)}} @keyframes wiw-spin{to{transform:rotate(360deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}} @keyframes wiw-neon{0%,100%{box-shadow:0 0 0 2px #c9f25c,0 0 10px 1px rgba(201,242,92,.7),inset 0 0 8px rgba(201,242,92,.3)}50%{box-shadow:0 0 0 2px #dfff7a,0 0 18px 3px rgba(201,242,92,.95),inset 0 0 12px rgba(201,242,92,.5)}} .bottom-nav button{margin:7px 4px;border-radius:16px;transition:box-shadow .2s} .bottom-nav button.active,.bottom-nav button:active{box-shadow:0 0 0 2px #c9f25c,0 0 14px 2px rgba(201,242,92,.8),inset 0 0 10px rgba(201,242,92,.35);animation:wiw-neon 1.8s ease-in-out infinite} @media (prefers-reduced-motion: reduce){.bottom-nav button.active{animation:none}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
@@ -4228,7 +4193,7 @@ const home = (
         {[
           ["home", L("Сегодня", "Today"), "home"],
           ["stats", L("Статистика", "Stats"), "chart"],
-          ["rewards", L("Награды", "Rewards"), "gift"],
+          ["rewards", L("Маркет", "Market"), "market"],
           ["books", L("Коллекция", "Collection"), "book"],
           ["profile", L("Профиль", "Profile"), "user"],
         ].map(([id, label, icon]) => (
