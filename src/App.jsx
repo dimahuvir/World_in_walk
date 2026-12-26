@@ -380,19 +380,23 @@ function Pet3D({ stage = 1, size = 80, sway = true, children }) {
   const s = Math.max(0, Math.min(4, stage));
   const r = [0, 22, 25, 28, 30][s];
   const cy = 62 - (s >= 3 ? 2 : 0);
-  const layers = [-0.15, -0.115, -0.08, -0.045];
-  const dark = shadeHex(PET_BODY[s], -0.38);
+  const depth = 0.26 * size;
+  const count = 16;
+  // купол из срезов: чем глубже, тем меньше радиус (как половинка шара) и темнее цвет — сбоку виден круглый бок, а не стопка кругов
+  const slices = Array.from({ length: count }, (_, i) => {
+    const t = (i + 1) / (count + 1);
+    return { z: -t * depth, k: Math.sqrt(1 - t * t), color: shadeHex(s === 0 ? "#f1dfb4" : PET_BODY[s], -0.04 - 0.3 * t) };
+  });
   return (
     <span className="pet-anim" style={{ display: "block", position: "relative", width: size, height: size, transformStyle: "preserve-3d", animation: sway ? "wiw-sway 7s ease-in-out infinite" : undefined }}>
-      {layers.map((z, i) => (
-        <svg key={i} viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transform: `translateZ(${Math.round(z * size)}px)` }}>
+      {slices.map((slice, i) => (
+        <svg key={i} viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transform: `translateZ(${slice.z.toFixed(1)}px)` }}>
           {s === 0
-            ? <path d="M50 12C68 12 79 44 79 62c0 17-12 28-29 28S21 79 21 62C21 44 32 12 50 12z" fill={shadeHex("#e8d3a4", -0.1 * (i + 1))} />
-            : <ellipse cx="50" cy={cy} rx={r} ry={r * 1.02} fill={shadeHex(PET_BODY[s], -0.1 - i * 0.04)} />}
+            ? <g transform={`translate(50 56) scale(${slice.k.toFixed(3)}) translate(-50 -56)`}><path d="M50 12C68 12 79 44 79 62c0 17-12 28-29 28S21 79 21 62C21 44 32 12 50 12z" fill={slice.color} /></g>
+            : <ellipse cx="50" cy={cy} rx={r * slice.k} ry={r * 1.02 * slice.k} fill={slice.color} />}
         </svg>
       ))}
       <span style={{ display: "block", position: "relative", transform: "translateZ(0.5px)" }}>{children}</span>
-      <span style={{ display: "none" }}>{dark}</span>
     </span>
   );
 }
@@ -845,7 +849,10 @@ EVENTS.forEach((event) => {
 
 // Путешествие по миру: все реальные шаги складываются в маршрут. steps — сколько всего шагов нужно до города.
 const JOURNEY = [
-  { id: "moscow", emoji: "🏠", name: ["Москва (старт)", "Moscow (start)"], steps: 0, coins: 0 },
+  { id: "odesa", emoji: "⚓", name: ["Одесса (старт)", "Odesa (start)"], steps: 0, coins: 0 },
+  { id: "kyiv", emoji: "⛪", name: ["Киев", "Kyiv"], steps: 6000, coins: 5 },
+  { id: "minsk", emoji: "📚", name: ["Минск", "Minsk"], steps: 13000, coins: 6 },
+  { id: "moscow", emoji: "🏰", name: ["Москва", "Moscow"], steps: 20000, coins: 8 },
   { id: "spb", emoji: "🌉", name: ["Санкт-Петербург", "Saint Petersburg"], steps: 30000, coins: 10 },
   { id: "helsinki", emoji: "⛴️", name: ["Хельсинки", "Helsinki"], steps: 70000, coins: 10 },
   { id: "stockholm", emoji: "👑", name: ["Стокгольм", "Stockholm"], steps: 120000, coins: 12 },
@@ -867,17 +874,17 @@ const JOURNEY = [
   { id: "rio", emoji: "🎭", name: ["Рио-де-Жанейро", "Rio de Janeiro"], steps: 4100000, coins: 45 },
   { id: "cape", emoji: "🐧", name: ["Кейптаун", "Cape Town"], steps: 4800000, coins: 45 },
   { id: "cairo", emoji: "🐪", name: ["Каир", "Cairo"], steps: 5500000, coins: 50 },
-  { id: "finish", emoji: "🏆", name: ["Москва — кругосветка завершена!", "Moscow — around the world!"], steps: 6300000, coins: 100 },
+  { id: "finish", emoji: "🏆", name: ["Одесса — кругосветка завершена!", "Odesa — around the world!"], steps: 6300000, coins: 100 },
 ];
 
 // Оформление путешествия: регионы, флаги и интересные факты о городах
 const JOURNEY_REGIONS = [
   { from: 0, name: ["Европа", "Europe"], emoji: "🌍", from_c: "#6c91da", to_c: "#315da8" },
-  { from: 10, name: ["Азия", "Asia"], emoji: "🌏", from_c: "#ffa35b", to_c: "#d9486f" },
-  { from: 16, name: ["Австралия", "Australia"], emoji: "🦘", from_c: "#4ad6aa", to_c: "#1f8aa8" },
-  { from: 17, name: ["Америка", "Americas"], emoji: "🌎", from_c: "#b894ff", to_c: "#6a3fd0" },
-  { from: 20, name: ["Африка", "Africa"], emoji: "🐘", from_c: "#ffd04a", to_c: "#e0801f" },
-  { from: 22, name: ["Финиш", "Finish"], emoji: "🏆", from_c: "#ffe27a", to_c: "#c4871a" },
+  { from: 13, name: ["Азия", "Asia"], emoji: "🌏", from_c: "#ffa35b", to_c: "#d9486f" },
+  { from: 19, name: ["Австралия", "Australia"], emoji: "🦘", from_c: "#4ad6aa", to_c: "#1f8aa8" },
+  { from: 20, name: ["Америка", "Americas"], emoji: "🌎", from_c: "#b894ff", to_c: "#6a3fd0" },
+  { from: 23, name: ["Африка", "Africa"], emoji: "🐘", from_c: "#ffd04a", to_c: "#e0801f" },
+  { from: 25, name: ["Финиш", "Finish"], emoji: "🏆", from_c: "#ffe27a", to_c: "#c4871a" },
 ];
 const journeyRegionOf = (index) => {
   let found = 0;
@@ -886,8 +893,23 @@ const journeyRegionOf = (index) => {
   });
   return found;
 };
+// Сцена города: цвета неба и земли + достопримечательность (эмодзи). Если положить фото в public/cities/<id>.jpg — оно покажется вместо рисунка.
+const JOURNEY_SCENE = {
+  odesa: ["#5ec8ff", "#ffe6b0", "#2b7fb8"], kyiv: ["#ffd86b", "#ff9ec0", "#3b6b4a"], minsk: ["#8fb8ff", "#e8f0ff", "#4a6a8a"],
+  moscow: ["#ff8a6b", "#ffd1a0", "#7a2f3a"], spb: ["#a58cff", "#ffc4a0", "#2f3a6b"], helsinki: ["#7fd0ff", "#e6f6ff", "#3b6a8a"],
+  stockholm: ["#ffb36b", "#ffe6a8", "#2f5f7a"], berlin: ["#7aa2d8", "#e0e6f0", "#3a4658"], paris: ["#ff9ec7", "#ffd9a8", "#3a3f6b"],
+  london: ["#9aa8bd", "#dfe5ee", "#3a4150"], rome: ["#ffb347", "#ffe0a0", "#8a4a2a"], athens: ["#5fc8ff", "#fff0c4", "#a89f88"],
+  istanbul: ["#ff8f6b", "#ffd36b", "#3a2f5a"], dubai: ["#ffcf6b", "#8fd8ff", "#8a6a3a"], delhi: ["#ff9a5b", "#ffe0a0", "#7a3a2a"],
+  bangkok: ["#ffc86b", "#7fe0c0", "#2a6a4a"], singapore: ["#5fd0ff", "#b8ffd8", "#1f6a5a"], beijing: ["#ff7a7a", "#ffd9a8", "#6a2a2a"],
+  tokyo: ["#ffa0d0", "#c8e6ff", "#3a3a6a"], sydney: ["#4ad6ff", "#ffe6c0", "#2a6a8a"], la: ["#ffa04a", "#ff6b9a", "#2a2a5a"],
+  nyc: ["#6a8aff", "#ffc08a", "#1f2a4a"], rio: ["#5fe0ff", "#ffe08a", "#2a7a4a"], cape: ["#ff9a6b", "#6ad0ff", "#3a5a4a"],
+  cairo: ["#ffcf6b", "#ffe9b0", "#a0702a"], finish: ["#ffe27a", "#ff9ec0", "#7a4a1a"],
+};
 const JOURNEY_INFO = {
-  moscow: { flag: "🇷🇺", fact: ["Здесь твой путь начался: первый шаг — самый важный.", "Your journey starts here: the first step matters most."] },
+  odesa: { flag: "🇺🇦", fact: ["Потёмкинская лестница — 192 ступени, и она кажется то короче, то длиннее.", "The Potemkin Stairs have 192 steps and look longer from the bottom."] },
+  kyiv: { flag: "🇺🇦", fact: ["Киево-Печерская лавра основана в 1051 году.", "Kyiv Pechersk Lavra was founded in 1051."] },
+  minsk: { flag: "🇧🇾", fact: ["Национальная библиотека похожа на огромный сверкающий бриллиант.", "The National Library looks like a giant sparkling diamond."] },
+  moscow: { flag: "🇷🇺", fact: ["Стены Московского Кремля из красного кирпича стоят больше 500 лет.", "The red-brick walls of the Moscow Kremlin are over 500 years old."] },
   spb: { flag: "🇷🇺", fact: ["Город стоит на островах дельты Невы, а мостов в нём больше трёхсот.", "The city stands on islands of the Neva delta, with over three hundred bridges."] },
   helsinki: { flag: "🇫🇮", fact: ["В Финляндии почти столько же саун, сколько жителей.", "Finland has almost as many saunas as people."] },
   stockholm: { flag: "🇸🇪", fact: ["В музее «Васа» стоит боевой корабль 1628 года, поднятый со дна.", "The Vasa museum shows a warship from 1628 raised from the seabed."] },
@@ -1163,7 +1185,17 @@ export default function App() {
   });
   const [levelAwarded, setLevelAwarded] = useState(() => Number(localStorage.getItem("wiw_level_awarded")) || 1);
   const [tierAwarded, setTierAwarded] = useState(() => readJson("wiw_goal_tiers", null) || Object.fromEntries(Object.entries(goalCounts).map(([step, count]) => [step, tierOf(count)])));
-  const [journeyReached, setJourneyReached] = useState(() => Number(localStorage.getItem("wiw_journey_reached")) || 0);
+  const [journeyReached, setJourneyReached] = useState(() => {
+    const raw = Number(localStorage.getItem("wiw_journey_reached")) || 0;
+    // маршрут стал длиннее на 3 города в начале: сдвигаем сохранённый прогресс, чтобы награды не повторялись
+    if (localStorage.getItem("wiw_journey_v") !== "2") {
+      localStorage.setItem("wiw_journey_v", "2");
+      const shifted = raw > 0 ? raw + 3 : raw;
+      localStorage.setItem("wiw_journey_reached", String(shifted));
+      return shifted;
+    }
+    return raw;
+  });
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyCity, setJourneyCity] = useState("");
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
@@ -3629,7 +3661,7 @@ const home = (
           {L(`Пропустить все (${(newCards.length ? 1 : 0) + newUnlocks.length})`, `Skip all (${(newCards.length ? 1 : 0) + newUnlocks.length})`)}
         </button>
       )}
-      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:perspective(520px) translateX(0) rotateY(0deg)}22%{transform:perspective(520px) translateX(24px) rotateY(0deg)}30%{transform:perspective(520px) translateX(24px) rotateY(180deg)}58%{transform:perspective(520px) translateX(-8px) rotateY(180deg)}66%{transform:perspective(520px) translateX(-8px) rotateY(360deg)}} @keyframes wiw-wander-big{0%,100%{transform:perspective(700px) translateX(0) rotateY(0deg)}20%{transform:perspective(700px) translateX(80px) rotateY(0deg)}28%{transform:perspective(700px) translateX(80px) rotateY(180deg)}56%{transform:perspective(700px) translateX(-80px) rotateY(180deg)}64%{transform:perspective(700px) translateX(-80px) rotateY(360deg)}} @keyframes wiw-sway{0%,100%{transform:perspective(600px) rotateY(-16deg)}50%{transform:perspective(600px) rotateY(16deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}} @keyframes wiw-neon{0%,100%{box-shadow:0 0 0 2px #c9f25c,0 0 10px 1px rgba(201,242,92,.7),inset 0 0 8px rgba(201,242,92,.3)}50%{box-shadow:0 0 0 2px #dfff7a,0 0 18px 3px rgba(201,242,92,.95),inset 0 0 12px rgba(201,242,92,.5)}} .bottom-nav button{margin:7px 4px;border-radius:16px;transition:box-shadow .2s} .bottom-nav button.active,.bottom-nav button:active{box-shadow:0 0 0 2px #c9f25c,0 0 14px 2px rgba(201,242,92,.8),inset 0 0 10px rgba(201,242,92,.35);animation:wiw-neon 1.8s ease-in-out infinite} @media (prefers-reduced-motion: reduce){.bottom-nav button.active{animation:none}}"}</style>
+      <style>{"@keyframes wiw-pop{0%{transform:scale(.6) translateY(30px);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}} @keyframes wiw-wander{0%,100%{transform:perspective(520px) translateX(0) rotateY(0deg)}22%{transform:perspective(520px) translateX(24px) rotateY(0deg)}30%{transform:perspective(520px) translateX(24px) rotateY(180deg)}58%{transform:perspective(520px) translateX(-8px) rotateY(180deg)}66%{transform:perspective(520px) translateX(-8px) rotateY(360deg)}} @keyframes wiw-wander-big{0%,100%{transform:perspective(700px) translateX(0) rotateY(0deg)}20%{transform:perspective(700px) translateX(80px) rotateY(0deg)}28%{transform:perspective(700px) translateX(80px) rotateY(180deg)}56%{transform:perspective(700px) translateX(-80px) rotateY(180deg)}64%{transform:perspective(700px) translateX(-80px) rotateY(360deg)}} @keyframes wiw-sway{0%,100%{transform:perspective(700px) rotateY(-14deg)}50%{transform:perspective(700px) rotateY(14deg)}} @keyframes wiw-foil{0%,25%{transform:translateX(0)}70%,100%{transform:translateX(190px)}} @keyframes wiw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} @keyframes wiw-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}} @keyframes wiw-breathe-slow{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985)}} @keyframes wiw-droop{0%,100%{transform:rotate(-2deg) scale(1,.985)}50%{transform:rotate(-4deg) scale(1,.97)}} @keyframes wiw-tilt{0%,45%,100%{transform:rotate(0)}55%,70%{transform:rotate(-5deg)}80%,92%{transform:rotate(4deg)}} @keyframes wiw-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}} @keyframes wiw-look{0%,100%{transform:translateX(0)}20%{transform:translateX(1.7px)}55%{transform:translateX(-1.7px)}75%{transform:translateX(0)}} @keyframes wiw-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}} @keyframes wiw-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}} @keyframes wiw-step{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}} @keyframes wiw-waddle{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2.5px)}} @keyframes wiw-wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}} @keyframes wiw-wobble-fast{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}} @keyframes wiw-zfloat{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(6px,-14px);opacity:0}} @keyframes wiw-heart{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-22px) scale(1.1);opacity:0}} @keyframes wiw-hop-small{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-5px) scale(.98,1.03)}60%{transform:translateY(0) scale(1.03,.97)}} @keyframes wiw-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}} @keyframes wiw-chirp{0%,70%,100%{transform:scaleY(1)}80%{transform:scaleY(1.6)}90%{transform:scaleY(1)}} @keyframes wiw-twinkle{0%,100%{opacity:.35}50%{opacity:1}} @keyframes wiw-tear{0%{transform:translateY(-1px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}} @keyframes wiw-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}} @media (prefers-reduced-motion: reduce){.pet-anim{animation:none!important}} @keyframes wiw-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(.96,1.04)}100%{transform:translateY(0) scale(1)}} @keyframes wiw-neon{0%,100%{box-shadow:0 0 0 2px #c9f25c,0 0 10px 1px rgba(201,242,92,.7),inset 0 0 8px rgba(201,242,92,.3)}50%{box-shadow:0 0 0 2px #dfff7a,0 0 18px 3px rgba(201,242,92,.95),inset 0 0 12px rgba(201,242,92,.5)}} .bottom-nav button{margin:7px 4px;border-radius:16px;transition:box-shadow .2s} .bottom-nav button.active,.bottom-nav button:active{box-shadow:0 0 0 2px #c9f25c,0 0 14px 2px rgba(201,242,92,.8),inset 0 0 10px rgba(201,242,92,.35);animation:wiw-neon 1.8s ease-in-out infinite} @media (prefers-reduced-motion: reduce){.bottom-nav button.active{animation:none}}"}</style>
       {showDaily && (
         <div style={{ position: "fixed", inset: 0, zIndex: 85, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(320px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#25418a,#1b2f66)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
@@ -4061,42 +4093,52 @@ const home = (
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "14px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
             {(() => {
-              const region = JOURNEY_REGIONS[journeyRegionOf(journeyFinished ? JOURNEY.length - 1 : reachedIdx + 1)];
               const worldPercent = Math.min(100, (lifetimeSteps / JOURNEY[JOURNEY.length - 1].steps) * 100);
               const here = JOURNEY[reachedIdx];
+              const scene = JOURNEY_SCENE[here.id] || ["#6c91da", "#e6efff", "#315da8"];
+              const petX = 4 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * 0.58;
               return (
-                <div style={{ marginBottom: 16, padding: "16px 16px 14px", borderRadius: 24, color: "#fff", background: `linear-gradient(135deg,${region.from_c},${region.to_c})`, boxShadow: "0 10px 24px rgba(40,60,120,.28)", overflow: "hidden", position: "relative" }}>
-                  <div aria-hidden="true" style={{ position: "absolute", right: -18, top: -22, fontSize: 120, opacity: 0.16 }}>{region.emoji}</div>
-                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.8 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
-                    <span style={{ width: 62, height: 62, display: "grid", placeItems: "center", borderRadius: 20, background: "rgba(255,255,255,.22)", fontSize: 34 }}>{here.emoji}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.2 }}>{JOURNEY_INFO[here.id].flag} {here.name[lang === "ru" ? 0 : 1]}</div>
-                      <div style={{ marginTop: 3, fontSize: 11, opacity: 0.85 }}>
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ position: "relative", height: 270, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
+                    <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
+                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34, width: "100%", height: 92, opacity: 0.55 }}>
+                      <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
+                    </svg>
+                    <img src={`/cities/${here.id}.jpg`} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                    <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 38%,rgba(0,0,0,0) 70%,rgba(0,0,0,.25) 100%)" }} />
+                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 40, background: `linear-gradient(180deg,${scene[2]},${scene[2]}cc)` }} />
+                    <div style={{ position: "absolute", left: 16, top: 14, right: 16, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,.45)" }}>
+                      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.9 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
+                      <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[here.id].flag} {here.name[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ marginTop: 3, fontSize: 12, opacity: 0.95 }}>
                         {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
                       </div>
                     </div>
-                  </div>
-                  {!journeyFinished && (
-                    <div style={{ position: "relative", marginTop: 22 }}>
-                      <div style={{ position: "absolute", left: `${Math.min(92, Math.max(0, legPercent))}%`, bottom: 8, width: 44, marginLeft: -22, transition: "left .6s" }}>
-                        <PetArt stage={Math.max(1, petStage)} mood="happy" size={44} active outfit={petOutfit} />
-                      </div>
-                      <div style={{ height: 10, borderRadius: 10, background: "rgba(255,255,255,.28)", overflow: "hidden" }}>
-                        <div style={{ width: `${legPercent}%`, height: "100%", borderRadius: 10, background: "#c9f25c" }} />
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 10, opacity: 0.9 }}>
-                        <span>{legPercent}%</span>
-                        <span>{L(`ещё ${stepsToNext.toLocaleString(locale)} шагов · ≈ ${(stepsToNext * 0.00072).toFixed(0)} км`, `${stepsToNext.toLocaleString(locale)} steps · ≈ ${(stepsToNext * 0.00072).toFixed(0)} km to go`)}</span>
-                      </div>
+                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 14, width: 124, transition: "left .8s", transformStyle: "preserve-3d" }}>
+                      <Pet3D stage={Math.max(1, petStage)} size={124}>
+                        <PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />
+                      </Pet3D>
                     </div>
-                  )}
-                  <div style={{ marginTop: 12, padding: "8px 10px", borderRadius: 12, background: "rgba(255,255,255,.16)", fontSize: 11 }}>
-                    🌍 {L("Весь маршрут", "Whole route")}: {worldPercent.toFixed(1)}%
-                    <div style={{ marginTop: 5, display: "flex", gap: 3 }}>
-                      {JOURNEY.map((stop, i) => (
-                        <span key={stop.id} style={{ flex: 1, height: 6, borderRadius: 3, background: i <= reachedIdx ? "#c9f25c" : "rgba(255,255,255,.3)" }} />
-                      ))}
+                  </div>
+                  <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+                    {!journeyFinished && (
+                      <>
+                        <div style={{ height: 10, borderRadius: 10, background: "#e6e9f0", overflow: "hidden" }}>
+                          <div style={{ width: `${legPercent}%`, height: "100%", borderRadius: 10, background: "linear-gradient(90deg,#5b8ee6,#c9f25c)" }} />
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 10, color: "#6b7a90" }}>
+                          <span>{legPercent}%</span>
+                          <span>{L(`ещё ${stepsToNext.toLocaleString(locale)} шагов · ≈ ${(stepsToNext * 0.00072).toFixed(0)} км`, `${stepsToNext.toLocaleString(locale)} steps · ≈ ${(stepsToNext * 0.00072).toFixed(0)} km to go`)}</span>
+                        </div>
+                      </>
+                    )}
+                    <div style={{ marginTop: journeyFinished ? 0 : 10, fontSize: 11, color: "#44546b" }}>
+                      🌍 {L("Весь маршрут", "Whole route")}: {worldPercent.toFixed(1)}%
+                      <div style={{ marginTop: 5, display: "flex", gap: 3 }}>
+                        {JOURNEY.map((stop, i) => (
+                          <span key={stop.id} style={{ flex: 1, height: 6, borderRadius: 3, background: i <= reachedIdx ? "#4fc36d" : "#e1e6ee" }} />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
