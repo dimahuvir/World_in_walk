@@ -100,15 +100,25 @@ jobs:
           cat > android/app/src/main/res/drawable/ww_sneakers.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#d9f2e6" android:pathData="M14.0,0.0L94.0,0.0Q108.0,0.0 108.0,14.0L108.0,94.0Q108.0,108.0 94.0,108.0L14.0,108.0Q0.0,108.0 0.0,94.0L0.0,14.0Q0.0,0.0 14.0,0.0Z"/>
-            <path android:fillColor="#c8f467" android:pathData="M26.0,95.0L82.0,95.0L82.0,100.0L26.0,100.0Z"/>
+            <group android:pivotX="54" android:pivotY="52" android:scaleX="0.84" android:scaleY="0.84">
             <group android:pivotX="27.00" android:pivotY="62.00" android:rotation="-24">
               <path android:fillColor="#f3b73e" android:pathData="M16.50,62.00a10.50,17.00 0 1,0 21.00,0a10.50,17.00 0 1,0 -21.00,0z"/>
             </group>
             <group android:pivotX="81.00" android:pivotY="62.00" android:rotation="24">
               <path android:fillColor="#f3b73e" android:pathData="M70.50,62.00a10.50,17.00 0 1,0 21.00,0a10.50,17.00 0 1,0 -21.00,0z"/>
             </group>
-            <path android:strokeColor="#ff9a3c" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M43.0,86.0L43.0,93.0M39.0,93.0L47.0,93.0"/>
-            <path android:strokeColor="#ff9a3c" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M65.0,86.0L65.0,93.0M61.0,93.0L69.0,93.0"/>
+            <group android:pivotX="54" android:scaleX="1">
+              <path android:strokeColor="#ff9a3c" android:strokeWidth="3.00" android:strokeLineCap="round" android:pathData="M40.0,86.0 L40.0,91.0"/>
+              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="1.00" android:strokeLineJoin="round" android:pathData="M31.0,97.0 Q31.0,90.0 37.0,89.5 L45.0,89.5 Q49.5,90.0 50.0,97.0 Z"/>
+              <path android:strokeColor="#6b91dc" android:strokeWidth="1.80" android:strokeLineCap="round" android:pathData="M32.5,94.5 L41.0,92.3"/>
+              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="0.70" android:pathData="M30.0,96.0 L50.5,96.0 Q51.5,100.5 48.0,101.0 L32.0,101.0 Q29.0,100.5 30.0,96.0 Z"/>
+            </group>
+            <group android:pivotX="54" android:scaleX="-1">
+              <path android:strokeColor="#ff9a3c" android:strokeWidth="3.00" android:strokeLineCap="round" android:pathData="M40.0,86.0 L40.0,91.0"/>
+              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="1.00" android:strokeLineJoin="round" android:pathData="M31.0,97.0 Q31.0,90.0 37.0,89.5 L45.0,89.5 Q49.5,90.0 50.0,97.0 Z"/>
+              <path android:strokeColor="#6b91dc" android:strokeWidth="1.80" android:strokeLineCap="round" android:pathData="M32.5,94.5 L41.0,92.3"/>
+              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="0.70" android:pathData="M30.0,96.0 L50.5,96.0 Q51.5,100.5 48.0,101.0 L32.0,101.0 Q29.0,100.5 30.0,96.0 Z"/>
+            </group>
             <path android:fillColor="#ffc94a" android:pathData="M25.00,59.00a29.00,29.50 0 1,0 58.00,0a29.00,29.50 0 1,0 -58.00,0z"/>
             <path android:fillColor="#fff3c9" android:pathData="M36.00,68.00a18.00,18.00 0 1,0 36.00,0a18.00,18.00 0 1,0 -36.00,0z"/>
             <path android:fillColor="#ffc94a" android:pathData="M49.60,28.00a4.40,9.00 0 1,0 8.80,0a4.40,9.00 0 1,0 -8.80,0z"/>
@@ -123,6 +133,7 @@ jobs:
             <path android:fillColor="#2b3347" android:pathData="M60.90,54.60a3.50,3.50 0 1,0 7.00,0a3.50,3.50 0 1,0 -7.00,0z"/>
             <path android:fillColor="#ffffff" android:pathData="M62.20,53.40a1.10,1.10 0 1,0 2.20,0a1.10,1.10 0 1,0 -2.20,0z"/>
             <path android:fillColor="#ff9a3c" android:pathData="M48.5,61.5L59.5,61.5L54.0,70.0Z"/>
+            </group>
           </vector>
           XML
           sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@drawable/ww_sneakers"#; s#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@drawable/ww_sneakers"#' android/app/src/main/AndroidManifest.xml
@@ -133,15 +144,24 @@ jobs:
           cat > android/app/src/main/res/drawable/splash.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
             <path android:fillColor="#f5f7fb" android:pathData="M0,0h288v288h-288z"/>
-            <path android:fillColor="#c8f467" android:pathData="M88.0,220.0L200.0,220.0L200.0,230.0L88.0,230.0Z"/>
             <group android:pivotX="90.00" android:pivotY="154.00" android:rotation="-24">
               <path android:fillColor="#f3b73e" android:pathData="M69.00,154.00a21.00,34.00 0 1,0 42.00,0a21.00,34.00 0 1,0 -42.00,0z"/>
             </group>
             <group android:pivotX="198.00" android:pivotY="154.00" android:rotation="24">
               <path android:fillColor="#f3b73e" android:pathData="M177.00,154.00a21.00,34.00 0 1,0 42.00,0a21.00,34.00 0 1,0 -42.00,0z"/>
             </group>
-            <path android:strokeColor="#ff9a3c" android:strokeWidth="7.20" android:strokeLineCap="round" android:pathData="M122.0,202.0L122.0,216.0M114.0,216.0L130.0,216.0"/>
-            <path android:strokeColor="#ff9a3c" android:strokeWidth="7.20" android:strokeLineCap="round" android:pathData="M166.0,202.0L166.0,216.0M158.0,216.0L174.0,216.0"/>
+            <group android:pivotX="108" android:scaleX="1">
+              <path android:strokeColor="#ff9a3c" android:strokeWidth="6.00" android:strokeLineCap="round" android:pathData="M80.0,172.0 L80.0,182.0"/>
+              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="2.00" android:strokeLineJoin="round" android:pathData="M62.0,194.0 Q62.0,180.0 74.0,179.0 L90.0,179.0 Q99.0,180.0 100.0,194.0 Z"/>
+              <path android:strokeColor="#6b91dc" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M65.0,189.0 L82.0,184.6"/>
+              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="1.40" android:pathData="M60.0,192.0 L101.0,192.0 Q103.0,201.0 96.0,202.0 L64.0,202.0 Q58.0,201.0 60.0,192.0 Z"/>
+            </group>
+            <group android:pivotX="108" android:scaleX="-1">
+              <path android:strokeColor="#ff9a3c" android:strokeWidth="6.00" android:strokeLineCap="round" android:pathData="M80.0,172.0 L80.0,182.0"/>
+              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="2.00" android:strokeLineJoin="round" android:pathData="M62.0,194.0 Q62.0,180.0 74.0,179.0 L90.0,179.0 Q99.0,180.0 100.0,194.0 Z"/>
+              <path android:strokeColor="#6b91dc" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M65.0,189.0 L82.0,184.6"/>
+              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="1.40" android:pathData="M60.0,192.0 L101.0,192.0 Q103.0,201.0 96.0,202.0 L64.0,202.0 Q58.0,201.0 60.0,192.0 Z"/>
+            </group>
             <path android:fillColor="#ffc94a" android:pathData="M86.00,148.00a58.00,59.00 0 1,0 116.00,0a58.00,59.00 0 1,0 -116.00,0z"/>
             <path android:fillColor="#fff3c9" android:pathData="M108.00,166.00a36.00,36.00 0 1,0 72.00,0a36.00,36.00 0 1,0 -72.00,0z"/>
             <path android:fillColor="#ffc94a" android:pathData="M135.20,86.00a8.80,18.00 0 1,0 17.60,0a8.80,18.00 0 1,0 -17.60,0z"/>
