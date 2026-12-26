@@ -2879,9 +2879,9 @@ export default function App() {
   };
   const healthButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: "auto", height: 34, padding: "0 12px", border: 0, borderBottom: 0, borderRadius: 11, fontSize: 15, fontWeight: 800, cursor: "pointer", boxSizing: "border-box" };
   const healthCard = (
-    <div style={{ margin: "0 0 14px", padding: "16px 16px 14px", borderRadius: 22, background: "#fff", border: "1px solid #e9edf2" }}>
+    <div style={{ margin: "0 0 12px", padding: "12px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
       <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".06em", color: "#8d98a7" }}>{L("ЗДОРОВЬЕ СЕГОДНЯ", "HEALTH TODAY")}</div>
-      <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eefaf3" }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#3c9a5a" }}>⏱️ {L("Активные минуты", "Active minutes")}</div>
           <div style={{ marginTop: 4, fontSize: 22, fontWeight: 800, color: "#1d2735" }}>
@@ -2912,14 +2912,12 @@ export default function App() {
           </div>
         </div>
       </div>
-      <div style={{ marginTop: 8, fontSize: 10, color: "#8d98a7", lineHeight: 1.4 }}>
-        {waterToday >= WATER_GOAL ? L("Норма воды на сегодня выполнена 💧", "Water goal reached today 💧") : L("Пей понемногу в течение дня. Это ориентир, а не медицинская рекомендация.", "Sip through the day. This is a guideline, not medical advice.")}
-      </div>
     </div>
   );
 
 const home = (
     <>
+
       <section className="hero-card">
         <div className="hero-top">
           <div>
@@ -2979,6 +2977,8 @@ const home = (
         </div>
       </section>
 
+      {healthCard}
+
       {summary && summary.total > 0 && (
         <button
           onClick={() => setWeekOpen(true)}
@@ -2995,20 +2995,32 @@ const home = (
         </button>
       )}
 
-      {eventCard}
 
-      {petCard}
 
+      <div style={{ display: "flex", gap: 8, margin: "0 0 12px" }}>
+        {[["🔥", streak], ["🎯", `${weekDoneCount}/7`], ["🪙", `+${coins}`]].map(([icon, value], index) => (
+          <div key={index} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px 8px", borderRadius: 14, background: "#fff", border: "1px solid #e9edf2", fontSize: 15, fontWeight: 800, color: "#1d2735" }}>
+            <span style={{ fontSize: 17 }}>{icon}</span>
+            {value}
+          </div>
+        ))}
+      </div>
       {journeyCard}
-
-      {fortuneCard}
-
+      {petCard}
+      {eventCard}
       {questsCard}
-
+      {fortuneCard}
       {chestCard}
-
       {levelCard}
-      {healthCard}
+
+      <div className="reminder-card">
+        <Icon name="bell" size={20} />
+        <div>
+          <b>{L("Время напоминания", "Reminder time")}</b>
+          <small>{L("Можно изменить в профиле", "Change it in Profile")}</small>
+        </div>
+        <strong>{reminderTime}</strong>
+      </div>
 
       <div className={`sensor-banner ${sensorState}`}>
         <span className="sensor-dot" />
@@ -3018,43 +3030,6 @@ const home = (
             {L("Открыть настройки", "Open settings")}
           </button>
         )}
-      </div>
-
-      <section className="section-heading">
-        <div>
-          <p className="eyebrow">{L("ПРОГРЕСС", "PROGRESS")}</p>
-          <h3>{L("Твоя активность", "Your activity")}</h3>
-        </div>
-        <button className="link-button" onClick={() => setActive("stats")}>
-          {L("Вся статистика", "View all stats")} <span>→</span>
-        </button>
-      </section>
-
-      <div className="streak-card">
-        <div className="streak-icon">
-          <Icon name="flame" size={25} />
-        </div>
-        <div>
-          <strong>{streak > 0 ? L(`Серия: ${streak} дн. подряд`, `${streak}-day streak`) : steps > 0 ? L("Активность началась", "Activity started") : L("Начни первый день", "Start your first day")}</strong>
-          <p>
-            {steps > 0
-              ? L("Продолжай ходить — прогресс сохраняется", "Keep walking — your progress is saved")
-              : L("Каждый шаг будет записан здесь", "Every step will be recorded here")}
-          </p>
-        </div>
-        <span className="streak-badge">+{coins}</span>
-      </div>
-
-      <section className="section-heading compact">
-        <h3>{L("Напоминание", "Reminder")}</h3>
-      </section>
-      <div className="reminder-card">
-        <Icon name="bell" size={20} />
-        <div>
-          <b>{L("Время напоминания", "Reminder time")}</b>
-          <small>{L("Можно изменить в профиле", "Change it in Profile")}</small>
-        </div>
-        <strong>{reminderTime}</strong>
       </div>
     </>
   );
