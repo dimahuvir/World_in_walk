@@ -849,7 +849,7 @@ EVENTS.forEach((event) => {
 
 // Путешествие по миру: все реальные шаги складываются в маршрут. steps — сколько всего шагов нужно до города.
 const JOURNEY = [
-  { id: "odesa", emoji: "⚓", name: ["Одесса (старт)", "Odesa (start)"], steps: 0, coins: 0 },
+  { id: "odesa", emoji: "🏨", name: ["Одесса (старт)", "Odesa (start)"], steps: 0, coins: 0 },
   { id: "kyiv", emoji: "⛪", name: ["Киев", "Kyiv"], steps: 6000, coins: 5 },
   { id: "minsk", emoji: "📚", name: ["Минск", "Minsk"], steps: 13000, coins: 6 },
   { id: "moscow", emoji: "🏰", name: ["Москва", "Moscow"], steps: 20000, coins: 8 },
@@ -905,6 +905,8 @@ const JOURNEY_SCENE = {
   nyc: ["#6a8aff", "#ffc08a", "#1f2a4a"], rio: ["#5fe0ff", "#ffe08a", "#2a7a4a"], cape: ["#ff9a6b", "#6ad0ff", "#3a5a4a"],
   cairo: ["#ffcf6b", "#ffe9b0", "#a0702a"], finish: ["#ffe27a", "#ff9ec0", "#7a4a1a"],
 };
+// Дополнительные детали на заднем плане сцены (например, корабль в море)
+const JOURNEY_EXTRA = { odesa: "🚢", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵" };
 const JOURNEY_INFO = {
   odesa: { flag: "🇺🇦", fact: ["Потёмкинская лестница — 192 ступени, и она кажется то короче, то длиннее.", "The Potemkin Stairs have 192 steps and look longer from the bottom."] },
   kyiv: { flag: "🇺🇦", fact: ["Киево-Печерская лавра основана в 1051 году.", "Kyiv Pechersk Lavra was founded in 1051."] },
@@ -2710,8 +2712,13 @@ export default function App() {
         <span style={{ width: 46, height: 46, flex: "none", display: "grid", placeItems: "center", borderRadius: 15, background: "#fff", fontSize: 25, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{nextStop.emoji}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: ".06em", color: "#7b8aa3" }}>{L("ПУТЕШЕСТВИЕ ПО МИРУ", "AROUND THE WORLD")}</div>
-          <div style={{ marginTop: 2, fontSize: 14, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {journeyFinished ? L("Кругосветка завершена! 🏆", "Around the world done! 🏆") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
+          {!journeyFinished && (
+            <div style={{ marginTop: 2, fontSize: 14, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {reachedIdx === 0 ? L("Старт", "Start") : L("Сейчас", "Now")}: {JOURNEY_INFO[prevStop.id].flag} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}
+            </div>
+          )}
+          <div style={{ marginTop: journeyFinished ? 2 : 1, fontSize: 14, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {journeyFinished ? L("Кругосветка завершена! 🏆", "Around the world done! 🏆") : `${L("Дальше", "Next")}: ${JOURNEY_INFO[nextStop.id].flag} ${nextStop.name[lang === "ru" ? 0 : 1]}`}
           </div>
         </div>
         <span style={{ color: "#99a2af", fontSize: 18 }}>›</span>
@@ -2720,7 +2727,7 @@ export default function App() {
         <div style={{ width: `${legPercent}%`, height: "100%", borderRadius: 7, background: "linear-gradient(90deg,#5b8ee6,#4fc36d)", transition: "width .4s" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#6b7a90" }}>
-        <span>{prevStop.emoji} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}</span>
+        <span>{prevStop.emoji} {legPercent}%</span>
         <span>{journeyFinished ? L("Всего шагов", "Total steps") + ": " + lifetimeSteps.toLocaleString(locale) : L(`ещё ${stepsToNext.toLocaleString(locale)} шагов`, `${stepsToNext.toLocaleString(locale)} steps to go`)}</span>
       </div>
     </button>
@@ -4101,6 +4108,9 @@ const home = (
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ position: "relative", height: 270, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
                     <span aria-hidden="true" style={{ position: "absolute", right: 8, top: 34, fontSize: 132, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
+                    {JOURNEY_EXTRA[here.id] && (
+                      <span aria-hidden="true" className="pet-anim" style={{ position: "absolute", left: "38%", top: 138, fontSize: 58, lineHeight: 1, opacity: 0.95, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
+                    )}
                     <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34, width: "100%", height: 92, opacity: 0.55 }}>
                       <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
                     </svg>
