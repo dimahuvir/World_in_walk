@@ -31,5 +31,9 @@
         <receiver
             android:name="com.worldinwalk.stepcounter.ReminderReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name="com.worldinwalk.stepcounter.HealthReminders"
+            android:exported="false" />
     </application>
 </manifest>
