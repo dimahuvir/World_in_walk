@@ -4,6 +4,7 @@ import "./styles.css";
 import WeekChart from "./components/WeekChart";
 import PetStage3D from "./components/PetStage3D";
 import { setDarkMode } from "./themeColors";
+import { signIn, saveScore, removeScore, loadTop, makeThumb, TOP_LIMIT } from "./leaderboard";
 
 const WEEK_DAYS = {
   ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
@@ -11,6 +12,7 @@ const WEEK_DAYS = {
 };
 
 const paths = {
+  trophy: <><path d="M8 4h8v6a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9 18h6"/></>,
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
   chart: <><path d="M4 19V5M4 19h17m-14-4 3-4 3 2 5-7"/></>,
   market: <><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></>,
@@ -615,6 +617,10 @@ const TITLE_COLORS = {
   marathon: ["#ffd75e", "#c4871a"],
   collector: ["#b79cf0", "#5f37b0"],
   legend: ["#7a4cc7", "#26145f"],
+  drop: ["#8fd3ff", "#2f7fd0"],
+  spring: ["#4fd3d0", "#146f9a"],
+  lively: ["#8fe27a", "#2f8a4a"],
+  tireless: ["#ffc94a", "#e0562a"],
 };
 
 function TitleBadge({ id, size = 56, locked = false }) {
@@ -663,6 +669,33 @@ function TitleBadge({ id, size = 56, locked = false }) {
         <path d="M36.5 25l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#ffd23f" stroke="#c4871a" strokeWidth=".8" transform="rotate(12 36 31)" />
       </g>
     );
+  } else if (id === "drop") {
+    glyph = (
+      <g>
+        <path d="M32 13c8 11 13 18 13 25a13 13 0 0 1-26 0c0-7 5-14 13-25z" fill="#fff" />
+        <path d="M25 38a7 7 0 0 0 6 7" fill="none" stroke="#4a9be8" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    );
+  } else if (id === "spring") {
+    glyph = (
+      <g>
+        <path d="M32 11c6 8 10 13 10 18a10 10 0 0 1-20 0c0-5 4-10 10-18z" fill="#fff" />
+        <g fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round">
+          <path d="M14 45q4.500-4 9 0t9 0t9 0t9 0" />
+          <path d="M20 52q4-3.500 8 0t8 0t8 0" opacity=".7" />
+        </g>
+      </g>
+    );
+  } else if (id === "lively") {
+    glyph = (
+      <g>
+        <circle cx="32" cy="35" r="15" fill="none" stroke="#fff" strokeWidth="4" />
+        <path d="M32 26v9l7 4" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M28 14h8M32 14v5" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
+      </g>
+    );
+  } else if (id === "tireless") {
+    glyph = <path d="M36 10L18 36h12l-3 18 19-28H34z" fill="#fff" stroke="#ffe27a" strokeWidth="1.8" strokeLinejoin="round" />;
   } else {
     glyph = (
       <g>
@@ -839,6 +872,8 @@ const FRAMES = [
   { id: "violet", name: ["Аметист", "Amethyst"], price: 250, style: { boxShadow: "0 0 0 3px #a98be0, 0 0 0 5px #efe6ff" } },
   { id: "neon", name: ["Неон", "Neon"], price: 300, style: { boxShadow: "0 0 0 3px #c9f25c, 0 0 16px 4px rgba(201,242,92,.55)" } },
   { id: "fire", name: ["Огонь", "Fire"], need: { type: "streak", value: 3 }, style: { boxShadow: "0 0 0 3px #ff8a3d, 0 0 18px 5px rgba(255,120,40,.5)" } },
+  { id: "drops", name: ["Капли", "Droplets"], need: { type: "water", value: 30 }, art: "emoji:💧,✨", style: { boxShadow: "0 0 0 3px #4a9be8, 0 0 14px 3px rgba(74,155,232,.5)" } },
+  { id: "energy", name: ["Энергия", "Energy"], need: { type: "active", value: 30 }, art: "emoji:⚡,✨", style: { boxShadow: "0 0 0 3px #ffb21f, 0 0 14px 3px rgba(255,178,31,.55)" } },
   { id: "royal", name: ["Королевская", "Royal"], need: { type: "level", value: 5 }, style: { boxShadow: "0 0 0 3px #f5c542, 0 0 0 6px #6b3fb8, 0 6px 16px rgba(107,63,184,.45)" } },
 ];
 
@@ -849,6 +884,10 @@ const TITLES = [
   { id: "marathon", name: ["Марафонец", "Marathoner"], need: { type: "record", value: 15000 } },
   { id: "collector", name: ["Коллекционер", "Collector"], need: { type: "cards", value: 3 } },
   { id: "legend", name: ["Легенда", "Legend"], need: { type: "level", value: 5 } },
+  { id: "drop", name: ["Капелька", "Droplet"], need: { type: "water", value: 3 } },
+  { id: "spring", name: ["Родник", "Spring water"], need: { type: "water", value: 14 } },
+  { id: "lively", name: ["Бодрый", "Lively"], need: { type: "active", value: 3 } },
+  { id: "tireless", name: ["Неутомимый", "Tireless"], need: { type: "active", value: 14 } },
 ];
 
 // Сезонные события: короткое окно по датам, за шаги в это время — монеты и эксклюзивные рамка и обувь
@@ -1861,6 +1900,16 @@ export default function App() {
   const [lastMoveAt, setLastMoveAt] = useState(() => Number(localStorage.getItem("wiw_last_move")) || 0);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [rewardOpen, setRewardOpen] = useState("");
+  const [lb, setLb] = useState(() => readJson("wiw_lb", { on: false, name: "", refresh: "", weeks: [] }));
+  useEffect(() => localStorage.setItem("wiw_lb", JSON.stringify(lb)), [lb]);
+  const [lbName, setLbName] = useState(() => readJson("wiw_lb", {}).name || "");
+  const [lbPeriod, setLbPeriod] = useState("week");
+  const [lbView, setLbView] = useState({ period: "week", list: [], place: 0, uid: "", loading: false, error: "" });
+  const [lbLeaveArmed, setLbLeaveArmed] = useState(false);
+  const [lbPhotoBlocked, setLbPhotoBlocked] = useState(false);
+  const lbScores = useRef({ week: "", weekSteps: 0, totalSteps: 0 });
+  const lbSent = useRef("");
+  const lbTicket = useRef(0);
   const [petDrink, setPetDrink] = useState(0);
   const [coins, setCoins] = useState(() => Number(localStorage.getItem("wiw_coins")) || 0);
   const [notice, setNotice] = useState("");
@@ -2804,6 +2853,9 @@ export default function App() {
   const waterOf = (day) => waterLog[day] || 0;
   const waterToday = waterOf(dayNow);
   const activeMinutes = minutesOf(dayNow);
+  // сколько дней всего выполнены нормы — по ним открываются постоянные награды
+  const waterDays = Object.keys(waterLog).filter((day) => waterOf(day) >= WATER_GOAL).length;
+  const activeGoalDays = Object.keys(fullHistory).filter((day) => minutesOf(day) >= ACTIVE_GOAL).length;
   // сколько минут подряд нет шагов (только днём и когда шагомер включён)
   const clockHour = new Date(clockNow).getHours();
   const idleMinutes = lastMoveAt && localDay() === dayKeyOf(new Date(lastMoveAt)) ? Math.max(0, Math.floor((clockNow - lastMoveAt) / 60000)) : 0;
@@ -3041,6 +3093,8 @@ export default function App() {
     if (need.type === "level") return level >= need.value;
     if (need.type === "record") return recordSteps >= need.value;
     if (need.type === "cards") return claimedGoals.length >= need.value;
+    if (need.type === "water") return waterDays >= need.value;
+    if (need.type === "active") return activeGoalDays >= need.value;
     return false;
   };
   const needHint = (need) => {
@@ -3048,6 +3102,8 @@ export default function App() {
     if (need.type === "streak") return L(`Серия ${need.value} дн.`, `${need.value}-day streak`);
     if (need.type === "level") return L(`Уровень ${need.value}`, `Level ${need.value}`);
     if (need.type === "record") return L(`${need.value.toLocaleString(locale)} шагов за день`, `${need.value.toLocaleString(locale)} steps in a day`);
+    if (need.type === "water") return L(`Вода: ${Math.min(waterDays, need.value)}/${need.value} дн.`, `Water: ${Math.min(waterDays, need.value)}/${need.value} days`);
+    if (need.type === "active") return L(`Минуты: ${Math.min(activeGoalDays, need.value)}/${need.value} дн.`, `Minutes: ${Math.min(activeGoalDays, need.value)}/${need.value} days`);
     return L(`${need.value} карточки`, `${need.value} cards`);
   };
   const isAvailable = (kind, item) =>
@@ -3124,7 +3180,7 @@ export default function App() {
       setSeenUnlocks([...seenUnlocks, ...fresh]);
       setNewUnlocks((queue) => [...queue, ...fresh]);
     }
-  }, [bestStreak, level, recordSteps, claimedGoals.length]);
+  }, [bestStreak, level, recordSteps, claimedGoals.length, waterDays, activeGoalDays]);
 
   // ---------- Награды за уровни ----------
   useEffect(() => {
@@ -3650,6 +3706,219 @@ export default function App() {
   const removeGlass = () => {
     setWaterLog((log) => ({ ...log, [localDay()]: Math.max(0, (log[localDay()] || 0) - 1) }));
   };
+  // ---------- Топ участников ----------
+  const weekSteps = Math.round(Object.entries(fullHistory).reduce((sum, [day, value]) => (day >= monday && day <= dayNow ? sum + value : sum), 0));
+  const totalSteps = Math.round(lifetimeSteps);
+  lbScores.current = { week: monday, weekSteps, totalSteps };
+
+  const lbErrorText = (code) => {
+    if (code === "OFFLINE") return L("Нет связи с сервером. Проверь интернет.", "Can't reach the server. Check your internet.");
+    if (code === "ADMIN_ONLY_OPERATION" || code === "OPERATION_NOT_ALLOWED") return L("В Firebase не включён вход Anonymous (Authentication).", "Anonymous sign-in is disabled in Firebase.");
+    if (code === "PERMISSION_DENIED") return L("Сервер не пускает: проверь правила (Rules) в Firestore.", "Access denied: check Firestore Rules.");
+    if (code === "NOT_FOUND") return L("База Firestore ещё не создана.", "Firestore database is not created yet.");
+    return `${L("Ошибка сервера", "Server error")}: ${code}`;
+  };
+
+  // отправляет мои шаги, если они изменились
+  const lbUpload = async (profile, session) => {
+    const { week, weekSteps: mine, totalSteps: all } = lbScores.current;
+    const photo = profile.photo === false ? "" : await makeThumb(avatar);
+    const stamp = `${profile.name}|${week}|${mine}|${all}|${photo.length}:${photo.slice(-40)}`;
+    if (lbSent.current === stamp) return;
+    const okTotal = await saveScore(session, "total", week, profile.name, all, photo);
+    const okWeek = await saveScore(session, "week", week, profile.name, mine, photo);
+    setLbPhotoBlocked(!(okTotal && okWeek));
+    lbSent.current = stamp;
+    if (!profile.weeks?.includes(week)) setLb((current) => ({ ...current, weeks: [...new Set([...(current.weeks || []), week])] }));
+  };
+
+  const lbRefresh = async (profile = lb, period = lbPeriod) => {
+    if (!profile.on) return;
+    const ticket = ++lbTicket.current;
+    setLbView((view) => ({ ...view, loading: true, error: "" }));
+    try {
+      const session = await signIn(profile);
+      await lbUpload(profile, session);
+      const { week, weekSteps: mine, totalSteps: all } = lbScores.current;
+      const result = await loadTop(session, period, week, period === "week" ? mine : all);
+      if (ticket === lbTicket.current) setLbView({ period, list: result.list, place: result.place, uid: session.uid, loading: false, error: "" });
+    } catch (error) {
+      if (ticket === lbTicket.current) setLbView((view) => ({ ...view, loading: false, error: error.message }));
+    }
+  };
+
+  const lbJoin = async () => {
+    const name = lbName.trim().slice(0, 24);
+    if (!name) {
+      showNotice(L("Впиши имя", "Enter a name"));
+      return;
+    }
+    setLbView((view) => ({ ...view, loading: true, error: "" }));
+    try {
+      const session = await signIn(lb);
+      const profile = { ...lb, on: true, name, refresh: session.refresh, weeks: lb.weeks || [] };
+      setLb(profile);
+      lbSent.current = "";
+      await lbRefresh(profile);
+    } catch (error) {
+      setLbView((view) => ({ ...view, loading: false, error: error.message }));
+    }
+  };
+
+  // выход: удаляем свои записи на сервере
+  const lbLeave = async () => {
+    if (!lbLeaveArmed) {
+      setLbLeaveArmed(true);
+      window.setTimeout(() => setLbLeaveArmed(false), 3500);
+      return;
+    }
+    setLbLeaveArmed(false);
+    setLbView((view) => ({ ...view, loading: true, error: "" }));
+    try {
+      const session = await signIn(lb);
+      lbTicket.current += 1;
+      await removeScore(session, "total", monday);
+      for (const week of new Set([...(lb.weeks || []), monday])) await removeScore(session, "week", week);
+      setLb((current) => ({ ...current, on: false, weeks: [] }));
+      lbSent.current = "";
+      setLbView({ period: "week", list: [], place: 0, uid: "", loading: false, error: "" });
+      showNotice(L("Ты вышел из топа", "You left the leaderboard"));
+    } catch (error) {
+      setLbView((view) => ({ ...view, loading: false, error: error.message }));
+    }
+  };
+
+  useEffect(() => {
+    if (active === "top") lbRefresh(lb, lbPeriod);
+  }, [active, lbPeriod]);
+
+  // пока приложение открыто, раз в 5 минут отправляем свежие шаги (и сразу после запуска)
+  useEffect(() => {
+    if (!lb.on) return undefined;
+    const send = () => signIn(lb).then((session) => lbUpload(lb, session)).catch(() => {});
+    const first = window.setTimeout(send, 4000);
+    const timer = window.setInterval(send, 5 * 60000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [lb.on, lb.name, lb.photo, avatar]);
+
+  const lbTogglePhoto = () => {
+    const profile = { ...lb, photo: lb.photo === false };
+    setLb(profile);
+    if (profile.on) lbRefresh(profile);
+  };
+  const lbFace = (picture, name, size = 38) => (
+    <span aria-hidden="true" style={{ width: size, height: size, flex: "none", display: "grid", placeItems: "center", borderRadius: Math.round(size * 0.34), background: "#dbe8ff", backgroundImage: picture ? `url(${picture})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: Math.round(size * 0.42), fontWeight: 800 }}>
+      {!picture && name.trim().slice(0, 1).toUpperCase()}
+    </span>
+  );
+  const lbPhotoSwitch = (
+    <label style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 2px 12px", fontSize: 12, fontWeight: 700, color: "#6b7a90", cursor: "pointer" }}>
+      {lbFace(lb.photo === false ? "" : avatar, lbName || lb.name || "?", 34)}
+      <span style={{ flex: 1 }}>
+        {L("Показывать мою аватарку", "Show my photo")}
+        {!avatar && <small style={{ display: "block", fontWeight: 600, color: "#99a2af" }}>{L("Фото можно добавить в «Профиле»", "Add a photo in Profile")}</small>}
+      </span>
+      <input type="checkbox" checked={lb.photo !== false} onChange={lbTogglePhoto} style={{ width: 20, height: 20, flex: "none" }} />
+    </label>
+  );
+
+  const lbMySteps = lbPeriod === "week" ? weekSteps : totalSteps;
+  const lbReady = lbView.period === lbPeriod;
+  const lbRows = lbReady ? lbView.list : [];
+  const lbCard = { padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" };
+  const lbButton = { width: "100%", padding: "13px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" };
+  const lbRow = (place, name, value, me, key, picture) => (
+    <div key={key} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", marginBottom: 6, borderRadius: 15, background: me ? "#edf3ff" : "#fff", border: me ? "2px solid #315da8" : "2px solid #e9edf2" }}>
+      <b style={{ width: 34, textAlign: "center", fontSize: place <= 3 ? 20 : 13, color: "#6b7a90" }}>{place <= 3 ? ["🥇", "🥈", "🥉"][place - 1] : place}</b>
+      {lbFace(picture, name)}
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13, fontWeight: 800, color: "#1d2735" }}>
+        {name}
+        {me && <span style={{ marginLeft: 6, fontSize: 10, color: "#315da8" }}>{L("это ты", "you")}</span>}
+      </span>
+      <b style={{ fontSize: 13, color: "#1d2735", whiteSpace: "nowrap" }}>{value.toLocaleString(locale)}</b>
+    </div>
+  );
+
+  const topPage = (
+    <>
+      <div className="page-title">
+        <p className="eyebrow">{L("СОРЕВНОВАНИЕ", "COMPETITION")}</p>
+        <h2>{L("Топ участников", "Leaderboard")}</h2>
+        <p>{L("Кто сколько прошёл и какое у тебя место", "Who walked how much, and your place")}</p>
+      </div>
+
+      {lbView.error && (
+        <div style={{ ...lbCard, marginBottom: 10, background: "#fff4ec", borderColor: "#f4d3b5", color: "#a4561b", fontSize: 12, lineHeight: 1.45 }}>
+          {lbErrorText(lbView.error)}
+        </div>
+      )}
+
+      {!lb.on ? (
+        <div style={lbCard}>
+          <b style={{ fontSize: 14, color: "#1d2735" }}>{L("Участвовать в топе", "Join the leaderboard")}</b>
+          <p style={{ margin: "6px 0 12px", fontSize: 12, lineHeight: 1.5, color: "#6b7a90" }}>
+            {L("Другие участники увидят это имя, количество шагов и аватарку, если она включена. Выйти можно в любой момент.", "Others will see this name, your step count and your photo if enabled. You can leave at any time.")}
+          </p>
+          <input
+            value={lbName}
+            maxLength={24}
+            onChange={(event) => setLbName(event.target.value)}
+            placeholder={L("Твоё имя в топе", "Your name")}
+            style={{ width: "100%", boxSizing: "border-box", marginBottom: 10, padding: "12px", borderRadius: 12, border: "1px solid #e9edf2", background: "#fff", color: "#1d2735", fontSize: 14, fontWeight: 700 }}
+          />
+          {lbPhotoSwitch}
+          <button onClick={lbJoin} disabled={lbView.loading} style={lbButton}>
+            {lbView.loading ? L("Подключаюсь…", "Connecting…") : L("Участвовать", "Join")}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div style={{ display: "flex", gap: 2, padding: 4, marginBottom: 12, borderRadius: 16, background: "#eaeef5" }}>
+            {[["week", L("За неделю", "This week")], ["total", L("За всё время", "All time")]].map(([id, label]) => (
+              <button key={id} onClick={() => setLbPeriod(id)} style={{ flex: 1, padding: "10px 6px", border: 0, borderRadius: 12, background: lbPeriod === id ? "#fff" : "transparent", color: lbPeriod === id ? "#315da8" : "#6b7a90", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: 16, marginBottom: 12, borderRadius: 20, background: "#1f3a72", color: "#fff" }}>
+            <div style={{ textAlign: "center", minWidth: 70 }}>
+              <div style={{ fontSize: 30, fontWeight: 800 }}>{lbReady && lbView.place ? lbView.place : "—"}</div>
+              <div style={{ fontSize: 10, opacity: 0.75 }}>{L("место", "place")}</div>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14, fontWeight: 800 }}>{lb.name}</div>
+              <div style={{ fontSize: 12, opacity: 0.8 }}>{lbMySteps.toLocaleString(locale)} {L("шагов", "steps")}</div>
+            </div>
+            <button onClick={() => lbRefresh()} disabled={lbView.loading} aria-label={L("Обновить", "Refresh")} style={{ width: 40, height: 40, border: 0, borderRadius: 13, background: "rgba(255,255,255,.16)", color: "#fff", fontSize: 18, cursor: "pointer" }}>
+              {lbView.loading ? "…" : "↻"}
+            </button>
+          </div>
+
+          {lbPhotoBlocked && lb.photo !== false && (
+            <div style={{ ...lbCard, marginBottom: 10, background: "#fff4ec", borderColor: "#f4d3b5", color: "#a4561b", fontSize: 12, lineHeight: 1.45 }}>
+              {L("Шаги отправлены, но фото сервер не принял: обнови правила (Rules) в Firestore.", "Steps sent, but the photo was rejected: update Firestore Rules.")}
+            </div>
+          )}
+          {lbPhotoSwitch}
+
+          {lbRows.map((row, index) => lbRow(index + 1, row.name, row.steps, row.uid === lbView.uid, row.uid, row.avatar))}
+          {lbReady && lbView.place > TOP_LIMIT && lbRow(lbView.place, lb.name, lbMySteps, true, "me", lb.photo === false ? "" : avatar)}
+          {!lbRows.length && !lbView.loading && !lbView.error && (
+            <div className="empty-coupon">{L("Пока никого нет", "Nobody here yet")}</div>
+          )}
+
+          <button onClick={lbLeave} style={{ width: "100%", marginTop: 8, padding: "12px", border: 0, borderRadius: 14, background: "transparent", color: lbLeaveArmed ? "#d4453b" : "#8d98a7", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+            {lbLeaveArmed ? L("Нажми ещё раз, чтобы выйти", "Tap again to leave") : L("Выйти из топа", "Leave the leaderboard")}
+          </button>
+        </>
+      )}
+    </>
+  );
+
   const healthIds = healthClaimed.day === dayNow ? healthClaimed.ids : [];
   const claimHealth = (id) => {
     if (healthIds.includes(id)) return;
@@ -3668,6 +3937,26 @@ export default function App() {
     ) : (
       <div style={{ marginTop: 6, fontSize: 10, color: "#8d98a7" }}>{hint}</div>
     );
+  // ближайшая постоянная награда за воду или минуты; нажатие открывает коллекцию
+  const nextAward = (type, count) => {
+    const next = [...TITLES.map((item) => ["titles", item]), ...FRAMES.map((item) => ["frames", item])]
+      .filter(([, item]) => item.need && item.need.type === type && item.need.value > count)
+      .sort((a, b) => a[1].need.value - b[1].need.value)[0];
+    const tab = next ? next[0] : "titles";
+    const name = next ? next[1].name[lang === "ru" ? 0 : 1] : "";
+    return (
+      <div role="button" onClick={() => { setCollectionTab(tab); setActive("books"); }} style={{ marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(60,90,140,.14)", fontSize: 10, lineHeight: 1.4, color: "#6b7a90", cursor: "pointer" }}>
+        {next ? (
+          <>
+            🏅 {next[0] === "titles" ? L("Титул", "Title") : L("Рамка", "Frame")} «{name}»
+            <b style={{ display: "block", color: "#1d2735" }}>{count} / {next[1].need.value} {L("дней с нормой", "goal days")}</b>
+          </>
+        ) : (
+          <>🏅 {L("Все награды открыты", "All awards unlocked")}</>
+        )}
+      </div>
+    );
+  };
   const healthButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: "auto", height: 34, padding: "0 12px", border: 0, borderBottom: 0, borderRadius: 11, fontSize: 15, fontWeight: 800, cursor: "pointer", boxSizing: "border-box" };
   const healthCard = (
     <div style={{ margin: "14px 0 12px", padding: "12px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
@@ -3683,6 +3972,7 @@ export default function App() {
             <div style={{ width: `${Math.min(100, (activeMinutes / ACTIVE_GOAL) * 100)}%`, height: "100%", borderRadius: 6, background: "#3c9a5a", transition: "width .4s" }} />
           </div>
           {healthReward("minutes", activeMinutes >= ACTIVE_GOAL, L(`Ещё ${ACTIVE_GOAL - activeMinutes} мин, награда +${HEALTH_REWARD}`, `${ACTIVE_GOAL - activeMinutes} min to go, reward +${HEALTH_REWARD}`))}
+          {nextAward("active", activeGoalDays)}
         </div>
         <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eaf4ff" }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#2f6fb8" }}>💧 {L("Вода", "Water")}</div>
@@ -3700,6 +3990,7 @@ export default function App() {
             <button onClick={addGlass} style={{ ...healthButton, flex: 1, padding: "0 4px", whiteSpace: "nowrap", background: "#4a9be8", color: "#fff", fontSize: 12 }}>+ {L("стакан", "glass")}</button>
           </div>
           {waterToday >= WATER_GOAL && healthReward("water", true, "")}
+          {nextAward("water", waterDays)}
         </div>
       </div>
     </div>
@@ -5366,6 +5657,7 @@ const home = (
         {active === "stats" && statsPage}
         {active === "rewards" && rewards}
         {active === "books" && books}
+        {active === "top" && topPage}
         {active === "profile" && profile}
       </main>
 
@@ -5376,11 +5668,12 @@ const home = (
         </div>
       )}
 
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" style={{ gridTemplateColumns: "repeat(6, 1fr)" }}>
         {[
           ["home", L("Сегодня", "Today"), "home"],
           ["stats", L("Статистика", "Stats"), "chart"],
           ["rewards", L("Маркет", "Market"), "market"],
+          ["top", L("Топ", "Top"), "trophy"],
           ["books", L("Коллекция", "Collection"), "book"],
           ["profile", L("Профиль", "Profile"), "user"],
         ].map(([id, label, icon]) => (
