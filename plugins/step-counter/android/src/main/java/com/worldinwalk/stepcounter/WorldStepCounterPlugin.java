@@ -125,6 +125,27 @@ public class WorldStepCounterPlugin extends Plugin {
     call.resolve();
   }
 
+  // Вода и «встань и пройдись»
+  @PluginMethod public void setHealthReminders(PluginCall call) {
+    long lastDrinkAt = 0;
+    try { lastDrinkAt = Long.parseLong(call.getString("lastDrinkAt", "0")); } catch (Exception ignored) { /* ещё не пил */ }
+    HealthReminders.save(getContext(),
+      Boolean.TRUE.equals(call.getBoolean("water", false)), call.getInt("waterEvery", 120),
+      Boolean.TRUE.equals(call.getBoolean("move", false)), call.getInt("moveAfter", 60),
+      call.getInt("from", 540), call.getInt("to", 1260),
+      call.getString("day", ""), call.getInt("glasses", 0), call.getInt("waterGoal", 8),
+      lastDrinkAt, call.getString("lang", "ru"));
+    HealthReminders.scheduleAll(getContext());
+    call.resolve();
+  }
+
+  // Когда был последний шаг — чтобы питомец знал, что мы засиделись
+  @PluginMethod public void getActivityInfo(PluginCall call) {
+    JSObject result = new JSObject();
+    result.put("lastStepAt", engine.lastStepAt());
+    call.resolve(result);
+  }
+
   // ---------- Работа в фоне ----------
 
   @PluginMethod public void batteryStatus(PluginCall call) {
