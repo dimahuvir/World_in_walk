@@ -812,6 +812,9 @@ const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 const WATER_GOAL = 8;
 const ACTIVE_GOAL = 30;
 const STEPS_PER_MINUTE = 100;
+const HEALTH_REWARD = 3;      // монеты за норму воды и за норму минут (раз в день)
+const DUEL_REWARD = 5;        // монеты за победу над собой вчерашним
+const DUEL_MIN = 1000;        // если вчера почти не ходил, для победы нужно хотя бы столько
 
 // Коллекция: цвет крылатой обуви, рамки аватара и титулы.
 // price — цена в монетах; need — условие, при котором предмет открывается сам.
@@ -981,6 +984,576 @@ function KyivMotherland({ size = 170 }) {
   );
 }
 
+// Минск: стеклянный «бриллиант» библиотеки
+function MinskLibrary({ size = 130 }) {
+  const f = (points, fill) => <path d={points} fill={fill} stroke="#eaf6ff" strokeWidth="1" strokeLinejoin="round" />;
+  const lines = [];
+  for (let i = 1; i < 4; i += 1) {
+    const d = -17.6 + i * 8.8;
+    lines.push(<path key={`v${i}`} d={`M${d} -42.5V42.5M-42.5 ${d}H42.5`} />);
+  }
+  return (
+    <svg viewBox="0 0 120 124" width={size} height={size * 1.033} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 6px 7px rgba(0,0,0,.28))" }}>
+      <g transform="translate(60 48)">
+        {f("M-17.6 -42.5H17.6V-17.6H-17.6Z", "#a9dcff")}
+        {f("M-17.6 -42.5L-42.5 -17.6H-17.6Z", "#7fc0f0")}
+        {f("M17.6 -42.5L42.5 -17.6H17.6Z", "#5fa3dc")}
+        {f("M-42.5 -17.6H-17.6V17.6H-42.5Z", "#6fb4ea")}
+        {f("M-17.6 -17.6H17.6V17.6H-17.6Z", "#4a92d2")}
+        {f("M17.6 -17.6H42.5V17.6H17.6Z", "#3678b8")}
+        {f("M-42.5 17.6H-17.6V42.5Z", "#4a92d2")}
+        {f("M42.5 17.6H17.6V42.5Z", "#255f9c")}
+        {f("M-17.6 17.6H17.6V42.5H-17.6Z", "#2f6cab")}
+        <g stroke="#ffffff" strokeWidth=".5" opacity=".4" fill="none">{lines}</g>
+        <path d="M-14 -39L-38 -15V4L-6 -39Z" fill="#fff" opacity=".28" />
+      </g>
+      <path d="M36 90H84L92 104H28Z" fill="#dfe6ee" stroke="#a9b6c6" strokeWidth="1" />
+      <rect x="4" y="103" width="112" height="13" rx="2" fill="#f2f5f9" stroke="#a9b6c6" strokeWidth="1" />
+      <path d="M8 107H112M8 111.500H112" stroke="#8fb3d4" strokeWidth="1.6" />
+      <path d="M44 116L48 104H72L76 116Z" fill="#c4cfdb" />
+      <rect x="0" y="116" width="120" height="8" fill="#b4c0cd" />
+    </svg>
+  );
+}
+
+// Москва: башня с часами и кирпичная стена
+function MoscowTower({ size = 120 }) {
+  const teeth = [];
+  for (let i = 0; i < 11; i += 1) {
+    if (i >= 4 && i <= 6) continue;
+    teeth.push(<path key={i} d={`M${1 + i * 11} 134V121L${3.5 + i * 11} 124L${6 + i * 11} 121V134Z`} />);
+  }
+  return (
+    <svg viewBox="0 0 120 170" width={size} height={size * 1.417} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 6px 7px rgba(0,0,0,.3))" }}>
+      <g fill="#b5402f">{teeth}</g>
+      <rect x="0" y="133" width="120" height="37" fill="#b5402f" />
+      <path d="M0 143H120M0 153H120M0 163H120" stroke="#8f2d20" strokeWidth=".8" opacity=".7" />
+      <rect x="0" y="131" width="120" height="3" fill="#f3e4d2" />
+      <rect x="37" y="82" width="46" height="88" fill="#c84a36" stroke="#8f2d20" strokeWidth="1" />
+      <rect x="69" y="82" width="14" height="88" fill="#a53726" opacity=".55" />
+      <path d="M50 170V148Q60 134 70 148V170Z" fill="#4a1f18" stroke="#f3e4d2" strokeWidth="2.4" />
+      <path d="M43 98V112M50 98V112M70 98V112M77 98V112" stroke="#f3e4d2" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="34" y="79" width="52" height="5" fill="#f3e4d2" />
+      <path d="M36 79L39 69L42 79M48 79L51 69L54 79M66 79L69 69L72 79M78 79L81 69L84 79" fill="#f3e4d2" />
+      <rect x="43" y="50" width="34" height="29" fill="#c84a36" stroke="#8f2d20" strokeWidth="1" />
+      <circle cx="60" cy="64" r="11.500" fill="#1d2433" stroke="#ffcf3a" strokeWidth="2.4" />
+      <path d="M60 64V56.500M60 64L65.500 67" stroke="#ffe27a" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="41" y="47" width="38" height="4" fill="#f3e4d2" />
+      <rect x="49" y="36" width="22" height="11" fill="#c84a36" stroke="#8f2d20" strokeWidth=".8" />
+      <path d="M53 47V41Q55 38 57 41V47M63 47V41Q65 38 67 41V47" fill="#4a1f18" />
+      <path d="M47 36L58 12H62L73 36Z" fill="#2f8a5a" stroke="#1f6440" strokeWidth="1" />
+      <path d="M60 12V36M54 36L59 14M66 36L61 14" stroke="#1f6440" strokeWidth=".7" opacity=".7" />
+      <path d="M60 0L61.900 5H67L63 8.200L64.500 13.200L60 10.200L55.500 13.200L57 8.200L53 5H58.100Z" fill="#ff4b3e" stroke="#ffcf3a" strokeWidth=".8" />
+    </svg>
+  );
+}
+
+// Москва, дальний план: храм с разноцветными луковками
+function OnionCathedral({ size = 104 }) {
+  const dome = (x, y, r, a, b, id) => {
+    const shape = `M${x - r * 0.62} ${y + r}C${x - r * 1.45} ${y + r * 0.2} ${x - r * 0.7} ${y - r * 0.75} ${x} ${y - r * 1.5}C${x + r * 0.7} ${y - r * 0.75} ${x + r * 1.45} ${y + r * 0.2} ${x + r * 0.62} ${y + r}Z`;
+    return (
+      <g key={id}>
+        <clipPath id={`onion-${id}`}><path d={shape} /></clipPath>
+        <path d={shape} fill={a} />
+        <g clipPath={`url(#onion-${id})`} stroke={b} strokeWidth={r * 0.3} fill="none">
+          <path d={`M${x - r * 2} ${y + r * 0.9}L${x + r} ${y - r * 1.7}M${x - r * 1.2} ${y + r * 1.6}L${x + r * 1.7} ${y - r}M${x - r * 0.3} ${y + r * 1.9}L${x + r * 2} ${y - r * 0.1}`} />
+        </g>
+        <path d={shape} fill="none" stroke="#5a2430" strokeWidth=".7" />
+        <path d={`M${x} ${y - r * 1.5}V${y - r * 2.15}`} stroke="#ffcf3a" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx={x} cy={y - r * 2.2} r="1.300" fill="#ffcf3a" />
+      </g>
+    );
+  };
+  return (
+    <svg viewBox="0 0 110 112" width={size} height={size * 1.018} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 5px 6px rgba(0,0,0,.25))" }}>
+      <path d="M46 62L55 22L64 62Z" fill="#c84a36" stroke="#8f2d20" strokeWidth=".8" />
+      <path d="M49 50H61M51 41H59" stroke="#f3e4d2" strokeWidth="1.600" />
+      {dome(55, 19, 5.500, "#ffcf3a", "#ffe79a", "c")}
+      <g fill="#c84a36" stroke="#8f2d20" strokeWidth=".8">
+        <rect x="11" y="66" width="16" height="32" /><rect x="29" y="56" width="16" height="42" /><rect x="65" y="56" width="16" height="42" /><rect x="83" y="66" width="16" height="32" />
+      </g>
+      <path d="M42 98V66Q55 54 68 66V98Z" fill="#d5563f" stroke="#8f2d20" strokeWidth=".8" />
+      {dome(19, 57, 9, "#3f7fd6", "#ffffff", "a")}
+      {dome(37, 46, 9.500, "#2f9a5a", "#ffd23f", "b")}
+      {dome(73, 46, 9.500, "#e0533a", "#ffe9d6", "d")}
+      {dome(91, 57, 9, "#f0b42a", "#2f8a5a", "e")}
+      <path d="M16 78Q19 72 22 78V86H16ZM34 70Q37 64 40 70V80H34ZM70 70Q73 64 76 70V80H70ZM88 78Q91 72 94 78V86H88Z" fill="#4a1f18" />
+      <path d="M50 98V84Q55 77 60 84V98Z" fill="#4a1f18" stroke="#f3e4d2" strokeWidth="1.500" />
+      <rect x="6" y="97" width="98" height="15" rx="1.500" fill="#f3e4d2" stroke="#c9ad92" strokeWidth=".8" />
+      <path d="M14 112V105Q18 100 22 105V112M30 112V105Q34 100 38 105V112M72 112V105Q76 100 80 105V112M88 112V105Q92 100 96 105V112" fill="#b5402f" />
+    </svg>
+  );
+}
+
+// Санкт-Петербург: собор с золотым шпилем
+function SpbCathedral({ size = 116 }) {
+  return (
+    <svg viewBox="0 0 120 176" width={size} height={size * 1.467} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 6px 7px rgba(0,0,0,.3))" }}>
+      <path d="M59 14L55.500 72H64.500L61 14Z" fill="#ffc933" stroke="#c4871a" strokeWidth=".8" />
+      <path d="M60 14L60.500 72H64.500L61 14Z" fill="#c4871a" opacity=".4" />
+      <path d="M60 2V14M56 6H64" stroke="#ffc933" strokeWidth="2" strokeLinecap="round" />
+      <path d="M52 80Q52 70 60 70Q68 70 68 80Z" fill="#ffc933" stroke="#c4871a" strokeWidth=".8" />
+      <rect x="51" y="79" width="18" height="17" fill="#f7d98a" stroke="#c9a04e" strokeWidth=".8" />
+      <path d="M57 96V87Q60 83 63 87V96Z" fill="#5a6a86" />
+      <path d="M44 104Q44 94 60 94Q76 94 76 104Z" fill="#5a7a6a" />
+      <rect x="44" y="103" width="32" height="25" fill="#f7d98a" stroke="#c9a04e" strokeWidth=".8" />
+      <circle cx="60" cy="115" r="7" fill="#1d2433" stroke="#fff" strokeWidth="2" />
+      <path d="M60 115V110.500M60 115L63 116.500" stroke="#ffe27a" strokeWidth="1.400" strokeLinecap="round" />
+      <path d="M36 128H84L78 120H42Z" fill="#fff" stroke="#c9a04e" strokeWidth=".6" />
+      <rect x="10" y="134" width="100" height="42" fill="#f3cd72" stroke="#c9a04e" strokeWidth=".8" />
+      <rect x="37" y="127" width="46" height="49" fill="#f7d98a" stroke="#c9a04e" strokeWidth=".8" />
+      <path d="M7 135H37V130H11ZM113 135H83V130H109Z" fill="#5a7a6a" />
+      <path d="M40 131V176M50 131V176M70 131V176M80 131V176M13 138V176M34 138V176M86 138V176M107 138V176" stroke="#fff" strokeWidth="2.600" />
+      <path d="M55 176V160Q60 153 65 160V176Z" fill="#6b4a2a" stroke="#fff" strokeWidth="1.400" />
+      <circle cx="60" cy="144" r="4" fill="#5a6a86" stroke="#fff" strokeWidth="1.200" />
+      <path d="M19 162V148Q23.500 142 28 148V162ZM92 162V148Q96.500 142 101 148V162Z" fill="#5a6a86" stroke="#fff" strokeWidth="1.400" />
+    </svg>
+  );
+}
+
+// Санкт-Петербург, дальний план: разведённый мост
+function SpbBridge({ size = 128 }) {
+  return (
+    <svg viewBox="0 0 140 72" width={size} height={size * 0.514} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 4px 5px rgba(0,0,0,.28))" }}>
+      <rect x="0" y="46" width="42" height="6" fill="#6f8f82" /><rect x="98" y="46" width="42" height="6" fill="#6f8f82" />
+      <path d="M0 72V52H38V72H32Q28 58 20 58Q12 58 8 72ZM140 72V52H102V72H108Q112 58 120 58Q128 58 132 72Z" fill="#a9b3bd" />
+      <rect x="34" y="42" width="13" height="30" fill="#c4ccd4" stroke="#8f9aa6" strokeWidth=".8" /><rect x="93" y="42" width="13" height="30" fill="#c4ccd4" stroke="#8f9aa6" strokeWidth=".8" />
+      <path d="M42 46L62 6L66 8L49 49Z" fill="#7fa394" stroke="#4a6a5e" strokeWidth=".8" /><path d="M98 46L78 6L74 8L91 49Z" fill="#7fa394" stroke="#4a6a5e" strokeWidth=".8" />
+      <path d="M46 40L52 42M50 32L56 34M54 24L60 26M58 16L63 18M94 40L88 42M90 32L84 34M86 24L80 26M82 16L77 18" stroke="#4a6a5e" strokeWidth="1" />
+      <path d="M0 45H34M106 45H140M4 45V38M14 45V38M24 45V38M116 45V38M126 45V38M136 45V38" stroke="#4a6a5e" strokeWidth="1.200" />
+      <circle cx="14" cy="37" r="2" fill="#ffe27a" /><circle cx="126" cy="37" r="2" fill="#ffe27a" />
+    </svg>
+  );
+}
+
+// Париж: Эйфелева башня
+function EiffelTower({ size = 112 }) {
+  // половина ширины башни на высоте y (плавно сужается кверху)
+  const half = (y) => 3 + 45 * Math.pow((y - 24) / 148, 2.1);
+  const braces = [];
+  const levels = [36, 46, 56, 66, 76, 86, 96, 105];
+  for (let i = 0; i < levels.length - 1; i += 1) {
+    const [a, b] = [levels[i], levels[i + 1]];
+    braces.push(<path key={a} d={`M${60 - half(a)} ${a}L${60 + half(b)} ${b}M${60 + half(a)} ${a}L${60 - half(b)} ${b}M${60 - half(b)} ${b}H${60 + half(b)}`} />);
+  }
+  const edge = (side) => Array.from({ length: 20 }, (_, i) => 24 + (148 * i) / 19).map((y) => `${60 + side * half(y)} ${y}`);
+  const outline = `M${edge(-1).join("L")}L34 172Q35 146 60 144Q85 146 86 172L${edge(1).reverse().join("L")}Z`;
+  return (
+    <svg viewBox="0 0 120 176" width={size} height={size * 1.467} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 6px 7px rgba(0,0,0,.3))" }}>
+      <defs>
+        <linearGradient id="eiffel-iron" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#b9875a" /><stop offset=".5" stopColor="#94653f" /><stop offset="1" stopColor="#6b452a" />
+        </linearGradient>
+        <clipPath id="eiffel-clip"><path d={outline} /></clipPath>
+      </defs>
+      <path d="M60 4V24" stroke="#6b452a" strokeWidth="2" strokeLinecap="round" />
+      <path d={outline} fill="url(#eiffel-iron)" stroke="#54351f" strokeWidth="1" strokeLinejoin="round" />
+      <g clipPath="url(#eiffel-clip)" stroke="#e9c196" strokeWidth="1.1" fill="none" opacity=".85">
+        {braces}
+        <path d="M44 112L30 136M52 112L41 136M36 112L48 136M76 112L90 136M68 112L79 136M84 112L72 136" />
+        <path d="M37 143L14 172M30 143L30 172M22 150L36 160M16 160L32 172M83 143L106 172M90 143L90 172M98 150L84 160M104 160L88 172" />
+      </g>
+      <path d="M36 172Q37 148 60 146Q83 148 84 172" fill="none" stroke="#e9c196" strokeWidth="1.6" />
+      <rect x="54" y="21" width="12" height="6" rx="1.5" fill="#7a5233" stroke="#54351f" strokeWidth=".8" />
+      <path d="M55.500 21Q60 14 64.500 21Z" fill="#94653f" stroke="#54351f" strokeWidth=".8" />
+      <rect x="40" y="105" width="40" height="7" rx="1.5" fill="#7a5233" stroke="#54351f" strokeWidth=".8" />
+      <rect x="27" y="136" width="66" height="8" rx="1.500" fill="#7a5233" stroke="#54351f" strokeWidth=".8" />
+      <path d="M43 108.500H77M30 140H90" stroke="#ffe2a8" strokeWidth="1.6" strokeDasharray="2.5 2.5" />
+      <path d="M8 171H37V176H8ZM83 171H112V176H83Z" fill="#cfc3b4" stroke="#8f8272" strokeWidth=".8" />
+    </svg>
+  );
+}
+
+// Париж, дальний план: триумфальная арка
+function ParisArch({ size = 84 }) {
+  return (
+    <svg viewBox="0 0 100 88" width={size} height={size * 0.88} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 4px 5px rgba(0,0,0,.25))" }}>
+      <path d="M8 88V20H92V88H66V56Q66 38 50 38Q34 38 34 56V88Z" fill="#ead9bd" stroke="#b39a74" strokeWidth="1.200" strokeLinejoin="round" />
+      <path d="M66 88V56Q66 38 50 38Q58 42 58 56V88Z" fill="#b39a74" />
+      <rect x="5" y="4" width="90" height="13" rx="1" fill="#f4e7d0" stroke="#b39a74" strokeWidth="1.200" />
+      <rect x="2" y="16" width="96" height="5" rx="1" fill="#d9c4a0" stroke="#b39a74" strokeWidth="1" />
+      <path d="M12 26H88M12 31H88" stroke="#c4ab84" strokeWidth="1.200" />
+      <path d="M12 10.500H88" stroke="#c4ab84" strokeWidth="5" strokeDasharray="5 5" />
+      <path d="M14 66V46Q21 38 28 46V66ZM72 66V46Q79 38 86 46V66Z" fill="#d9c4a0" stroke="#b39a74" strokeWidth="1" />
+      <path d="M8 74H34M66 74H92" stroke="#b39a74" strokeWidth="1.500" />
+    </svg>
+  );
+}
+
+// ---------- Остальные города маршрута: рисованные достопримечательности (нижний край рисунка стоит на земле) ----------
+const cityRow = (n, draw) => Array.from({ length: n }, (_, i) => draw(i));
+function CitySvg({ w = 120, h = 120, size, children }) {
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={size} height={(size * h) / w} aria-hidden="true" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 6px 7px rgba(0,0,0,.28))" }}>{children}</svg>
+  );
+}
+const HelsinkiArt = ({ size }) => (
+  <CitySvg w={130} h={124} size={size}>
+    <path d="M65 4V14M61 8H69" stroke="#ffcf3a" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="65" cy="15" r="3" fill="#ffcf3a" />
+    <path d="M43 46Q43 18 65 18Q87 18 87 46Z" fill="#3f9c80" stroke="#2a6f5a" strokeWidth="1" />
+    <path d="M55 44Q55 24 65 19M75 44Q75 24 65 19" fill="none" stroke="#2a6f5a" strokeWidth="1" />
+    <rect x="45" y="46" width="40" height="22" fill="#fbfcfe" stroke="#b6c1cf" strokeWidth="1" />
+    <path d="M52 66V54Q54.5 50 57 54V66ZM62.5 66V54Q65 50 67.5 54V66ZM73 66V54Q75.5 50 78 54V66Z" fill="#7d93b0" />
+    {[21, 109].map((x) => (
+      <g key={x}>
+        <path d={`M${x} 43V50`} stroke="#ffcf3a" strokeWidth="1.6" />
+        <path d={`M${x - 9} 62Q${x - 9} 50 ${x} 50Q${x + 9} 50 ${x + 9} 62Z`} fill="#3f9c80" stroke="#2a6f5a" strokeWidth="1" />
+        <rect x={x - 8} y="62" width="16" height="16" fill="#fbfcfe" stroke="#b6c1cf" strokeWidth="1" />
+        <path d={`M${x - 2.5} 76V68Q${x} 65 ${x + 2.5} 68V76Z`} fill="#7d93b0" />
+      </g>
+    ))}
+    <rect x="9" y="76" width="112" height="32" fill="#eef2f7" stroke="#b6c1cf" strokeWidth="1" />
+    <path d="M38 78L65 64L92 78Z" fill="#fbfcfe" stroke="#b6c1cf" strokeWidth="1" />
+    <rect x="40" y="78" width="50" height="30" fill="#dce4ee" />
+    {cityRow(6, (i) => <rect key={i} x={41 + i * 9} y="79" width="4" height="29" fill="#ffffff" stroke="#b6c1cf" strokeWidth=".6" />)}
+    <path d="M17 100V88H22V100ZM28 100V88H33V100ZM97 100V88H102V100ZM108 100V88H113V100Z" fill="#7d93b0" />
+    <path d="M6 108H124V113H6ZM2 113H128V118H2ZM0 118H130V124H0Z" fill="#d3dbe6" stroke="#aeb9c8" strokeWidth=".7" />
+  </CitySvg>
+);
+const StockholmArt = ({ size }) => (
+  <CitySvg w={120} h={150} size={size}>
+    <path d="M85 3V12" stroke="#ffcf3a" strokeWidth="2" strokeLinecap="round" />
+    <path d="M79 13L81 19H89L91 13L87.5 16L85 11L82.5 16Z" fill="#ffcf3a" stroke="#b98717" strokeWidth=".7" />
+    <path d="M76 34Q76 21 85 20Q94 21 94 34Z" fill="#4fa58c" stroke="#2f6f5c" strokeWidth="1" />
+    <rect x="75" y="34" width="20" height="13" fill="#dff0ea" stroke="#2f6f5c" strokeWidth="1" />
+    <path d="M80 34V47M85 34V47M90 34V47" stroke="#2f6f5c" strokeWidth="1.4" />
+    <rect x="70" y="47" width="30" height="103" fill="#b4523a" stroke="#7c3322" strokeWidth="1" />
+    <rect x="91" y="47" width="9" height="103" fill="#7c3322" opacity=".35" />
+    <path d="M68 47H102V52H68Z" fill="#4fa58c" stroke="#2f6f5c" strokeWidth=".8" />
+    <path d="M77 72V60Q79.5 57 82 60V72ZM88 72V60Q90.5 57 93 60V72ZM80 96V88H83V96ZM87 96V88H90V96ZM80 120V112H83V120ZM87 120V112H90V120Z" fill="#4a1f18" />
+    <path d="M0 98L6 84H66L70 98Z" fill="#4fa58c" stroke="#2f6f5c" strokeWidth="1" />
+    <rect x="3" y="98" width="67" height="52" fill="#c4614a" stroke="#7c3322" strokeWidth="1" />
+    {cityRow(5, (i) => <path key={i} d={`M${8 + i * 12} 150V130Q${12.5 + i * 12} 123 ${17 + i * 12} 130V150Z`} fill="#5b2a1e" stroke="#eac7a8" strokeWidth="1.2" />)}
+    {cityRow(5, (i) => <rect key={i} x={10 + i * 12} y="105" width="5" height="10" rx="2.5" fill="#4a1f18" />)}
+    <path d="M100 116H116V150H100Z" fill="#c4614a" stroke="#7c3322" strokeWidth="1" /><path d="M98 116L108 106L118 116Z" fill="#4fa58c" stroke="#2f6f5c" strokeWidth=".8" />
+    <rect x="105" y="124" width="6" height="11" rx="3" fill="#4a1f18" />
+  </CitySvg>
+);
+const BerlinArt = ({ size }) => (
+  <CitySvg w={136} h={112} size={size}>
+    <path d="M52 22Q52 15 57 14L59 10L62 14L61 22ZM64 22Q64 15 69 14L71 10L74 14L73 22ZM40 22Q40 15 45 14L47 10L50 14L49 22Z" fill="#4f9a86" stroke="#2f6757" strokeWidth=".8" />
+    <path d="M78 22V14H90V22ZM84 14V6" fill="#4f9a86" stroke="#2f6757" strokeWidth="1.4" /><circle cx="84" cy="5" r="3" fill="#4f9a86" stroke="#2f6757" strokeWidth=".8" />
+    <path d="M91 2V20" stroke="#ffcf3a" strokeWidth="1.4" />
+    <rect x="34" y="22" width="68" height="8" fill="#eadcbd" stroke="#a9946a" strokeWidth="1" />
+    <rect x="24" y="30" width="88" height="8" fill="#dccba6" stroke="#a9946a" strokeWidth="1" />
+    <rect x="18" y="38" width="100" height="11" fill="#eadcbd" stroke="#a9946a" strokeWidth="1" />
+    <path d="M22 43.5H114" stroke="#b7a277" strokeWidth="5" strokeDasharray="4 5" />
+    <rect x="20" y="49" width="96" height="58" fill="#7a6a4d" opacity=".32" />
+    {cityRow(6, (i) => (
+      <g key={i}>
+        <rect x={21 + i * 16.6} y="49" width="11" height="5" fill="#f4ead3" stroke="#a9946a" strokeWidth=".7" />
+        <rect x={22.5 + i * 16.6} y="54" width="8" height="51" fill="#f0e4c9" stroke="#a9946a" strokeWidth=".7" />
+        <path d={`M${25 + i * 16.6} 55V104M${28 + i * 16.6} 55V104`} stroke="#cbb88f" strokeWidth=".8" />
+        <rect x={20.5 + i * 16.6} y="104" width="12" height="4" fill="#f4ead3" stroke="#a9946a" strokeWidth=".7" />
+      </g>
+    ))}
+    <path d="M0 72L9 64L18 72V108H0ZM118 72L127 64L136 72V108H118Z" fill="#dccba6" stroke="#a9946a" strokeWidth="1" />
+    <path d="M5 108V82H13V108ZM123 108V82H131V108Z" fill="#a9946a" />
+    <rect x="0" y="107" width="136" height="5" fill="#cbbb97" stroke="#a9946a" strokeWidth=".7" />
+  </CitySvg>
+);
+const LondonArt = ({ size }) => (
+  <CitySvg w={120} h={176} size={size}>
+    <path d="M78 2V14" stroke="#ffcf3a" strokeWidth="2" strokeLinecap="round" />
+    <path d="M78 10L70 34H86Z" fill="#5f7488" stroke="#3d4d5e" strokeWidth="1" />
+    <rect x="67" y="34" width="22" height="9" fill="#e6c98c" stroke="#a5854a" strokeWidth=".8" /><path d="M71 43V36M75 43V36M81 43V36M85 43V36" stroke="#3d4d5e" strokeWidth="1.6" />
+    <path d="M60 58L67 43H89L96 58Z" fill="#5f7488" stroke="#3d4d5e" strokeWidth="1" />
+    <path d="M60 58V48L63 58ZM96 58V48L93 58Z" fill="#e6c98c" stroke="#a5854a" strokeWidth=".6" />
+    <rect x="59" y="58" width="38" height="36" fill="#edd49c" stroke="#a5854a" strokeWidth="1" />
+    <circle cx="78" cy="76" r="14" fill="#fffdf4" stroke="#c8962a" strokeWidth="2.6" />
+    <path d="M78 65V68M78 84V87M67 76H70M86 76H89" stroke="#3d4d5e" strokeWidth="1.6" /><path d="M78 76V68M78 76L84 79" stroke="#1d2433" strokeWidth="2" strokeLinecap="round" />
+    <rect x="57" y="93" width="42" height="5" fill="#f6e6bf" stroke="#a5854a" strokeWidth=".8" />
+    <rect x="62" y="98" width="32" height="78" fill="#e2c280" stroke="#a5854a" strokeWidth="1" />
+    <path d="M68 100V174M73 100V174M78 100V174M83 100V174M88 100V174" stroke="#b7934f" strokeWidth="1.2" /><path d="M62 118H94M62 138H94M62 158H94" stroke="#f6e6bf" strokeWidth="2.4" />
+    <path d="M0 176V136H62V176Z" fill="#dcbd7e" stroke="#a5854a" strokeWidth="1" /><path d="M0 136L4 126L8 136L14 126L20 136L26 126L32 136L38 126L44 136L50 126L56 136L62 128V136Z" fill="#5f7488" stroke="#3d4d5e" strokeWidth=".7" />
+    {cityRow(6, (i) => <path key={i} d={`M${4 + i * 10} 170V148Q${7 + i * 10} 143 ${10 + i * 10} 148V170Z`} fill="#5b6f8c" stroke="#f6e6bf" strokeWidth="1" />)}
+    <path d="M94 176V146H120V176Z" fill="#dcbd7e" stroke="#a5854a" strokeWidth="1" /><path d="M100 170V156H105V170ZM110 170V156H115V170Z" fill="#5b6f8c" />
+  </CitySvg>
+);
+// Лондон, дальний план: красный двухэтажный автобус
+const LondonBus = ({ size }) => (
+  <CitySvg w={100} h={66} size={size}>
+    <path d="M4 10Q4 4 10 4H88Q95 4 96 12V58H4Z" fill="#d92b2b" stroke="#8f1414" strokeWidth="1.2" />
+    <path d="M9 11H25V23H9ZM29 11H45V23H29ZM49 11H65V23H49ZM69 11H85V23H69ZM9 35H25V47H9ZM29 35H45V47H29ZM49 35H65V47H49Z" fill="#cfe8f7" stroke="#8f1414" strokeWidth=".8" />
+    <path d="M89 11H94V23H89ZM86 34H95V48H86Z" fill="#cfe8f7" stroke="#8f1414" strokeWidth=".8" /><rect x="70" y="34" width="12" height="23" fill="#7f1010" /><path d="M76 34V57" stroke="#d92b2b" strokeWidth="1.2" />
+    <path d="M4 28H96" stroke="#fff4e0" strokeWidth="2.4" />
+    <circle cx="22" cy="58" r="7.5" fill="#1d2433" /><circle cx="22" cy="58" r="3" fill="#c4ccd4" /><circle cx="80" cy="58" r="7.5" fill="#1d2433" /><circle cx="80" cy="58" r="3" fill="#c4ccd4" />
+    <circle cx="94" cy="53" r="2" fill="#ffe27a" />
+  </CitySvg>
+);
+const RomeArt = ({ size }) => (
+  <CitySvg w={140} h={104} size={size}>
+    <path d="M4 104V34Q8 14 42 9Q74 4 92 10V26Q106 27 106 40Q122 41 130 52Q136 58 136 66V104Z" fill="#d9b483" stroke="#94703f" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="M92 26Q80 18 60 20Q36 22 22 32" fill="none" stroke="#b58d58" strokeWidth="1.2" />
+    <path d="M4 40Q44 24 92 33M4 62Q44 50 106 56L136 66M4 84Q60 74 136 84" fill="none" stroke="#f1d9b2" strokeWidth="3" />
+    {[[7, 24, 34, 2.2], [7, 46, 38, 0], [9, 67, 62, 0], [9, 88, 84, 0]].map(([n, y], r) => cityRow(n, (i) => {
+      const x = 10 + i * (r < 2 ? 12.5 : 14);
+      const up = r === 0 ? -Math.sin((i / 6) * Math.PI) * 5 + 4 : r === 1 ? -Math.sin((i / 7) * Math.PI) * 6 + 2 : -Math.sin((i / 9) * Math.PI) * 4 + 2;
+      const h = r === 0 ? 9 : 13;
+      return <path key={`${r}${i}`} d={`M${x} ${y + up + h}V${y + up + 3}Q${x + 3.5} ${y + up - 2} ${x + 7} ${y + up + 3}V${y + up + h}Z`} fill="#6d4a28" />;
+    }))}
+    <path d="M106 40V56M92 26V33" stroke="#94703f" strokeWidth="1.2" />
+    <rect x="0" y="101" width="140" height="3" fill="#b58d58" />
+  </CitySvg>
+);
+const AthensArt = ({ size }) => (
+  <CitySvg w={140} h={112} size={size}>
+    <path d="M0 112L8 92L24 84H118L132 94L140 112Z" fill="#b8a488" stroke="#8a775c" strokeWidth="1" /><path d="M20 92L30 112M60 90L54 112M96 90L104 112M122 94L118 104" stroke="#8a775c" strokeWidth="1.2" opacity=".6" />
+    <path d="M14 26L70 4L126 26Z" fill="#fbf4e4" stroke="#b9a883" strokeWidth="1.2" strokeLinejoin="round" /><path d="M28 24L70 8L112 24Z" fill="#e4d6b8" />
+    <path d="M52 23L56 16L60 23ZM66 23L70 12L74 23ZM80 23L84 16L88 23Z" fill="#fbf4e4" />
+    <rect x="16" y="26" width="108" height="9" fill="#f3e8cf" stroke="#b9a883" strokeWidth="1" /><path d="M20 30.5H120" stroke="#cbb88f" strokeWidth="5" strokeDasharray="3 6" />
+    <rect x="20" y="35" width="100" height="44" fill="#8f7d60" opacity=".45" />
+    {cityRow(8, (i) => (
+      <g key={i}>
+        <rect x={18 + i * 13.4} y="35" width="10" height="3.5" fill="#fffaf0" stroke="#b9a883" strokeWidth=".6" />
+        <path d={`M${20 + i * 13.4} 38.5H${26 + i * 13.4}L${26.6 + i * 13.4} 78H${19.4 + i * 13.4}Z`} fill="#fbf4e4" stroke="#b9a883" strokeWidth=".7" />
+        <path d={`M${22 + i * 13.4} 40V77M${24.2 + i * 13.4} 40V77`} stroke="#d8c9a6" strokeWidth=".8" />
+      </g>
+    ))}
+    <path d="M14 78H126V82H14ZM10 82H130V87H10Z" fill="#f3e8cf" stroke="#b9a883" strokeWidth=".8" />
+  </CitySvg>
+);
+const IstanbulArt = ({ size }) => (
+  <CitySvg w={140} h={126} size={size}>
+    {[[8, 118], [26, 122], [114, 122], [132, 118]].map(([x], i) => (
+      <g key={x}>
+        <path d={`M${x - 3.5} ${i % 3 ? 24 : 34}L${x} ${i % 3 ? 2 : 12}L${x + 3.5} ${i % 3 ? 24 : 34}Z`} fill="#5b7f9c" stroke="#38566e" strokeWidth=".7" />
+        <rect x={x - 3} y={i % 3 ? 24 : 34} width="6" height="96" fill="#f3eee3" stroke="#b5a88e" strokeWidth=".7" />
+        <path d={`M${x - 5} 50H${x + 5}V54H${x - 5}ZM${x - 5} 72H${x + 5}V76H${x - 5}Z`} fill="#dccfb4" stroke="#b5a88e" strokeWidth=".6" />
+      </g>
+    ))}
+    <path d="M70 12V20" stroke="#ffcf3a" strokeWidth="2" strokeLinecap="round" />
+    <path d="M44 56Q44 20 70 20Q96 20 96 56Z" fill="#7ea4bf" stroke="#4a6c86" strokeWidth="1" /><path d="M56 55Q57 30 70 21M84 55Q83 30 70 21" fill="none" stroke="#4a6c86" strokeWidth=".8" />
+    <rect x="43" y="55" width="54" height="8" fill="#f3eee3" stroke="#b5a88e" strokeWidth=".8" /><path d="M46 59H95" stroke="#6a7f94" strokeWidth="4" strokeDasharray="3 4" />
+    <path d="M26 84Q26 64 44 64Q54 64 56 84ZM114 84Q114 64 96 64Q86 64 84 84ZM52 84Q52 64 70 64Q88 64 88 84Z" fill="#7ea4bf" stroke="#4a6c86" strokeWidth="1" />
+    <rect x="18" y="84" width="104" height="42" fill="#efe7d6" stroke="#b5a88e" strokeWidth="1" />
+    {cityRow(7, (i) => <path key={i} d={`M${24 + i * 13.6} 98V92Q${27 + i * 13.6} 87 ${30 + i * 13.6} 92V98Z`} fill="#6a7f94" />)}
+    <path d="M60 126V110Q70 98 80 110V126Z" fill="#5a4a38" stroke="#fff8ea" strokeWidth="1.6" />
+    {[26, 41, 88, 103].map((x) => <path key={x} d={`M${x} 126V112Q${x + 5} 104 ${x + 10} 112V126Z`} fill="#8b7a60" stroke="#fff8ea" strokeWidth="1" />)}
+  </CitySvg>
+);
+const DubaiArt = ({ size }) => (
+  <CitySvg w={120} h={178} size={size}>
+    <path d="M12 178V112L30 104V178Z" fill="#8fb8cf" stroke="#56809a" strokeWidth=".8" /><path d="M94 178V96Q110 100 112 120V178Z" fill="#a9cfe0" stroke="#56809a" strokeWidth=".8" />
+    <path d="M14 122H28M14 132H28M14 142H28M14 152H28M14 162H28M96 112H110M96 124H111M96 136H111M96 148H111M96 160H111" stroke="#eaf7fd" strokeWidth="1.4" />
+    <path d="M62 2V36" stroke="#c9d8e2" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M59 34H65V178H59Z" fill="#dcebf3" stroke="#6f93a8" strokeWidth=".7" />
+    <path d="M55 58H59V178H55ZM65 48H69V178H65Z" fill="#a9c9da" stroke="#6f93a8" strokeWidth=".7" />
+    <path d="M50 84H55V178H50ZM69 72H74V178H69Z" fill="#c5dde9" stroke="#6f93a8" strokeWidth=".7" />
+    <path d="M44 112H50V178H44ZM74 100H80V178H74Z" fill="#93b8cc" stroke="#6f93a8" strokeWidth=".7" />
+    <path d="M37 140H44V178H37ZM80 130H87V178H80Z" fill="#b4d1df" stroke="#6f93a8" strokeWidth=".7" />
+    <path d="M59 60H65M55 80H69M50 100H74M44 122H80M37 148H87M37 162H87" stroke="#ffffff" strokeWidth="1.6" opacity=".8" />
+    <rect x="30" y="172" width="64" height="6" rx="1" fill="#e9dcc0" stroke="#b39a74" strokeWidth=".7" />
+  </CitySvg>
+);
+const DelhiArt = ({ size }) => (
+  <CitySvg w={140} h={118} size={size}>
+    <path d="M0 118V72H140V118Z" fill="#b8492f" stroke="#7c2b1a" strokeWidth="1" />
+    {cityRow(14, (i) => <path key={i} d={`M${1 + i * 10} 73V67Q${5 + i * 10} 61 ${9 + i * 10} 67V73Z`} fill="#c95b3f" stroke="#7c2b1a" strokeWidth=".7" />)}
+    <path d="M0 80H140M0 102H140" stroke="#e59a78" strokeWidth="1.6" />
+    <rect x="46" y="38" width="48" height="80" fill="#cf6045" stroke="#7c2b1a" strokeWidth="1" />
+    <path d="M56 118V84Q56 64 70 58Q84 64 84 84V118Z" fill="#7c2b1a" stroke="#f3d5bd" strokeWidth="2.4" /><path d="M62 118V90Q62 78 70 74Q78 78 78 90V118Z" fill="#451409" />
+    {cityRow(7, (i) => <g key={i}><rect x={47.5 + i * 6.6} y="30" width="5" height="8" fill="#cf6045" stroke="#7c2b1a" strokeWidth=".6" /><path d={`M${47 + i * 6.6} 30Q${50 + i * 6.6} 22 ${53 + i * 6.6} 30Z`} fill="#fff4e8" stroke="#c49a80" strokeWidth=".6" /></g>)}
+    {[36, 104].map((x) => (
+      <g key={x}>
+        <path d={`M${x - 11} 118L${x - 9} 38H${x + 9}L${x + 11} 118Z`} fill="#b8492f" stroke="#7c2b1a" strokeWidth="1" />
+        <path d={`M${x - 10} 60H${x + 10}M${x - 10.5} 84H${x + 10.5}`} stroke="#e59a78" strokeWidth="2" />
+        <path d={`M${x - 3} 78V70Q${x} 65 ${x + 3} 70V78ZM${x - 3} 54V47Q${x} 43 ${x + 3} 47V54ZM${x - 3} 106V96Q${x} 91 ${x + 3} 96V106Z`} fill="#451409" />
+        <path d={`M${x - 11} 38H${x + 11}V34H${x - 11}Z`} fill="#f3d5bd" stroke="#7c2b1a" strokeWidth=".6" /><path d={`M${x - 7} 34V22M${x} 34V22M${x + 7} 34V22`} stroke="#cf6045" strokeWidth="2.4" />
+        <path d={`M${x - 10} 22Q${x - 9} 9 ${x} 7Q${x + 9} 9 ${x + 10} 22Z`} fill="#fff4e8" stroke="#c49a80" strokeWidth=".8" /><path d={`M${x} 7V1`} stroke="#ffcf3a" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
+    ))}
+  </CitySvg>
+);
+const BangkokArt = ({ size }) => (
+  <CitySvg w={136} h={140} size={size}>
+    <path d="M28 2L25.5 34H30.5Z" fill="#ffd95a" stroke="#b98717" strokeWidth=".7" />
+    <path d="M18 78Q24 60 25 34H31Q32 60 38 78Z" fill="#ffcb3a" stroke="#b98717" strokeWidth="1" /><path d="M22 50H34M20.5 60H35.5M18.5 70H37.5" stroke="#b98717" strokeWidth="1.4" />
+    <path d="M8 118Q10 80 28 78Q46 80 48 118Z" fill="#ffc22a" stroke="#b98717" strokeWidth="1" /><path d="M16 114Q17 90 24 82" fill="none" stroke="#fff0b0" strokeWidth="3" strokeLinecap="round" />
+    <path d="M5 118H51V125H5ZM1 125H55V132H1ZM0 132H58V140H0Z" fill="#f3e2b0" stroke="#b98717" strokeWidth=".8" />
+    <path d="M96 10Q94 24 80 40H112Q98 24 96 10Z" fill="#e0533a" stroke="#ffcb3a" strokeWidth="2.4" strokeLinejoin="round" />
+    <path d="M78 38Q74 50 64 60H128Q118 50 114 38Z" fill="#2f9a5a" stroke="#ffcb3a" strokeWidth="2.4" strokeLinejoin="round" />
+    <path d="M70 58Q66 70 56 80H136Q126 70 122 58Z" fill="#e0533a" stroke="#ffcb3a" strokeWidth="2.4" strokeLinejoin="round" />
+    <path d="M88 38L96 22L104 38Z" fill="#ffcb3a" stroke="#b98717" strokeWidth=".7" />
+    <rect x="66" y="81" width="60" height="45" fill="#fffaf0" stroke="#c9b78e" strokeWidth="1" />
+    {cityRow(5, (i) => <rect key={i} x={66 + i * 13.7} y="81" width="5" height="45" fill="#ffd95a" stroke="#b98717" strokeWidth=".6" />)}
+    <path d="M90 126V102L96 92L102 102V126Z" fill="#a83220" stroke="#ffcb3a" strokeWidth="1.6" /><path d="M75 116V102L78 97L81 102V116ZM111 116V102L114 97L117 102V116Z" fill="#a83220" stroke="#ffcb3a" strokeWidth="1" />
+    <path d="M60 126H132V133H60ZM58 133H136V140H58Z" fill="#f3e2b0" stroke="#b98717" strokeWidth=".8" />
+  </CitySvg>
+);
+const SingaporeArt = ({ size }) => (
+  <CitySvg w={140} h={124} size={size}>
+    {[14, 56, 98].map((x) => (
+      <g key={x}>
+        <path d={`M${x} 124L${x + 5} 28H${x + 14}L${x + 13} 124Z`} fill="#d5e6f0" stroke="#7896aa" strokeWidth="1" /><path d={`M${x + 13} 124L${x + 14} 28H${x + 22}L${x + 28} 124Z`} fill="#93b3c8" stroke="#7896aa" strokeWidth="1" />
+        {cityRow(9, (i) => <path key={i} d={`M${x + 3} ${38 + i * 9.5}H${x + 25}`} stroke="#ffffff" strokeWidth="1.4" opacity=".75" />)}
+      </g>
+    ))}
+    <path d="M2 16Q4 28 16 28H124Q136 27 140 12Q112 19 70 19Q28 19 2 16Z" fill="#f4f8fb" stroke="#7896aa" strokeWidth="1.2" /><path d="M10 21Q70 26 132 20" fill="none" stroke="#7896aa" strokeWidth="1" />
+    {[18, 30, 46, 62, 80, 98, 114, 126].map((x) => <circle key={x} cx={x} cy="14.5" r="3.8" fill="#3fa564" stroke="#2a7a47" strokeWidth=".6" />)}
+    <path d="M0 124V116H140V124Z" fill="#e4d8bf" stroke="#b39a74" strokeWidth=".7" />
+  </CitySvg>
+);
+const BeijingArt = ({ size }) => (
+  <CitySvg w={146} h={116} size={size}>
+    <path d="M44 14H102L99 6H47Z" fill="#d99a1f" stroke="#8f5f0c" strokeWidth=".8" />
+    <path d="M47 12Q40 28 22 34Q24 38 30 37H116Q122 38 124 34Q106 28 99 12Z" fill="#f0b42a" stroke="#8f5f0c" strokeWidth="1" />
+    <path d="M56 14L50 36M65 14L62 36M73 14V36M81 14L84 36M90 14L96 36" stroke="#c4871a" strokeWidth="1.2" />
+    <rect x="36" y="37" width="74" height="9" fill="#2f6f8f" stroke="#1d4a61" strokeWidth=".7" /><path d="M38 41.5H108" stroke="#5fd0a0" strokeWidth="3" strokeDasharray="4 4" />
+    <path d="M34 46Q24 58 4 64Q6 69 13 68H133Q140 69 142 64Q122 58 112 46Z" fill="#f0b42a" stroke="#8f5f0c" strokeWidth="1" />
+    <path d="M44 47L32 67M55 47L48 67M65 47L63 67M81 47L83 67M91 47L98 67M102 47L114 67" stroke="#c4871a" strokeWidth="1.2" />
+    <rect x="16" y="68" width="114" height="28" fill="#c0392b" stroke="#7c1f16" strokeWidth="1" />
+    {cityRow(8, (i) => <rect key={i} x={17 + i * 15.3} y="68" width="5" height="28" fill="#e0533a" stroke="#7c1f16" strokeWidth=".6" />)}
+    {cityRow(7, (i) => <rect key={i} x={24 + i * 15.3} y="76" width="7" height="20" fill={i === 3 ? "#3a120c" : "#7c1f16"} stroke="#f0b42a" strokeWidth=".9" />)}
+    <path d="M10 96H136V102H10ZM5 102H141V109H5ZM0 109H146V116H0Z" fill="#fbf8f0" stroke="#b8b09c" strokeWidth=".8" /><path d="M60 96H86L92 116H54Z" fill="#e4dcc8" stroke="#b8b09c" strokeWidth=".8" /><path d="M58.5 101H87.5M57 106H89M55.5 111H90.5" stroke="#b8b09c" strokeWidth="1" />
+  </CitySvg>
+);
+const TokyoArt = ({ size }) => (
+  <CitySvg w={120} h={170} size={size}>
+    <path d="M60 2V30" stroke="#c99a2a" strokeWidth="2.4" strokeLinecap="round" /><path d="M56 10H64M55.5 15H64.5M55 20H65M54.5 25H65.5" stroke="#c99a2a" strokeWidth="1.8" />
+    {[0, 1, 2, 3, 4].map((i) => {
+      const y = 30 + i * 26;
+      const r = 26 + i * 6;
+      const b = 13 + i * 4;
+      return (
+        <g key={i}>
+          <rect x={60 - b} y={y + 11} width={b * 2} height="16" fill="#d8432f" stroke="#8a2214" strokeWidth=".8" />
+          <rect x={60 - b + 4} y={y + 14} width={b * 2 - 8} height="10" fill="#fff4e0" /><path d={`M60 ${y + 14}V${y + 24}M${60 - b / 2} ${y + 14}V${y + 24}M${60 + b / 2} ${y + 14}V${y + 24}`} stroke="#8a2214" strokeWidth="1.4" />
+          <path d={`M${60 - r - 3} ${y + 9}Q${60 - r + 10} ${y + 7} ${60 - b + 1} ${y}H${60 + b - 1}Q${60 + r - 10} ${y + 7} ${60 + r + 3} ${y + 9}L${60 + r} ${y + 13}H${60 - r}Z`} fill="#3f5a6e" stroke="#22343f" strokeWidth=".9" strokeLinejoin="round" />
+        </g>
+      );
+    })}
+    <path d="M18 160H102V165H18ZM12 165H108V170H12Z" fill="#cfd3d6" stroke="#8b949b" strokeWidth=".8" />
+    <rect x="54" y="146" width="12" height="14" fill="#5a1c10" />
+  </CitySvg>
+);
+const SydneyArt = ({ size }) => (
+  <CitySvg w={146} h={96} size={size}>
+    <path d="M18 82Q20 52 50 40Q48 66 56 82Z" fill="#fdfefe" stroke="#a9b7c4" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="M38 82Q42 28 84 8Q78 50 92 82Z" fill="#fdfefe" stroke="#a9b7c4" strokeWidth="1.2" strokeLinejoin="round" /><path d="M84 8Q78 50 92 82H76Q66 50 84 8Z" fill="#d6e0e9" />
+    <path d="M74 82Q80 40 114 24Q108 56 118 82Z" fill="#fdfefe" stroke="#a9b7c4" strokeWidth="1.2" strokeLinejoin="round" /><path d="M114 24Q108 56 118 82H104Q98 54 114 24Z" fill="#d6e0e9" />
+    <path d="M104 82Q108 58 134 48Q128 66 136 82Z" fill="#fdfefe" stroke="#a9b7c4" strokeWidth="1.2" strokeLinejoin="round" /><path d="M134 48Q128 66 136 82H126Q122 66 134 48Z" fill="#d6e0e9" />
+    <path d="M50 40Q48 66 56 82H46Q42 60 50 40Z" fill="#d6e0e9" />
+    <path d="M50 74Q52 46 76 20M58 78Q60 52 78 32M84 76Q88 50 108 34M28 78Q30 60 46 48" fill="none" stroke="#c3d0dc" strokeWidth="1.2" />
+    <path d="M8 82H142V88H8Z" fill="#d9a77c" stroke="#9a6f48" strokeWidth=".8" /><path d="M2 88H146V96H2Z" fill="#c08c60" stroke="#9a6f48" strokeWidth=".8" /><path d="M14 85H138" stroke="#7a4f2e" strokeWidth="2" strokeDasharray="5 4" />
+  </CitySvg>
+);
+const LosAngelesArt = ({ size }) => {
+  const palm = (x, y, h, k) => (
+    <g key={k} fill="none" strokeLinecap="round">
+      <path d={`M${x} ${y}Q${x + 4} ${y - h / 2} ${x} ${y - h}`} stroke="#7a5330" strokeWidth="3.2" />
+      <path d={`M${x} ${y - h}q-9 -7 -16 2M${x} ${y - h}q9 -7 16 2M${x} ${y - h}q-7 -1 -12 9M${x} ${y - h}q7 -1 12 9M${x} ${y - h}q-3 -9 -10 -9M${x} ${y - h}q3 -9 10 -9`} stroke="#2f8a4c" strokeWidth="3.4" />
+    </g>
+  );
+  return (
+    <CitySvg w={140} h={122} size={size}>
+      <path d="M0 122Q12 92 40 86Q72 78 104 86Q130 92 140 122Z" fill="#8a7a48" stroke="#5f5430" strokeWidth="1" /><path d="M16 108Q36 98 52 104M86 100Q104 96 122 108" fill="none" stroke="#6f8a48" strokeWidth="5" strokeLinecap="round" />
+      <path d="M52 52Q52 28 70 28Q88 28 88 52Z" fill="#4f8f86" stroke="#2c5f58" strokeWidth="1" /><path d="M70 28V20M66 30Q62 40 62 51M74 30Q78 40 78 51" fill="none" stroke="#2c5f58" strokeWidth="1.2" />
+      <rect x="50" y="52" width="40" height="34" fill="#fbf7ee" stroke="#b9ad95" strokeWidth="1" />
+      <path d="M22 66Q22 54 32 54Q42 54 42 66ZM98 66Q98 54 108 54Q118 54 118 66Z" fill="#4f8f86" stroke="#2c5f58" strokeWidth="1" />
+      <rect x="21" y="66" width="22" height="22" fill="#fbf7ee" stroke="#b9ad95" strokeWidth="1" /><rect x="97" y="66" width="22" height="22" fill="#fbf7ee" stroke="#b9ad95" strokeWidth="1" />
+      <rect x="42" y="70" width="56" height="17" fill="#f1eadb" stroke="#b9ad95" strokeWidth="1" />
+      <path d="M64 86V66Q70 60 76 66V86Z" fill="#6b5a40" /><path d="M54 74H60V82H54ZM80 74H86V82H80ZM28 73H36V82H28ZM104 73H112V82H104Z" fill="#7d93a8" />
+      {palm(14, 116, 58, "a")}{palm(128, 118, 66, "b")}
+    </CitySvg>
+  );
+};
+const NewYorkArt = ({ size }) => (
+  <CitySvg w={110} h={176} size={size}>
+    <path d="M20 176L28 146H82L90 176Z" fill="#d6c6a6" stroke="#9a8660" strokeWidth="1" /><path d="M34 146L38 118H72L76 146Z" fill="#e6d8ba" stroke="#9a8660" strokeWidth="1" /><path d="M48 146V128H62V146Z" fill="#a99570" /><path d="M31 151H79M24 164H86" stroke="#9a8660" strokeWidth="1.2" />
+    <path d="M38 118Q42 88 45 68Q47 58 55 57Q63 58 66 68Q69 90 72 118Z" fill="#6fb8a2" stroke="#3a7a68" strokeWidth="1" /><path d="M48 116Q50 90 50 70M56 116V74M64 116Q63 92 61 72M44 104Q54 92 66 74" fill="none" stroke="#3a7a68" strokeWidth="1.3" />
+    <path d="M63 66Q74 54 77 34" fill="none" stroke="#3a7a68" strokeWidth="9.5" strokeLinecap="round" /><path d="M63 66Q74 54 77 34" fill="none" stroke="#7cc6b0" strokeWidth="7.5" strokeLinecap="round" />
+    <path d="M73 32L75 23H81L83 32Z" fill="#c99a2a" stroke="#8a6517" strokeWidth=".8" /><path d="M78 6Q86 14 82.5 23H73.5Q70 14 78 6Z" fill="#ffb52a" stroke="#e07f1a" strokeWidth="1" />
+    <path d="M46 72Q36 78 37 88" fill="none" stroke="#7cc6b0" strokeWidth="7" strokeLinecap="round" /><path d="M28 74L40 70L46 92L34 96Z" fill="#8fd2be" stroke="#3a7a68" strokeWidth="1" />
+    <circle cx="55" cy="47" r="8.5" fill="#7cc6b0" stroke="#3a7a68" strokeWidth="1" /><path d="M46 42Q55 35 64 42L63 46Q55 41 47 46Z" fill="#5da78f" stroke="#3a7a68" strokeWidth=".8" />
+    <path d="M47 41L38 34M50 38.5L44 28M55 37V24M60 38.5L66 28M63 41L71 35" stroke="#5da78f" strokeWidth="2.2" strokeLinecap="round" /><path d="M52 47H53.5M57 47H58.5M53 51.5Q55 53 57 51.5" stroke="#2c6353" strokeWidth="1.2" strokeLinecap="round" />
+  </CitySvg>
+);
+const RioArt = ({ size }) => (
+  <CitySvg w={146} h={118} size={size}>
+    <path d="M0 118Q4 88 20 82Q36 80 44 96Q50 106 56 118Z" fill="#4f8f5a" stroke="#2f5f3a" strokeWidth="1" />
+    <path d="M46 118Q56 74 72 34Q82 10 96 14Q114 20 122 60Q130 96 146 118Z" fill="#7a7062" stroke="#4f473c" strokeWidth="1.2" /><path d="M96 14Q114 20 122 60Q130 96 146 118H112Q108 60 96 14Z" fill="#5b5246" opacity=".6" />
+    <path d="M78 38Q72 60 68 84M90 24Q88 50 86 76" fill="none" stroke="#9c9182" strokeWidth="2" strokeLinecap="round" /><path d="M48 116Q62 100 82 106Q110 96 142 114L146 118H46Z" fill="#4f8f5a" stroke="#2f5f3a" strokeWidth=".8" />
+    <path d="M22 81L92 13" stroke="#2b3347" strokeWidth="1.2" /><path d="M56 48V54" stroke="#2b3347" strokeWidth="1.4" /><rect x="47" y="54" width="18" height="11" rx="4" fill="#ffd23f" stroke="#a06f0c" strokeWidth="1" /><path d="M50 57H62V61H50Z" fill="#5b8fc4" />
+    <rect x="17" y="76" width="11" height="7" fill="#fff4e0" stroke="#a9946a" strokeWidth=".8" /><rect x="89" y="8" width="12" height="7" fill="#fff4e0" stroke="#a9946a" strokeWidth=".8" />
+    <circle cx="128" cy="104" r="5" fill="#3f7f4a" /><circle cx="14" cy="104" r="5" fill="#3f7f4a" /><circle cx="30" cy="110" r="5" fill="#3f7f4a" />
+  </CitySvg>
+);
+const CapeTownArt = ({ size }) => (
+  <CitySvg w={150} h={106} size={size}>
+    <path d="M0 106L14 66L24 30H118L130 58L150 106Z" fill="#7f8a78" stroke="#4d5748" strokeWidth="1.2" strokeLinejoin="round" /><path d="M36 32L30 70M50 32L48 76M66 32L68 72M82 32L80 78M98 32L102 70M112 32L120 64" stroke="#5c6656" strokeWidth="2" opacity=".75" />
+    <path d="M0 106Q30 74 74 80Q120 76 150 106Z" fill="#5f8f58" stroke="#3c6438" strokeWidth=".8" />
+    <path d="M18 34Q14 24 26 23Q30 13 44 18Q54 8 68 16Q82 8 92 18Q106 13 112 23Q126 24 122 34Q112 40 96 35Q80 41 64 35Q44 41 34 36Q24 40 18 34Z" fill="#ffffff" opacity=".96" />
+    {["#ff8a5b", "#ffd23f", "#4fc3c7", "#ff7aa8", "#8bc34a", "#7a8cf0"].map((color, i) => (
+      <g key={color}>
+        <rect x={16 + i * 20} y="86" width="19" height="20" fill={color} stroke="#3a4150" strokeWidth=".7" /><rect x={15 + i * 20} y="83" width="21" height="4" fill="#fffaf0" stroke="#3a4150" strokeWidth=".6" />
+        <rect x={19 + i * 20} y="91" width="5" height="6" fill="#fffaf0" stroke="#3a4150" strokeWidth=".6" /><rect x={27 + i * 20} y="92" width="5.5" height="14" fill="#fffaf0" stroke="#3a4150" strokeWidth=".6" />
+      </g>
+    ))}
+  </CitySvg>
+);
+const CairoArt = ({ size }) => (
+  <CitySvg w={150} h={112} size={size}>
+    <path d="M94 60L124 104H64Z" fill="#dba85a" /><path d="M116 44L150 108H82Z" fill="#e6b767" stroke="#a5752c" strokeWidth=".8" /><path d="M116 44L150 108H124Z" fill="#a5752c" opacity=".6" />
+    <path d="M58 4L116 108H0Z" fill="#f0c578" stroke="#a5752c" strokeWidth="1" strokeLinejoin="round" /><path d="M58 4L116 108H74Z" fill="#b98438" opacity=".75" />
+    {cityRow(9, (i) => { const y = 18 + i * 10; const k = (y - 4) / 104; return <path key={i} d={`M${58 - 58 * k} ${y}H${58 + 58 * k}`} stroke="#a5752c" strokeWidth=".9" opacity=".6" />; })}
+    <path d="M58 4L65.5 17.5H50.5Z" fill="#fff0cc" stroke="#a5752c" strokeWidth=".7" />
+    <path d="M88 110Q88 98 100 97H128Q138 98 140 110Z" fill="#d9a04e" stroke="#7f5518" strokeWidth="1" /><path d="M78 110V104H102V110Z" fill="#d9a04e" stroke="#7f5518" strokeWidth="1" />
+    <path d="M86 100L88 80Q90 72 97 72Q104 72 106 80L110 100Z" fill="#e8b65f" stroke="#7f5518" strokeWidth="1" /><path d="M87.5 86H93M86.5 92H92.5M101 86H107.5M101.5 92H109" stroke="#7f5518" strokeWidth="1.4" />
+    <path d="M91 78Q97 74 103 78V88Q101 95 97 95Q93 95 91 88Z" fill="#f3cb82" stroke="#7f5518" strokeWidth=".8" /><path d="M93.5 82.5H95.5M98.5 82.5H100.5M95 90H99" stroke="#5a3a0e" strokeWidth="1.3" strokeLinecap="round" />
+    <rect x="0" y="107" width="150" height="5" fill="#e0b266" />
+  </CitySvg>
+);
+const FinishArt = ({ size }) => (
+  <CitySvg w={120} h={140} size={size}>
+    <path d="M30 96Q8 74 20 40M90 96Q112 74 100 40" fill="none" stroke="#c4871a" strokeWidth="3" strokeLinecap="round" />
+    {[[18, 44, -30], [14, 56, -50], [15, 68, -70], [20, 80, -90], [102, 44, 30], [106, 56, 50], [105, 68, 70], [100, 80, 90]].map(([x, y, r]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx="4" ry="8" fill="#ffcf3a" stroke="#b98717" strokeWidth=".8" transform={`rotate(${r} ${x} ${y})`} />)}
+    <circle cx="60" cy="48" r="36" fill="#4aa3e8" stroke="#1f5f9c" strokeWidth="1.5" />
+    <path d="M34 34Q44 20 56 24Q62 30 54 36Q56 44 46 48Q36 48 34 34ZM48 56Q58 54 60 64Q56 78 50 74Q44 64 48 56ZM68 28Q82 24 90 38Q94 50 84 52Q78 60 74 50Q64 42 68 28ZM76 64Q84 60 86 68Q80 74 76 64Z" fill="#5cc46f" stroke="#2f7f42" strokeWidth=".8" />
+    <path d="M36 28Q44 17 56 15" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".6" />
+    <path d="M36 82Q60 98 84 82L74 102H46Z" fill="#ffcf3a" stroke="#b98717" strokeWidth="1.2" /><path d="M54 102H66V116H54Z" fill="#f0b42a" stroke="#b98717" strokeWidth="1" /><path d="M36 116H84V126H36ZM28 126H92V140H28Z" fill="#8a4a1f" stroke="#5a2f12" strokeWidth="1" /><rect x="46" y="129" width="28" height="7" rx="2" fill="#ffcf3a" />
+  </CitySvg>
+);
+
+// Рисованные достопримечательности (справа) и дальний план (слева); у остальных городов — эмодзи
+const JOURNEY_ART = {
+  odesa: { right: 10, bottom: 86, art: <SeasideHotel size={128} /> },
+  kyiv: { right: 16, bottom: 88, art: <KyivMotherland size={104} /> },
+  minsk: { right: 14, bottom: 88, art: <MinskLibrary size={134} /> },
+  moscow: { right: 10, bottom: 88, art: <MoscowTower size={104} /> },
+  spb: { right: 8, bottom: 88, art: <SpbCathedral size={104} /> },
+  paris: { right: 10, bottom: 88, art: <EiffelTower size={112} /> },
+  helsinki: { right: 10, bottom: 88, art: <HelsinkiArt size={134} /> },
+  stockholm: { right: 12, bottom: 88, art: <StockholmArt size={112} /> },
+  berlin: { right: 10, bottom: 88, art: <BerlinArt size={150} /> },
+  london: { right: 10, bottom: 88, art: <LondonArt size={106} /> },
+  rome: { right: 10, bottom: 88, art: <RomeArt size={152} /> },
+  athens: { right: 8, bottom: 88, art: <AthensArt size={152} /> },
+  istanbul: { right: 10, bottom: 88, art: <IstanbulArt size={144} /> },
+  dubai: { right: 10, bottom: 88, art: <DubaiArt size={108} /> },
+  delhi: { right: 10, bottom: 88, art: <DelhiArt size={146} /> },
+  bangkok: { right: 10, bottom: 88, art: <BangkokArt size={136} /> },
+  singapore: { right: 10, bottom: 88, art: <SingaporeArt size={146} /> },
+  beijing: { right: 8, bottom: 88, art: <BeijingArt size={154} /> },
+  tokyo: { right: 10, bottom: 88, art: <TokyoArt size={108} /> },
+  sydney: { right: 8, bottom: 88, art: <SydneyArt size={158} /> },
+  la: { right: 10, bottom: 88, art: <LosAngelesArt size={146} /> },
+  nyc: { right: 20, bottom: 88, art: <NewYorkArt size={100} /> },
+  rio: { right: 8, bottom: 88, art: <RioArt size={152} /> },
+  cape: { right: 8, bottom: 88, art: <CapeTownArt size={160} /> },
+  cairo: { right: 8, bottom: 88, art: <CairoArt size={158} /> },
+  finish: { right: 14, bottom: 88, art: <FinishArt size={112} /> },
+};
+const JOURNEY_BACK = {
+  minsk: { left: "22%", bottom: 90, art: <span style={{ fontSize: 46, lineHeight: 1, letterSpacing: -10 }}>🌳🌲</span> },
+  moscow: { left: "30%", bottom: 88, art: <OnionCathedral size={104} /> },
+  spb: { left: "20%", bottom: 86, art: <SpbBridge size={138} /> },
+  paris: { left: "28%", bottom: 90, art: <ParisArch size={86} /> },
+  london: { left: "20%", bottom: 88, art: <LondonBus size={92} /> },
+};
+
 // Сцена города: цвета неба и земли + достопримечательность (эмодзи). Если положить фото в public/cities/<id>.jpg — оно покажется вместо рисунка.
 const JOURNEY_SCENE = {
   odesa: ["#5ec8ff", "#ffe6b0", "#2b7fb8"], kyiv: ["#ffd86b", "#ff9ec0", "#3b6b4a"], minsk: ["#8fb8ff", "#e8f0ff", "#4a6a8a"],
@@ -994,7 +1567,19 @@ const JOURNEY_SCENE = {
   cairo: ["#ffcf6b", "#ffe9b0", "#a0702a"], finish: ["#ffe27a", "#ff9ec0", "#7a4a1a"],
 };
 // Дополнительные детали на заднем плане сцены (например, корабль в море)
-const JOURNEY_EXTRA = { odesa: "🚢", kyiv: "⛪", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵" };
+const JOURNEY_EXTRA = { odesa: "🚢", kyiv: "⛪", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵", berlin: "🚲", rome: "🛵", athens: "⛵", istanbul: "⛴️", dubai: "🐪", delhi: "🐘", bangkok: "🛺", singapore: "🌴", beijing: "🏮", tokyo: "🌸", la: "🚗", nyc: "🚕", cape: "🐧", cairo: "🐪", finish: "🎉" };
+// Сувениры: за каждый город маршрута — предмет в коллекцию
+const JOURNEY_SOUVENIRS = {
+  odesa: ["⚓", "Якорь", "Anchor"], kyiv: ["🌰", "Каштан", "Chestnut"], minsk: ["🧵", "Льняная нить", "Linen thread"],
+  moscow: ["🔔", "Колокольчик", "Bell"], spb: ["🗝️", "Ключ от крепости", "Fortress key"], helsinki: ["🦌", "Северный олень", "Reindeer"],
+  stockholm: ["🐴", "Деревянная лошадка", "Wooden horse"], berlin: ["🧱", "Кусочек стены", "Piece of the wall"], paris: ["🎨", "Палитра художника", "Artist's palette"],
+  london: ["☂️", "Зонт", "Umbrella"], rome: ["🗡️", "Меч гладиатора", "Gladiator's sword"], athens: ["🌿", "Оливковая ветвь", "Olive branch"],
+  istanbul: ["🧿", "Амулет", "Amulet"], dubai: ["🦅", "Сокол", "Falcon"], delhi: ["🐅", "Фигурка тигра", "Tiger figurine"],
+  bangkok: ["🛺", "Тук-тук", "Tuk-tuk"], singapore: ["🌺", "Орхидея", "Orchid"], beijing: ["🐉", "Дракон", "Dragon"],
+  tokyo: ["🎐", "Колокольчик ветра", "Wind chime"], sydney: ["🐨", "Плюшевая коала", "Plush koala"], la: ["🎬", "Хлопушка", "Clapperboard"],
+  nyc: ["🚕", "Жёлтое такси", "Yellow cab"], rio: ["🦜", "Попугай", "Parrot"], cape: ["🐚", "Ракушка", "Seashell"],
+  cairo: ["📜", "Папирус", "Papyrus"], finish: ["🌍", "Глобус чемпиона", "Champion's globe"],
+};
 const JOURNEY_INFO = {
   odesa: { flag: "🇺🇦", fact: ["Потёмкинская лестница — 192 ступени, и она кажется то короче, то длиннее.", "The Potemkin Stairs have 192 steps and look longer from the bottom."] },
   kyiv: { flag: "🇺🇦", fact: ["Киево-Печерская лавра основана в 1051 году.", "Kyiv Pechersk Lavra was founded in 1051."] },
@@ -1023,6 +1608,36 @@ const JOURNEY_INFO = {
   cairo: { flag: "🇪🇬", fact: ["Пирамиде Хеопса около 4 500 лет.", "The Great Pyramid is about 4,500 years old."] },
   finish: { flag: "🏁", fact: ["Ты прошёл вокруг света — 6 300 000 шагов! Ты — легенда.", "You walked around the world — 6,300,000 steps! You're a legend."] },
 };
+
+// Карта города: её получает ходок, когда дошёл. locked — ещё не дошёл: виден только силуэт
+function CityCard({ index, lang = "ru", locked = false, stepsLeft = 0, width = "100%" }) {
+  const stop = JOURNEY[index];
+  const scene = JOURNEY_SCENE[stop.id];
+  const region = JOURNEY_REGIONS[journeyRegionOf(index)];
+  const [emoji, ru, en] = JOURNEY_SOUVENIRS[stop.id];
+  const name = stop.id === "finish" ? (lang === "ru" ? "Кругосветка!" : "Around the world!") : stop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)/, "");
+  return (
+    <div style={{ width, boxSizing: "border-box", padding: 5, borderRadius: 22, background: locked ? "#dfe4ec" : `linear-gradient(150deg,${region.from_c},#ffe9a8 48%,${region.to_c})`, boxShadow: locked ? "none" : "0 8px 18px rgba(40,60,120,.22)" }}>
+      <div style={{ borderRadius: 18, overflow: "hidden", background: locked ? "#eef1f6" : "#ffffff" }}>
+        <div style={{ position: "relative", height: 152, overflow: "hidden", background: locked ? "linear-gradient(180deg,#e9edf3,#d6dde7)" : `linear-gradient(180deg,${scene[0]},${scene[1]})` }}>
+          <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 20, width: "100%", height: 44, opacity: locked ? 0.15 : 0.28 }}>
+            <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={locked ? "#6b7a90" : scene[2]} />
+          </svg>
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 19, transform: "translateX(-50%) scale(.72)", transformOrigin: "50% 100%", filter: locked ? "brightness(0) invert(.55) opacity(.55)" : "none" }}>{JOURNEY_ART[stop.id].art}</span>
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 20, background: locked ? "#c3ccd8" : scene[2] }} />
+          <span style={{ position: "absolute", left: 7, top: 7, padding: "3px 7px", borderRadius: 9, background: "rgba(20,30,60,.55)", color: "#ffffff", fontSize: 10, fontWeight: 800 }}>{index + 1}/{JOURNEY.length}</span>
+          <span style={{ position: "absolute", right: 7, top: 4, fontSize: 20 }}>{locked ? "🔒" : JOURNEY_INFO[stop.id].flag}</span>
+        </div>
+        <div style={{ padding: "8px 8px 10px", textAlign: "center" }}>
+          <b style={{ display: "block", fontSize: 14, lineHeight: 1.2, color: locked ? "#6b7a90" : "#1d2735" }}>{name}</b>
+          <small style={{ display: "block", marginTop: 3, fontSize: 11, color: "#6b7a90" }}>
+            {locked ? (lang === "ru" ? `ещё ${stepsLeft.toLocaleString("ru-RU")} шагов` : `${stepsLeft.toLocaleString("en-US")} steps to go`) : `${emoji} ${lang === "ru" ? ru : en}`}
+          </small>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Награды за уровни: монеты каждый уровень, а на некоторых — ещё и рамка или цвет обуви
 const levelCoins = (level) => 10 + level * 5;
@@ -1227,13 +1842,26 @@ export default function App() {
   });
 
   const [goal, setGoal] = useState(() => Number(localStorage.getItem("wiw_goal")) || 12000);
-  const [water, setWater] = useState(() => {
-    const saved = readJson("wiw_water", { day: "", glasses: 0 });
-    return saved.day === localDay() ? saved : { day: localDay(), glasses: 0 };
+  // Вода по дням: { "2026-12-27": 5 }. Старая запись за один день переносится сама
+  const [waterLog, setWaterLog] = useState(() => {
+    const log = readJson("wiw_water_log", {});
+    const old = readJson("wiw_water", { day: "", glasses: 0 });
+    if (old.day && old.glasses > 0 && !log[old.day]) log[old.day] = old.glasses;
+    return log;
   });
-  useEffect(() => {
-    try { localStorage.setItem("wiw_water", JSON.stringify(water)); } catch (error) { /* память недоступна — ничего страшного */ }
-  }, [water]);
+  useEffect(() => localStorage.setItem("wiw_water_log", JSON.stringify(waterLog)), [waterLog]);
+  const [healthClaimed, setHealthClaimed] = useState(() => readJson("wiw_health_claimed", { day: "", ids: [] }));
+  useEffect(() => localStorage.setItem("wiw_health_claimed", JSON.stringify(healthClaimed)), [healthClaimed]);
+  const [duel, setDuel] = useState(() => readJson("wiw_duel", { day: "", wins: 0 }));
+  useEffect(() => localStorage.setItem("wiw_duel", JSON.stringify(duel)), [duel]);
+  const [healthRemind, setHealthRemind] = useState(() => ({ water: true, waterEvery: 120, move: true, moveAfter: 60, from: "09:00", to: "21:00", ...readJson("wiw_health_remind", {}) }));
+  useEffect(() => localStorage.setItem("wiw_health_remind", JSON.stringify(healthRemind)), [healthRemind]);
+  const [lastDrinkAt, setLastDrinkAt] = useState(() => Number(localStorage.getItem("wiw_last_drink")) || 0);
+  useEffect(() => localStorage.setItem("wiw_last_drink", String(lastDrinkAt)), [lastDrinkAt]);
+  const [lastMoveAt, setLastMoveAt] = useState(() => Number(localStorage.getItem("wiw_last_move")) || 0);
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  const [rewardOpen, setRewardOpen] = useState("");
+  const [petDrink, setPetDrink] = useState(0);
   const [coins, setCoins] = useState(() => Number(localStorage.getItem("wiw_coins")) || 0);
   const [notice, setNotice] = useState("");
   const [sensorState, setSensorState] = useState("ready");
@@ -1296,6 +1924,7 @@ export default function App() {
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyCity, setJourneyCity] = useState("");
   const [journeyPhoto, setJourneyPhoto] = useState("");
+  const [cityView, setCityView] = useState("");
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
   const [vibrationOn, setVibrationOn] = useState(() => localStorage.getItem("wiw_vibration") !== "0");
   const [petBoost, setPetBoost] = useState(() => Number(localStorage.getItem("wiw_pet_boost")) || 0);
@@ -1649,6 +2278,9 @@ export default function App() {
       }
     }
     if (delta > 0) {
+      const movedAt = Date.now();
+      localStorage.setItem("wiw_last_move", String(movedAt));
+      setLastMoveAt(movedAt);
       coinRemainder.current += delta;
       const earned = Math.floor(coinRemainder.current / 100);
       coinRemainder.current %= 100;
@@ -2168,6 +2800,15 @@ export default function App() {
   // ---------- История, серия, календарь ----------
   const fullHistory = { ...history, [dayNow]: Math.max(realSteps, history[dayNow] || 0) };
   const doneOnly = new Set(doneDays);
+  const minutesOf = (day) => Math.round((fullHistory[day] || 0) / STEPS_PER_MINUTE);
+  const waterOf = (day) => waterLog[day] || 0;
+  const waterToday = waterOf(dayNow);
+  const activeMinutes = minutesOf(dayNow);
+  // сколько минут подряд нет шагов (только днём и когда шагомер включён)
+  const clockHour = new Date(clockNow).getHours();
+  const idleMinutes = lastMoveAt && localDay() === dayKeyOf(new Date(lastMoveAt)) ? Math.max(0, Math.floor((clockNow - lastMoveAt) / 60000)) : 0;
+  const sittingLong = sensorState === "active" && !walking && clockHour >= 9 && clockHour < 21 && idleMinutes >= 60;
+  const thirsty = clockHour >= 10 && clockHour < 21 && waterToday + 2 < ((clockHour - 8) / 13) * WATER_GOAL;
   const frozenSet = new Set(frozenDays);
   const doneSet = new Set([...doneDays, ...frozenDays]);
   let streak = 0;
@@ -2463,6 +3104,7 @@ export default function App() {
     ["skins", L("Обувь", "Shoes")],
     ["frames", L("Рамки", "Frames")],
     ["titles", L("Титулы", "Titles")],
+    ["cities", L("Города", "Cities")],
   ];
 
   const frameStyle = activeFrame.style;
@@ -2566,7 +3208,7 @@ export default function App() {
   const petLeft = petMaxed ? 0 : Math.max(0, petNext.steps - petSteps);
   const hourNow = new Date().getHours();
   const goalProgress = realSteps / goal;
-  const petMood = hourNow >= 22 || hourNow < 6 ? "sleepy" : goalProgress >= 1 ? "happy" : goalProgress >= 0.5 ? "good" : hourNow >= 18 && realSteps < 1500 ? "sad" : "normal";
+  const petMood = hourNow >= 22 || hourNow < 6 ? "sleepy" : goalProgress >= 1 ? "happy" : sittingLong ? "sad" : goalProgress >= 0.5 ? "good" : hourNow >= 18 && realSteps < 1500 ? "sad" : "normal";
   // наряд птенца меняется по ходу дня: повязка → кепка → очки → медаль
   const petTodayTier = goalProgress >= 1 ? 4 : goalProgress >= 0.7 ? 3 : goalProgress >= 0.4 ? 2 : goalProgress >= 0.15 ? 1 : 0;
   // Гардероб навсегда: сколько дней ты достигал каждой ступени (считается по всей истории, с новым днём не сбрасывается)
@@ -2592,6 +3234,13 @@ export default function App() {
     sleepy: L("Тсс… я сплю. До утра!", "Shh… I'm sleeping. See you in the morning!"),
     normal: L("Готов к прогулке! Идём?", "Ready for a walk! Shall we?"),
   }[petMood];
+  const idleText = idleMinutes >= 120 ? L(`${Math.floor(idleMinutes / 60)} ч`, `${Math.floor(idleMinutes / 60)} h`) : L(`${idleMinutes} мин`, `${idleMinutes} min`);
+  // что говорит птенец: сначала про долгое сидение и воду, потом обычное настроение
+  const petSays = petMood === "sleepy" ? petMoodText
+    : sittingLong && petMood === "sad" ? L(`Сидим уже ${idleText}. Встанем и пройдёмся?`, `We've been sitting for ${idleText}. Shall we take a walk?`)
+      : waterToday >= WATER_GOAL && activeMinutes >= ACTIVE_GOAL ? L("Вода и минуты в норме. Мы молодцы!", "Water and minutes done. Go us!")
+        : thirsty ? L("Пить хочется… Нальём по стакану?", "I'm thirsty… Shall we have a glass?")
+          : petMoodText;
   const petStageName = petBase.name[lang === "ru" ? 0 : 1];
   // Нажатия на питомца: каждое следующее подряд — другой, более богатый звук
   const petTapRef = useRef({ count: 0, timer: null });
@@ -2656,15 +3305,18 @@ export default function App() {
       tabIndex={0}
       onClick={() => setPetOpen(true)}
       onKeyDown={(event) => event.key === "Enter" && setPetOpen(true)}
-      style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", margin: "0 0 14px", padding: "10px 16px 12px 8px", border: "1px solid #dcebe3", borderRadius: 22, background: "linear-gradient(135deg,#f1faf5,#fff9e6)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
+      style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, width: "100%", margin: "0 0 14px", padding: "10px 16px 12px 8px", border: "1px solid #dcebe3", borderRadius: 22, background: "linear-gradient(135deg,#f1faf5,#fff9e6)", textAlign: "left", cursor: "pointer", boxSizing: "border-box" }}
     >
+      {petBubble && !petOpen && (
+        <span style={{ position: "absolute", left: 92, top: -10, zIndex: 2, padding: "6px 11px", borderRadius: 13, background: "#315da8", color: "#fff", fontSize: 11, fontWeight: 700, boxShadow: "0 4px 12px rgba(0,0,0,.18)", animation: "wiw-pop .3s ease-out" }}>{petBubble}</span>
+      )}
       <span style={{ flex: "none", width: 96, height: 84, display: "grid", placeItems: "center", overflow: "visible" }}>
         <button
           onClick={(event) => { event.stopPropagation(); petTalk(); }}
           aria-label={petName}
           style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer" }}
         >
-          <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={96} height={84} hopKey={petHop} fallback={<PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />} />
+          <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={96} height={84} hopKey={petHop} drinkKey={petDrink} fallback={<PetArt stage={petStage} mood={petMood} size={66} active={walking} outfit={petOutfit} />} />
         </button>
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -2673,7 +3325,7 @@ export default function App() {
           <span style={{ fontSize: 10, fontWeight: 800, color: "#c4871a" }}>{petStageName}</span>
         </span>
         <span style={{ display: "block", marginTop: 3, fontSize: 10, lineHeight: 1.35, color: "#6b7a90" }}>
-          {petStage === 0 ? L(`Яйцо тёплое. Ещё ${petLeft.toLocaleString(locale)} шагов — и вылупится`, `The egg is warm. ${petLeft.toLocaleString(locale)} more steps to hatch`) : petMoodText}
+          {petStage === 0 ? L(`Яйцо тёплое. Ещё ${petLeft.toLocaleString(locale)} шагов — и вылупится`, `The egg is warm. ${petLeft.toLocaleString(locale)} more steps to hatch`) : petSays}
         </span>
         <span style={{ display: "block", height: 7, marginTop: 8, borderRadius: 7, background: "rgba(60,120,90,.16)", overflow: "hidden" }}>
           <span style={{ display: "block", width: `${petGrown > 0 ? Math.max(petPercent, 4) : 0}%`, height: "100%", borderRadius: 7, background: "linear-gradient(90deg,#ffc94a,#4fc36d)", transition: "width .6s" }} />
@@ -2781,6 +3433,119 @@ export default function App() {
     })();
   }, [reminderTime, reminderOn, goal, streak, lang]);
 
+  // Вода и «встань и пройдись»: приходят и при закрытом приложении, ночью тишина
+  useEffect(() => {
+    (async () => {
+      try {
+        const plugin = await loadPlugin();
+        const minutes = (time, fallback) => { const [h, m] = String(time).split(":").map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : fallback; };
+        await plugin.setHealthReminders({
+          water: healthRemind.water, waterEvery: healthRemind.waterEvery, move: healthRemind.move, moveAfter: healthRemind.moveAfter,
+          from: minutes(healthRemind.from, 540), to: minutes(healthRemind.to, 1260), day: dayNow, glasses: waterToday, waterGoal: WATER_GOAL,
+          lastDrinkAt: String(lastDrinkAt), lang,
+        });
+      } catch (error) {
+        /* не Android или старая версия плагина */
+      }
+    })();
+  }, [healthRemind, waterToday, lastDrinkAt, dayNow, lang]);
+  // раз в минуту обновляем часы и узнаём у шагомера, когда был последний шаг
+  useEffect(() => {
+    const refresh = async () => {
+      if (document.hidden) return;
+      setClockNow(Date.now());
+      try {
+        const info = await (await loadPlugin()).getActivityInfo();
+        const at = Number(info && info.lastStepAt) || 0;
+        if (at > 0) { localStorage.setItem("wiw_last_move", String(at)); setLastMoveAt(at); }
+      } catch (error) {
+        /* старая версия плагина — считаем по шагам в приложении */
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, []);
+
+  // ---------- Дуэль с собой вчерашним ----------
+  const yesterdaySteps = fullHistory[addDays(dayNow, -1)] || 0;
+  const duelTarget = Math.max(DUEL_MIN, yesterdaySteps + 1);
+  const duelWon = realSteps >= duelTarget;
+  const duelClaimed = duel.day === dayNow;
+  const claimDuel = () => {
+    if (!duelWon || duelClaimed) return;
+    setDuel((current) => ({ day: dayNow, wins: (current.wins || 0) + 1 }));
+    setCoins((value) => value + DUEL_REWARD);
+    playSound("reward");
+    buzz([40, 30, 70]);
+    showNotice(L(`Ты обогнал себя вчерашнего! +${DUEL_REWARD} монет`, `You beat yesterday's you! +${DUEL_REWARD} coins`));
+  };
+  const duelTop = Math.max(duelTarget, realSteps, 1);
+  const duelCard = (
+    <div style={{ margin: "0 0 14px", padding: "12px 14px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 30 }}>
+        <b style={{ flex: 1, fontSize: 13, color: "#1d2735" }}>⚔️ {L("Дуэль с собой", "Beat yesterday")}</b>
+        {duelWon && !duelClaimed ? (
+          <button onClick={claimDuel} style={{ flex: "none", padding: "8px 12px", border: 0, borderRadius: 11, background: "#c9f25c", color: "#14214d", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>{L("Забрать", "Claim")} +{DUEL_REWARD}</button>
+        ) : (
+          <span style={{ fontSize: 11, fontWeight: 700, color: duelClaimed ? "#3c9a5a" : "#6b7a90" }}>{duelClaimed ? L("Победа сегодня ✓", "Won today ✓") : L(`ещё ${(duelTarget - realSteps).toLocaleString(locale)} до победы`, `${(duelTarget - realSteps).toLocaleString(locale)} to win`)}</span>
+        )}
+      </div>
+      {[[L("Сегодня", "Today"), realSteps, "#4fc36d"], [L("Вчера", "Yesterday"), yesterdaySteps, "#9db9ec"]].map(([label, value, color]) => (
+        <div key={label} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, fontSize: 11, color: "#6b7a90" }}>
+          <span style={{ width: 54, flex: "none" }}>{label}</span>
+          <span style={{ flex: 1, height: 8, borderRadius: 8, background: "#edf0f5", overflow: "hidden" }}><span style={{ display: "block", width: `${(value / duelTop) * 100}%`, height: "100%", borderRadius: 8, background: color, transition: "width .4s" }} /></span>
+          <b style={{ minWidth: 44, textAlign: "right", color: "#1d2735" }}>{value.toLocaleString(locale)}</b>
+        </div>
+      ))}
+      {(duel.wins > 0 || yesterdaySteps < DUEL_MIN) && (
+        <div style={{ marginTop: 6, fontSize: 10, color: "#8d98a7" }}>
+          {yesterdaySteps < DUEL_MIN && !duelClaimed ? L(`Для победы нужно хотя бы ${DUEL_MIN.toLocaleString(locale)} шагов. `, `You need at least ${DUEL_MIN.toLocaleString(locale)} steps to win. `) : ""}
+          {duel.wins > 0 ? L(`🏆 Всего побед: ${duel.wins}`, `🏆 Total wins: ${duel.wins}`) : ""}
+        </div>
+      )}
+    </div>
+  );
+
+  // ---------- Награды дня: задания, колесо, сундук и событие в одном блоке ----------
+  const questsReady = quests.filter((quest) => quest.progress >= quest.target && !claimedIds.includes(quest.id)).length;
+  const eventShown = activeEvent ? { emoji: activeEvent.definition.emoji, note: L(`ещё ${eventDaysLeft} дн.`, `${eventDaysLeft} d left`) }
+    : upcomingEvent && upcomingEvent.days <= 7 ? { emoji: upcomingEvent.definition.emoji, note: L(`через ${upcomingEvent.days} дн.`, `in ${upcomingEvent.days} d`) } : null;
+  const rewardTiles = [
+    { id: "quests", emoji: "📋", name: L("Задания", "Quests"), note: `${claimedIds.length}/${quests.length}`, ready: questsReady > 0 },
+    { id: "wheel", emoji: "🎡", name: L("Колесо", "Wheel"), note: wheelAvailable ? L("бесплатно", "free") : L("5 монет", "5 coins"), ready: wheelAvailable },
+    { id: "chest", emoji: weekDoneCount >= 7 ? "👑" : "🎁", name: L("Сундук", "Chest"), note: chestOpened ? L("открыт", "opened") : `${weekDoneCount}/5`, ready: chestReady },
+    ...(eventShown ? [{ id: "event", emoji: eventShown.emoji, name: L("Событие", "Event"), note: eventShown.note, ready: false }] : []),
+  ];
+  const rewardsCard = (
+    <div style={{ margin: "0 0 14px" }}>
+      <div style={{ padding: 12, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+        <b style={{ display: "block", fontSize: 13, color: "#1d2735" }}>{L("Награды дня", "Today's rewards")}</b>
+        <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
+          {rewardTiles.map((tile) => (
+            <button
+              key={tile.id}
+              onClick={() => setRewardOpen(rewardOpen === tile.id ? "" : tile.id)}
+              aria-expanded={rewardOpen === tile.id}
+              style={{ position: "relative", flex: "1 1 0", minWidth: 0, padding: "10px 2px 9px", border: rewardOpen === tile.id ? "2px solid #315da8" : tile.ready ? "2px solid #c9f25c" : "2px solid transparent", borderRadius: 16, background: tile.ready ? "#f6fde4" : "#f3f6fb", textAlign: "center", cursor: "pointer", boxSizing: "border-box" }}
+            >
+              {tile.ready && <span aria-hidden="true" style={{ position: "absolute", right: 6, top: 6, width: 9, height: 9, borderRadius: "50%", background: "#ff5a5f" }} />}
+              <span style={{ display: "block", fontSize: 25, lineHeight: 1.15 }}>{tile.emoji}</span>
+              <span style={{ display: "block", marginTop: 4, fontSize: 11, fontWeight: 800, color: "#1d2735" }}>{tile.name}</span>
+              <span style={{ display: "block", marginTop: 1, fontSize: 10, color: "#6b7a90", whiteSpace: "nowrap" }}>{tile.note}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {rewardOpen && (
+        <div style={{ marginTop: 10 }}>
+          {rewardOpen === "quests" ? questsCard : rewardOpen === "wheel" ? fortuneCard : rewardOpen === "chest" ? chestCard : eventCard}
+        </div>
+      )}
+    </div>
+  );
+
   const buyFreeze = () => {
     if (freezes >= FREEZE_MAX) {
       showNotice(L(`Можно хранить не больше ${FREEZE_MAX} заморозок`, `You can keep at most ${FREEZE_MAX} freezes`));
@@ -2812,14 +3577,14 @@ export default function App() {
             <span style={{ width: 40, height: 40, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: "#fff", fontSize: 22, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{prevStop.emoji}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 9, fontWeight: 800, color: "#8d98a7" }}>{reachedIdx === 0 ? L("СТАРТ", "START") : L("СЕЙЧАС", "NOW")}</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#1d2735", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{JOURNEY_INFO[prevStop.id].flag} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}</div>
+              <div style={{ fontSize: 15, lineHeight: 1.15, fontWeight: 800, color: "#1d2735" }}>{JOURNEY_INFO[prevStop.id].flag} {prevStop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)| —.*$/, "")}</div>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0, flexDirection: "row-reverse", textAlign: "right" }}>
             <span style={{ width: 40, height: 40, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: "#fff", fontSize: 22, boxShadow: "0 4px 10px rgba(49,93,168,.12)" }}>{nextStop.emoji}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 9, fontWeight: 800, color: "#8d98a7" }}>{L("ДАЛЬШЕ", "NEXT")}</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#1d2735", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{JOURNEY_INFO[nextStop.id].flag} {nextStop.name[lang === "ru" ? 0 : 1]}</div>
+              <div style={{ fontSize: 15, lineHeight: 1.15, fontWeight: 800, color: "#1d2735" }}>{JOURNEY_INFO[nextStop.id].flag} {nextStop.name[lang === "ru" ? 0 : 1]}</div>
             </div>
           </div>
         </div>
@@ -2868,18 +3633,44 @@ export default function App() {
     </div>
   );
 
-  const waterToday = water.day === localDay() ? water.glasses : 0;
-  const activeMinutes = Math.round(steps / STEPS_PER_MINUTE);
   const addGlass = () => {
     buzz(20);
-    setWater((current) => ({ day: localDay(), glasses: (current.day === localDay() ? current.glasses : 0) + 1 }));
+    playSound("coin");
+    const next = waterToday + 1;
+    setWaterLog((log) => ({ ...log, [localDay()]: (log[localDay()] || 0) + 1 }));
+    setLastDrinkAt(Date.now());
+    setPetDrink((value) => value + 1);
+    setPetBubble(
+      petStage === 0 ? L("Яйцу тоже приятно 💧", "The egg likes it too 💧")
+        : next === WATER_GOAL ? L("Ура, норма воды! 💧🎉", "Yay, water goal! 💧🎉")
+          : L("Буль-буль! Я с тобой 💧", "Glug-glug! Me too 💧")
+    );
+    window.setTimeout(() => setPetBubble(""), 2600);
   };
   const removeGlass = () => {
-    setWater((current) => ({ day: localDay(), glasses: Math.max(0, (current.day === localDay() ? current.glasses : 0) - 1) }));
+    setWaterLog((log) => ({ ...log, [localDay()]: Math.max(0, (log[localDay()] || 0) - 1) }));
   };
+  const healthIds = healthClaimed.day === dayNow ? healthClaimed.ids : [];
+  const claimHealth = (id) => {
+    if (healthIds.includes(id)) return;
+    setHealthClaimed({ day: dayNow, ids: [...healthIds, id] });
+    setCoins((value) => value + HEALTH_REWARD);
+    playSound("reward");
+    buzz([30, 25, 50]);
+    setPetHop((value) => value + 1);
+    showNotice(id === "water" ? L(`+${HEALTH_REWARD} монеты за воду 💧`, `+${HEALTH_REWARD} coins for water 💧`) : L(`+${HEALTH_REWARD} монеты за активность 💪`, `+${HEALTH_REWARD} coins for activity 💪`));
+  };
+  const healthReward = (id, done, hint) =>
+    healthIds.includes(id) ? (
+      <div style={{ marginTop: 6, fontSize: 10, fontWeight: 800, color: "#3c9a5a" }}>✓ {L("Норма, награда получена", "Done, reward claimed")}</div>
+    ) : done ? (
+      <button onClick={() => claimHealth(id)} style={{ ...healthButton, width: "100%", marginTop: 8, padding: "0 6px", background: "#c9f25c", color: "#14214d", fontSize: 12 }}>{L("Забрать", "Claim")} +{HEALTH_REWARD}</button>
+    ) : (
+      <div style={{ marginTop: 6, fontSize: 10, color: "#8d98a7" }}>{hint}</div>
+    );
   const healthButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: "auto", height: 34, padding: "0 12px", border: 0, borderBottom: 0, borderRadius: 11, fontSize: 15, fontWeight: 800, cursor: "pointer", boxSizing: "border-box" };
   const healthCard = (
-    <div style={{ margin: "0 0 12px", padding: "12px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+    <div style={{ margin: "14px 0 12px", padding: "12px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
       <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".06em", color: "#8d98a7" }}>{L("ЗДОРОВЬЕ СЕГОДНЯ", "HEALTH TODAY")}</div>
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eefaf3" }}>
@@ -2891,9 +3682,7 @@ export default function App() {
           <div style={{ marginTop: 6, height: 6, borderRadius: 6, background: "#d6f0e0", overflow: "hidden" }}>
             <div style={{ width: `${Math.min(100, (activeMinutes / ACTIVE_GOAL) * 100)}%`, height: "100%", borderRadius: 6, background: "#3c9a5a", transition: "width .4s" }} />
           </div>
-          <div style={{ marginTop: 6, fontSize: 10, color: "#8d98a7" }}>
-            {activeMinutes >= ACTIVE_GOAL ? L("Норма минут выполнена 💪", "Active goal reached 💪") : L(`Ещё ${ACTIVE_GOAL - activeMinutes} мин до нормы`, `${ACTIVE_GOAL - activeMinutes} min to go`)}
-          </div>
+          {healthReward("minutes", activeMinutes >= ACTIVE_GOAL, L(`Ещё ${ACTIVE_GOAL - activeMinutes} мин, награда +${HEALTH_REWARD}`, `${ACTIVE_GOAL - activeMinutes} min to go, reward +${HEALTH_REWARD}`))}
         </div>
         <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eaf4ff" }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#2f6fb8" }}>💧 {L("Вода", "Water")}</div>
@@ -2908,8 +3697,9 @@ export default function App() {
           </div>
           <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
             <button onClick={removeGlass} aria-label={L("Убрать стакан", "Remove glass")} style={{ ...healthButton, background: "#eef1f6", color: "#52607a", width: 40 }} disabled={waterToday === 0}>−</button>
-            <button onClick={addGlass} style={{ ...healthButton, flex: 1, background: "#4a9be8", color: "#fff", fontSize: 12 }}>+ {L("стакан", "glass")}</button>
+            <button onClick={addGlass} style={{ ...healthButton, flex: 1, padding: "0 4px", whiteSpace: "nowrap", background: "#4a9be8", color: "#fff", fontSize: 12 }}>+ {L("стакан", "glass")}</button>
           </div>
+          {waterToday >= WATER_GOAL && healthReward("water", true, "")}
         </div>
       </div>
     </div>
@@ -2923,6 +3713,10 @@ const home = (
           <div>
             <p className="eyebrow">{new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</p>
             <h2>{sloganFor(steps, lang)}</h2>
+            <span className="hero-level-label" style={{ position: "static", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 9 }}>
+            {activeTitle && <TitleBadge id={activeTitle.id} size={15} />}
+            <span>{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
+            </span>
           </div>
           <span style={{ position: "relative", display: "flex", flex: "none" }}>
             <button
@@ -2940,12 +3734,8 @@ const home = (
               </span>
             )}
           </span>
-          <span className="hero-level-label" style={{ top: 88, display: "flex", alignItems: "center", gap: 5 }}>
-            {activeTitle && <TitleBadge id={activeTitle.id} size={15} />}
-            <span>{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
-          </span>
         </div>
-        <div className="hero-main">
+        <div className="hero-main" style={{ marginTop: 14 }}>
           <ProgressRing progress={progress} lang={lang} walking={walking} />
           <div className="hero-number">
             <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 10px" }}>
@@ -2978,6 +3768,7 @@ const home = (
       </section>
 
       {healthCard}
+      {petCard}
 
       {summary && summary.total > 0 && (
         <button
@@ -2998,19 +3789,16 @@ const home = (
 
 
       <div style={{ display: "flex", gap: 8, margin: "0 0 12px" }}>
-        {[["🔥", streak], ["🎯", `${weekDoneCount}/7`], ["🪙", `+${coins}`]].map(([icon, value], index) => (
+        {[["🔥", streak], ["🎯", `${weekDoneCount}/7`], ["🪙", coins.toLocaleString(locale)]].map(([icon, value], index) => (
           <div key={index} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px 8px", borderRadius: 14, background: "#fff", border: "1px solid #e9edf2", fontSize: 15, fontWeight: 800, color: "#1d2735" }}>
             <span style={{ fontSize: 17 }}>{icon}</span>
             {value}
           </div>
         ))}
       </div>
+      {rewardsCard}
+      {duelCard}
       {journeyCard}
-      {petCard}
-      {eventCard}
-      {questsCard}
-      {fortuneCard}
-      {chestCard}
       {levelCard}
 
       <div className="reminder-card">
@@ -3032,6 +3820,40 @@ const home = (
         )}
       </div>
     </>
+  );
+
+  // Вода и активные минуты по дням: для статистики и итогов недели
+  const healthWeek = (days, selectable) => (
+    <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+      <b style={{ fontSize: 13, color: "#1d2735" }}>{L("Здоровье по дням", "Health by day")}</b>
+      {[
+        ["⏱️", L("Минуты", "Minutes"), days.map(minutesOf), ACTIVE_GOAL, "#4fc36d", "#bfe8cc"],
+        ["💧", L("Вода", "Water"), days.map(waterOf), WATER_GOAL, "#4a9be8", "#bcdcf9"],
+      ].map(([emoji, title, values, target, full, part]) => {
+        const top = Math.max(target, ...values);
+        return (
+          <div key={title} style={{ marginTop: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#6b7a90" }}>
+              <span>{emoji} {title}</span>
+              <span>{L(`норма ${target}: ${values.filter((value) => value >= target).length} из 7 дн.`, `goal ${target}: ${values.filter((value) => value >= target).length} of 7 days`)}</span>
+            </div>
+            <div style={{ display: "flex", gap: 6, marginTop: 5 }}>
+              {values.map((value, index) => (
+                <div key={days[index]} role={selectable ? "button" : undefined} onClick={() => selectable && setSelectedDay(days[index])} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", height: 62, cursor: selectable ? "pointer" : "default" }}>
+                  <span style={{ textAlign: "center", fontSize: 9, fontWeight: 700, color: "#6b7a90" }}>{value || ""}</span>
+                  <span style={{ display: "block", height: Math.max(3, (value / top) * 44), marginTop: 2, borderRadius: 5, background: value >= target ? full : value > 0 ? part : "#edf0f5" }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", gap: 6, marginTop: 5 }}>
+        {days.map((day) => (
+          <span key={day} style={{ flex: 1, textAlign: "center", fontSize: 9, fontWeight: 800, color: selectable && day === selectedDay ? "#315da8" : "#8d98a7" }}>{weekdayLabels[(new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8))).getDay() + 6) % 7]}</span>
+        ))}
+      </div>
+    </div>
   );
 
   const statsPage = (
@@ -3098,6 +3920,10 @@ const home = (
               <span>{L(`${pickedPercent}% от цели`, `${pickedPercent}% of goal`)}</span>
               <span>{L("цель", "goal")} {goal.toLocaleString(locale)}</span>
             </div>
+            <div style={{ display: "flex", gap: 14, marginTop: 9, fontSize: 11, fontWeight: 700, color: "#44546b" }}>
+              <span>⏱️ {minutesOf(selectedDay)} {L("мин", "min")}</span>
+              <span>💧 {waterOf(selectedDay)} {L(`из ${WATER_GOAL}`, `of ${WATER_GOAL}`)}</span>
+            </div>
             {(picked > 0 && picked === recordSteps) && <div style={{ marginTop: 8, fontSize: 10, fontWeight: 800, color: "#c4871a" }}>🏅 {L("Рекорд дня", "Daily record")}</div>}
             {doneSet.has(selectedDay) && <div style={{ marginTop: 4, fontSize: 10, fontWeight: 800, color: "#3c9a5a" }}>🔥 {L("День входит в серию", "Counts toward your streak")}</div>}
             {frozenSet.has(selectedDay) && !doneOnly.has(selectedDay) && <div style={{ marginTop: 4, fontSize: 10, fontWeight: 800, color: "#2a6fb8" }}>❄️ {L("Серию сохранила заморозка", "A streak freeze saved your streak")}</div>}
@@ -3109,6 +3935,7 @@ const home = (
           </div>
         );
       })()}
+      {healthWeek(weekData.map((item) => item.key), true)}
       <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
           <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели — нажми на день", "Last 4 weeks — tap a day")}</b>
@@ -3156,7 +3983,7 @@ const home = (
           <b>{distance} {L("км", "km")}</b>
         </div>
         <div>
-          <span>{L("Монеты за сегодня", "Coins today")}</span>
+          <span>{L("Монет на счету", "Coin balance")}</span>
           <b>{coins}</b>
         </div>
       </div>
@@ -3338,15 +4165,15 @@ const home = (
       <div className="page-title">
         <p className="eyebrow">{L("КОЛЛЕКЦИЯ", "COLLECTION")}</p>
         <h2>{L("Коллекция", "Collection")}</h2>
-        <p>{L("Карточки, обувь, рамки и титулы — всё, что ты заработал", "Cards, shoes, frames and titles you have earned")}</p>
+        <p>{L("Карточки, обувь, рамки, титулы и города", "Cards, shoes, frames, titles and cities")}</p>
       </div>
 
-      <div style={{ display: "flex", gap: 6, padding: 4, margin: "4px 0 16px", borderRadius: 16, background: "#eaeef5" }}>
+      <div style={{ display: "flex", gap: 2, padding: 4, margin: "4px 0 16px", borderRadius: 16, background: "#eaeef5", overflowX: "auto" }}>
         {collectionTabs.map(([id, label]) => (
           <button
             key={id}
             onClick={() => setCollectionTab(id)}
-            style={{ flex: 1, minWidth: 0, padding: "10px 2px", border: 0, borderRadius: 12, background: collectionTab === id ? "#fff" : "transparent", boxShadow: collectionTab === id ? "0 2px 6px rgba(26,54,108,.12)" : "none", color: collectionTab === id ? "#315da8" : "#6b7a90", fontSize: 11, fontWeight: 800, cursor: "pointer" }}
+            style={{ flex: "1 0 auto", padding: "10px 6px", border: 0, borderRadius: 12, background: collectionTab === id ? "#fff" : "transparent", boxShadow: collectionTab === id ? "0 2px 6px rgba(26,54,108,.12)" : "none", color: collectionTab === id ? "#315da8" : "#6b7a90", fontSize: 11, fontWeight: 800, cursor: "pointer" }}
           >
             {label}
           </button>
@@ -3397,6 +4224,24 @@ const home = (
         <div style={collectionGrid}>
           {TITLES.map((item) => collectionItem("titles", item, <TitleBadge id={item.id} size={64} locked={!isAvailable("titles", item)} />))}
         </div>
+      )}
+
+      {collectionTab === "cities" && (
+        <>
+          <div style={{ margin: "0 2px 10px", fontSize: 12, lineHeight: 1.4, color: "#6b7a90" }}>
+            {L(`Собрано ${reachedIdx + 1} из ${JOURNEY.length}. Дойди до города, и его карта твоя. Нажми на карту, чтобы рассмотреть.`, `${reachedIdx + 1} of ${JOURNEY.length} collected. Reach a city and its card is yours. Tap a card to look closer.`)}
+          </div>
+          <div style={collectionGrid}>
+            {JOURNEY.map((stop, index) => {
+              const got = index <= reachedIdx;
+              return (
+                <div key={stop.id} role={got ? "button" : undefined} onClick={() => got && setCityView(stop.id)} style={{ cursor: got ? "pointer" : "default" }}>
+                  <CityCard index={index} lang={lang} locked={!got} stepsLeft={Math.max(0, stop.steps - lifetimeSteps)} />
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </>
   );
@@ -3585,6 +4430,47 @@ const home = (
           </span>
           <input type="time" value={reminderTime} disabled={!reminderOn} onChange={(event) => setReminderTime(event.target.value)} />
         </label>
+        {[
+          { id: "water", emoji: "💧", title: L("Попить воды", "Drink water"), every: "waterEvery", options: [60, 120, 180], label: (value) => L(`каждые ${value / 60} ч`, `every ${value / 60} h`), hint: L("Замолкает, когда норма выпита", "Stops when you reach the goal") },
+          { id: "move", emoji: "🚶", title: L("Встать и пройтись", "Get up and walk"), every: "moveAfter", options: [45, 60, 90], label: (value) => L(`${value} мин`, `${value} min`), hint: L("Если долго нет шагов", "When there are no steps for a while") },
+        ].map((item) => {
+          const on = healthRemind[item.id];
+          return (
+            <div key={item.id} style={{ padding: "13px 0", borderTop: "1px solid #edf0f5" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ fontSize: 22, width: 36, textAlign: "center", flex: "none" }}>{item.emoji}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ display: "block", fontSize: 13, color: "#1d2735" }}>{item.title}</b>
+                  <small style={{ display: "block", marginTop: 2, fontSize: 11, color: "#7a8698" }}>{item.hint}</small>
+                </span>
+                <button
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={item.title}
+                  onClick={() => setHealthRemind((current) => ({ ...current, [item.id]: !current[item.id] }))}
+                  style={{ position: "relative", display: "block", flex: "none", width: 46, height: 28, padding: 0, border: 0, borderBottom: 0, borderRadius: 14, background: on ? "#4fc36d" : "#cfd6e2", cursor: "pointer" }}
+                >
+                  <i style={{ position: "absolute", top: 3, left: on ? 21 : 3, display: "block", width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .2s" }} />
+                </button>
+              </div>
+              {on && (
+                <div style={{ display: "flex", gap: 5, marginTop: 10, padding: 3, borderRadius: 12, background: "#eef1f6" }}>
+                  {item.options.map((value) => (
+                    <button key={value} onClick={() => setHealthRemind((current) => ({ ...current, [item.every]: value }))} style={{ display: "block", flex: 1, width: "auto", padding: "8px 2px", border: 0, borderBottom: 0, borderRadius: 10, textAlign: "center", background: healthRemind[item.every] === value ? "#315da8" : "transparent", color: healthRemind[item.every] === value ? "#fff" : "#52607a", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>{item.label(value)}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {(healthRemind.water || healthRemind.move) && (
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, padding: "13px 0", borderTop: "1px solid #edf0f5", fontSize: 12, color: "#44546b" }}>
+            <span style={{ width: "100%" }}>🌙 {L("Когда напоминать (в другое время тишина)", "When to remind (quiet at other times)")}</span>
+            <input type="time" aria-label={L("С", "From")} value={healthRemind.from} onChange={(event) => event.target.value && setHealthRemind((current) => ({ ...current, from: event.target.value }))} style={{ border: "1px solid #dfe5ee", borderRadius: 10, padding: "7px 6px", background: "#fafbfd", color: "#315da8", fontSize: 12, fontWeight: 800 }} />
+            <span>{L("до", "to")}</span>
+            <input type="time" aria-label={L("До", "To")} value={healthRemind.to} onChange={(event) => event.target.value && setHealthRemind((current) => ({ ...current, to: event.target.value }))} style={{ border: "1px solid #dfe5ee", borderRadius: 10, padding: "7px 6px", background: "#fafbfd", color: "#315da8", fontSize: 12, fontWeight: 800 }} />
+          </div>
+        )}
       </div>
 
               </div>
@@ -3868,12 +4754,24 @@ const home = (
           </div>
         </div>
       )}
+      {cityView && (() => {
+        const index = JOURNEY.findIndex((stop) => stop.id === cityView);
+        return (
+          <div onClick={() => setCityView("")} style={{ position: "fixed", inset: 0, zIndex: 75, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.72)", backdropFilter: "blur(3px)" }}>
+            <div style={{ width: "min(290px, 100%)", textAlign: "center", animation: "wiw-pop .4s ease-out" }}>
+              <div style={{ width: 193, margin: "0 auto", zoom: 1.45 }}><CityCard index={index} lang={lang} /></div>
+              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 18, background: "#fff", fontSize: 13, lineHeight: 1.45, color: "#33425b", textAlign: "left" }}>💡 {JOURNEY_INFO[cityView].fact[lang === "ru" ? 0 : 1]}</div>
+              <button onClick={() => setCityView("")} style={{ width: "100%", marginTop: 10, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{L("Закрыть", "Close")}</button>
+            </div>
+          </div>
+        );
+      })()}
       {showUnlock && unlockItem && unlockKind === "cities" && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.66)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(300px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#f0f6ff,#e3f3ea)", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.35)" }}>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#1d2735" }}>✈️ {L("Ты прибыл!", "You have arrived!")}</div>
-            <div style={{ margin: "12px auto 6px", width: 104, height: 104, display: "grid", placeItems: "center", borderRadius: 30, background: "#fff", fontSize: 58, boxShadow: "0 10px 24px rgba(49,93,168,.18)" }}>{unlockItem.emoji}</div>
-            <div style={{ fontSize: 19, fontWeight: 800, color: "#315da8" }}>{unlockItem.name[lang === "ru" ? 0 : 1]}</div>
+            <div style={{ margin: "3px 0 12px", fontSize: 12, fontWeight: 700, color: "#315da8" }}>{L("Карта города теперь твоя", "The city card is yours")}</div>
+            <div style={{ display: "grid", placeItems: "center", marginBottom: 10 }}><CityCard index={Number(unlockKey)} lang={lang} width={190} /></div>
             <div style={{ marginTop: 4, fontSize: 11, color: "#6b7a90" }}>
               {L(`Пройдено ${unlockItem.steps.toLocaleString(locale)} шагов в сумме`, `${unlockItem.steps.toLocaleString(locale)} steps walked in total`)}
             </div>
@@ -3882,6 +4780,9 @@ const home = (
             </div>
             <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 16, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
               {L("Отлично!", "Great!")}
+            </button>
+            <button onClick={() => { setNewUnlocks((queue) => queue.slice(1)); setJourneyOpen(false); setPetOpen(false); setWeekOpen(false); setCollectionTab("cities"); setActive("books"); }} style={{ width: "100%", marginTop: 6, padding: "10px", border: 0, borderRadius: 14, background: "transparent", color: "#315da8", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+              {L("Посмотреть в коллекции", "See it in the collection")}
             </button>
           </div>
         </div>
@@ -3944,6 +4845,7 @@ const home = (
                 })}
               </div>
             </div>
+            {healthWeek(summary.days, false)}
             {[
               ["🏅", L("Лучший день", "Best day"), summary.values[summary.bestIndex] > 0 ? `${weekdayLabels[summary.bestIndex]} · ${summary.values[summary.bestIndex].toLocaleString(locale)} ${L("шагов", "steps")}` : "—"],
               ["🎯", L("Цель выполнена", "Goal reached"), L(`${summary.goalDays} из 7 дней`, `${summary.goalDays} of 7 days`)],
@@ -3984,7 +4886,7 @@ const home = (
           {
             art: <PetArt stage={0} mood="happy" size={120} />,
             title: L("Питомец и путешествие", "Your pet and the journey"),
-            text: L("Твои шаги выращивают птенца и ведут по миру: от Москвы до Токио и дальше. В каждом городе — награда.", "Your steps raise a chick and take you around the world — from Moscow to Tokyo and beyond. Every city has a reward."),
+            text: L("Твои шаги выращивают птенца и ведут по миру: от Одессы до Токио и дальше. В каждом городе — награда.", "Your steps raise a chick and take you around the world — from Odesa to Tokyo and beyond. Every city has a reward."),
           },
           {
             art: <span style={{ fontSize: 76 }}>🔥</span>,
@@ -4100,13 +5002,13 @@ const home = (
               )}
               <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
                 <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer" }}>
-                  <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={320} height={240} hopKey={petHop} fallback={<PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />} />
+                  <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={320} height={240} hopKey={petHop} drinkKey={petDrink} fallback={<PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />} />
                 </button>
               </div>
             </div>
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 12, fontWeight: 800, color: "#c4871a" }}>{petStageName}</div>
-              <div style={{ marginTop: 4, fontSize: 12, color: "#6b7a90" }}>{petStage === 0 ? L("Погладь яйцо — оно тёплое", "Tap the egg — it is warm") : petMoodText}</div>
+              <div style={{ marginTop: 4, fontSize: 12, color: "#6b7a90" }}>{petStage === 0 ? L("Погладь яйцо — оно тёплое", "Tap the egg — it is warm") : petSays}</div>
               {petStage > 0 && (
                 <div style={{ marginTop: 8, display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
                   {[1, 2, 3, 4].map((tier) => (
@@ -4264,36 +5166,42 @@ const home = (
             {(() => {
               const worldPercent = Math.min(100, (lifetimeSteps / JOURNEY[JOURNEY.length - 1].steps) * 100);
               const here = JOURNEY[reachedIdx];
+              // чем больше вырос птенец, тем выше полоса земли: он не закрывает собой здания
+              const groundUp = [0, 0, 10, 24, 48][Math.max(1, petStage)] || 0;
               const scene = JOURNEY_SCENE[here.id] || ["#6c91da", "#e6efff", "#315da8"];
-              const petX = 2 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * 0.5;
+              const petX = 2 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * (here.id === "odesa" || here.id === "paris" ? 0.38 : 0.5);   // там, где справа на земле якорь или круассан, птенец останавливается раньше
               return (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ position: "relative", height: 310, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
+                  <div style={{ position: "relative", height: 310 + groundUp, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
                     {/* слои сцены идут по порядку: небо → дальний город → достопримечательности → земля → питомец, чтобы ничего не перекрывало друг друга */}
-                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 92, width: "100%", height: 64, opacity: 0.32 }}>
+                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 92 + groundUp, width: "100%", height: 64, opacity: 0.32 }}>
                       <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
                     </svg>
                     <img src={`/cities/${here.id}.jpg`} alt="" onLoad={() => setJourneyPhoto(here.id)} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 218, width: "100%", objectFit: "cover" }} />
                     <div aria-hidden="true" style={{ display: journeyPhoto === here.id ? "none" : "block" }}>
-                      {here.id === "odesa" ? (
-                        <span style={{ position: "absolute", right: 10, bottom: 86 }}><SeasideHotel size={128} /></span>
-                      ) : here.id === "kyiv" ? (
-                        <span style={{ position: "absolute", right: 16, bottom: 88 }}><KyivMotherland size={104} /></span>
+                      {JOURNEY_BACK[here.id] && (
+                        <span style={{ position: "absolute", left: JOURNEY_BACK[here.id].left, bottom: JOURNEY_BACK[here.id].bottom + groundUp }}>{JOURNEY_BACK[here.id].art}</span>
+                      )}
+                      {JOURNEY_ART[here.id] ? (
+                        <span style={{ position: "absolute", right: JOURNEY_ART[here.id].right, bottom: JOURNEY_ART[here.id].bottom + groundUp }}>{JOURNEY_ART[here.id].art}</span>
                       ) : (
                         <span style={{ position: "absolute", right: 14, bottom: 90, fontSize: 100, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
                       )}
                       {JOURNEY_EXTRA[here.id] && (
-                        <span className="pet-anim" style={{ position: "absolute", left: "24%", bottom: here.id === "odesa" ? 84 : 92, fontSize: 56, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
+                        <span className="pet-anim" style={{ position: "absolute", left: "24%", bottom: (here.id === "odesa" ? 84 : 92) + groundUp, fontSize: 56, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
                       )}
                     </div>
                     <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 34%)" }} />
-                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 92, background: `linear-gradient(180deg,${scene[2]},${scene[2]}d9)`, boxShadow: "0 -3px 8px rgba(0,0,0,.18)" }} />
+                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 92 + groundUp, background: `linear-gradient(180deg,${scene[2]},${scene[2]}d9)`, boxShadow: "0 -3px 8px rgba(0,0,0,.18)" }} />
                     {here.id === "odesa" && (
                       <span aria-hidden="true" style={{ position: "absolute", right: 20, bottom: 12, fontSize: 46, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
                     )}
+                    {here.id === "paris" && (
+                      <span aria-hidden="true" style={{ position: "absolute", right: 18, bottom: 14, fontSize: 50, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))" }}>🥐</span>
+                    )}
                     <div style={{ position: "absolute", left: 16, top: 14, right: 16, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,.45)" }}>
                       <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.9 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
-                      <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[here.id].flag} {here.name[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[here.id].flag} {here.id === "finish" ? L("Одесса, финиш!", "Odesa, finish!") : here.name[lang === "ru" ? 0 : 1]}</div>
                       <div style={{ marginTop: 3, fontSize: 12, opacity: 0.95 }}>
                         {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
                       </div>
@@ -4371,6 +5279,7 @@ const home = (
                           <div style={{ marginTop: 4, fontSize: 10, color: "#6b7a90" }}>{L(`Осталось ${stepsToNext.toLocaleString(locale)} шагов (≈ ${(stepsToNext * 0.00072).toFixed(0)} км)`, `${stepsToNext.toLocaleString(locale)} steps left (≈ ${(stepsToNext * 0.00072).toFixed(0)} km)`)}</div>
                         </div>
                       )}
+                      {visited && <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: "#44546b" }}>{JOURNEY_SOUVENIRS[stop.id][0]} {L(JOURNEY_SOUVENIRS[stop.id][1], JOURNEY_SOUVENIRS[stop.id][2])}</div>}
                       {visited && (
                         <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.45, color: "#44546b", display: open ? "block" : "-webkit-box", WebkitLineClamp: open ? "unset" : 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                           💡 {info.fact[lang === "ru" ? 0 : 1]}
