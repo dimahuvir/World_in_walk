@@ -11,6 +11,7 @@ public class StepBootReceiver extends BroadcastReceiver {
     String action = intent.getAction();
     if (!Intent.ACTION_BOOT_COMPLETED.equals(action) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
     ReminderScheduler.schedule(context);
+    HealthReminders.scheduleAll(context);
     try {
       StepEngine engine = StepEngine.get(context);
       if (!engine.isEnabled() || !engine.hasPermission()) return;
