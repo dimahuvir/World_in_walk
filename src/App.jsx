@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
 import PetStage3D from "./components/PetStage3D";
+import DateSigns from "./components/DateSigns";
+import IntroSplash from "./components/IntroSplash";
+import PetScene, { PET_DECOR } from "./components/PetScene";
 import { setDarkMode } from "./themeColors";
 import { signIn, saveScore, removeScore, loadTop, makeThumb, TOP_LIMIT } from "./leaderboard";
 
@@ -841,6 +844,12 @@ function FrameArt({ art }) {
 // Награда за ежедневный вход: чем дольше серия, тем больше монет; седьмой день — большой бонус
 const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 
+// «Прибавка к жизни» за день — игровая оценка по шагам, не медицинский прогноз.
+// до 2 000 шагов: +10 мин за 1 000; 2 000–7 000: +45 мин; 7 000–10 000: +15 мин; дальше без прибавки
+const lifeMinutesFor = (value) =>
+  Math.round((Math.min(value, 2000) * 10 + Math.max(0, Math.min(value, 7000) - 2000) * 45 + Math.max(0, Math.min(value, 10000) - 7000) * 15) / 1000);
+const LIFE_MAX = 290;
+
 // Здоровье: норма воды в стаканах и активные минуты (примерно 100 шагов в минуту — быстрая ходьба)
 const WATER_GOAL = 8;
 const ACTIVE_GOAL = 30;
@@ -904,7 +913,9 @@ const EVENTS = [
     frame: { name: ["Листопад", "Leaf fall"], art: "emoji:🍂,🍁", ring: "#d98a2b" }, skin: { name: ["Осенние", "Autumn"], filter: "hue-rotate(-14deg) saturate(2.1) brightness(.95) sepia(.3)" } },
   { id: "halloween", emoji: "🎃", name: ["Ночь тыкв", "Pumpkin night"], start: [10, 25], end: [11, 2], tiers: [12000, 30000, 55000],
     frame: { name: ["Тыквы", "Pumpkins"], art: "emoji:🎃,🦇", ring: "#ff8a1f" }, skin: { name: ["Призрачные", "Spooky"], filter: "hue-rotate(250deg) saturate(1.9) brightness(.82)" } },
-  { id: "newyear", emoji: "🎄", name: ["Новогодний марафон", "New Year marathon"], start: [12, 24], end: [1, 6], tiers: [20000, 50000, 90000],
+  { id: "newyear", emoji: "🎄", name: ["Новогодняя лесенка", "New Year ladder"], start: [12, 20], end: [1, 20],
+    tiers: [3000, 8000, 15000, 25000, 40000, 55000, 75000, 100000, 130000, 165000, 205000, 250000],
+    coins: [5, 8, 10, 15, 20, 20, 25, 30, 35, 40, 50, 100], frameAt: 5, skinAt: 8, ladder: true,
     frame: { name: ["Снежная", "Snowy"], art: "emoji:❄️,✨", ring: "#8fd3ff" }, skin: { name: ["Праздничные", "Festive"], filter: "hue-rotate(-35deg) saturate(2.8) brightness(1.02)" } },
 ];
 // эксклюзивные награды событий появляются в «Коллекции» (купить их нельзя)
@@ -1900,6 +1911,7 @@ export default function App() {
   const [lastMoveAt, setLastMoveAt] = useState(() => Number(localStorage.getItem("wiw_last_move")) || 0);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [rewardOpen, setRewardOpen] = useState("");
+  const [statsTab, setStatsTab] = useState("week");
   const [lb, setLb] = useState(() => readJson("wiw_lb", { on: false, name: "", refresh: "", weeks: [] }));
   useEffect(() => localStorage.setItem("wiw_lb", JSON.stringify(lb)), [lb]);
   const [lbName, setLbName] = useState(() => readJson("wiw_lb", {}).name || "");
@@ -2058,6 +2070,7 @@ export default function App() {
     if (active === "stats") next.stats = true;
     if (active === "books") next.books = true;
     if (active === "profile") next.profile = true;
+    if (active === "top") next.top = true;
     if (journeyOpen) next.journey = true;
     localStorage.setItem("wiw_quest_visits", JSON.stringify(next));
   }, [active, journeyOpen]);
@@ -2130,6 +2143,13 @@ export default function App() {
   }, []);
   useEffect(() => localStorage.setItem("wiw_quest_claimed", JSON.stringify(questClaimed)), [questClaimed]);
   useEffect(() => localStorage.setItem("wiw_steps_day", localDay()), [steps]);
+
+  // вода, выпитая до 14:00 (для задания)
+  useEffect(() => {
+    if (new Date().getHours() >= 14) return;
+    const day = localDay();
+    localStorage.setItem("wiw_quest_water_am", JSON.stringify({ day, glasses: waterLog[day] || 0 }));
+  }, [waterLog]);
 
   // Прогресс заданий и отметка «цель дня выполнена»
   useEffect(() => {
@@ -2476,7 +2496,14 @@ export default function App() {
     setGoal(goalOptions[(index + 1) % goalOptions.length]);
   };
 
+  const explainLife = () => {
+    showNotice(L(
+      `Сегодня примерно +${Math.floor(lifeMinutesFor(realSteps) / 60)} ч ${lifeMinutesFor(realSteps) % 60} мин жизни. Это игровая оценка по шагам, а не медицинский прогноз.`,
+      `About +${Math.floor(lifeMinutesFor(realSteps) / 60)} h ${lifeMinutesFor(realSteps) % 60} min of life today. A game estimate from steps, not a medical forecast.`
+    ));
+  };
   const distance = (steps * 0.00072).toFixed(1);
+  const lifeMinutes = lifeMinutesFor(realSteps);
   const filteredCoupons = coupons.filter((coupon) => couponFilter === "all" || coupon.status === couponFilter);
 
   const buyCoupon = (title, cost) => {
@@ -2746,41 +2773,60 @@ export default function App() {
   const spinsSaved = readJson("wiw_quest_spins", { day: "", count: 0 });
   const visited = (key) => (visitsSaved.day === dayNow && visitsSaved[key] ? 1 : 0);
   const stepsFmt = (value) => value.toLocaleString(locale);
-  const stepTarget = pickOne([3000, 4000, 5000, 6000, 8000]);
-  const kmTarget = pickOne([2, 3, 4, 5]);
-  const kcalTarget = pickOne([150, 200, 250, 300]);
-  const morningTarget = pickOne([2000, 2500, 3000]);
-  const walkMinutes = pickOne([5, 10, 15]);
-  const rewardFor = (value) => Math.max(2, Math.round(value / 1600) + 1);
+  // цели подстраиваются под твою цель дня: не на пару минут и не на весь день
+  const near = (value) => Math.min(9000, Math.max(2500, Math.round(value / 500) * 500));
+  const share = pickOne([0.5, 0.6, 0.7, 0.8]);
+  const stepTarget = near(goal * share);
+  const kmTarget = Math.round(stepTarget * 0.00072 * 2) / 2;
+  const kcalTarget = Math.round((stepTarget * 0.045) / 10) * 10;
+  const overTarget = Math.min(15000, Math.round((goal * 1.15) / 500) * 500);
+  const yesterdayValue = history[addDays(dayNow, -1)] || 0;
+  const beatTarget = Math.min(12000, Math.max(3000, yesterdayValue + 300));
+  const lastDays = Array.from({ length: 7 }, (_, i) => history[addDays(dayNow, -i - 1)] || 0).filter((value) => value > 0);
+  const weekAverage = lastDays.length ? lastDays.reduce((sum, value) => sum + value, 0) / lastDays.length : 0;
+  const averageTarget = Math.min(12000, Math.max(3500, Math.round((weekAverage * 1.1) / 100) * 100));
+  const morningTarget = pickOne([1500, 2000, 2500, 3000]);
+  const walkMinutes = pickOne([10, 12, 15]);
+  const waterTarget = pickOne([5, 6, 8]);
+  const minutesTarget = pickOne([25, 30, 40]);
+  const earlyWater = pickOne([3, 4]);
+  const waterNow = waterLog[dayNow] || 0;
+  const earlySaved = readJson("wiw_quest_water_am", { day: "", glasses: 0 });
+  const km = L("км", "km");
+  const glasses = L("ст.", "gl.");
+  const minShort = L("мин", "min");
 
+  // из каждой группы берётся одно задание
   const questPool = {
-    steps: [
-      { id: "steps", emoji: "👣", title: L(`Пройди ${stepsFmt(stepTarget)} шагов`, `Walk ${stepsFmt(stepTarget)} steps`), progress: realSteps, target: stepTarget, coins: rewardFor(stepTarget) },
-      { id: "km", emoji: "🗺️", title: L(`Пройди ${kmTarget} км`, `Walk ${kmTarget} km`), progress: realSteps, target: Math.round(kmTarget / 0.00072 / 100) * 100, display: (n) => (n * 0.00072).toFixed(1), unit: L("км", "km"), coins: rewardFor(kmTarget / 0.00072) },
-      { id: "kcal", emoji: "🔥", title: L(`Сожги ${kcalTarget} ккал`, `Burn ${kcalTarget} kcal`), progress: realSteps, target: Math.round(kcalTarget / 0.045 / 100) * 100, display: (n) => String(Math.round(n * 0.045)), unit: L("ккал", "kcal"), coins: rewardFor(kcalTarget / 0.045) },
+    distance: [
+      { id: "steps", emoji: "👣", title: L(`Пройди ${stepsFmt(stepTarget)} шагов`, `Walk ${stepsFmt(stepTarget)} steps`), progress: realSteps, target: stepTarget, coins: 3 },
+      { id: "km", emoji: "🗺️", title: L(`Преодолей ${kmTarget} км`, `Cover ${kmTarget} km`), progress: realSteps, target: Math.round(kmTarget / 0.00072 / 100) * 100, display: (n) => (n * 0.00072).toFixed(1), unit: km, coins: 3 },
+      { id: "kcal", emoji: "🔥", title: L(`Сожги ${kcalTarget} ккал`, `Burn ${kcalTarget} kcal`), progress: realSteps, target: Math.round(kcalTarget / 0.045 / 100) * 100, display: (n) => String(Math.round(n * 0.045)), unit: L("ккал", "kcal"), coins: 3 },
+    ],
+    challenge: [
       { id: "goal", emoji: "🎯", title: L("Выполни цель дня", "Reach your daily goal"), progress: realSteps, target: goal, coins: 5 },
+      { id: "over", emoji: "🚀", title: L(`Перевыполни цель: ${stepsFmt(overTarget)}`, `Beat your goal: ${stepsFmt(overTarget)}`), progress: realSteps, target: overTarget, coins: 6 },
+      { id: "beat", emoji: "⚔️", title: L("Обгони себя вчерашнего", "Beat yesterday"), progress: realSteps, target: beatTarget, coins: 5 },
+      { id: "average", emoji: "📈", title: L("Пройди больше, чем в среднем за неделю", "Walk more than your weekly average"), progress: realSteps, target: averageTarget, coins: 5 },
     ],
     timing: [
       { id: "morning", emoji: "🌅", title: L(`${stepsFmt(morningTarget)} шагов до 14:00`, `${stepsFmt(morningTarget)} steps before 2 PM`), progress: morningSaved.day === dayNow ? morningSaved.steps : 0, target: morningTarget, coins: 4 },
-      { id: "walk", emoji: "⏱️", title: L(`Иди ${walkMinutes} мин без остановки`, `Walk ${walkMinutes} min non-stop`), progress: sessionSaved.day === dayNow ? Math.floor(sessionSaved.ms / 60000) : 0, target: walkMinutes, unit: L("мин", "min"), coins: 2 + Math.round(walkMinutes / 5) },
+      { id: "walk", emoji: "⏱️", title: L(`Прогулка ${walkMinutes} мин без остановки`, `Walk ${walkMinutes} min non-stop`), progress: sessionSaved.day === dayNow ? Math.floor(sessionSaved.ms / 60000) : 0, target: walkMinutes, unit: minShort, coins: 5 },
     ],
-    habit: [
-      { id: "spin", emoji: "🎡", title: L("Крутани колесо фортуны", "Spin the fortune wheel"), progress: spinsSaved.day === dayNow ? Math.min(spinsSaved.count, 1) : 0, target: 1, coins: 1 },
-      { id: "spin2", emoji: "🎰", title: L("Крутани колесо 2 раза", "Spin the wheel twice"), progress: spinsSaved.day === dayNow ? Math.min(spinsSaved.count, 2) : 0, target: 2, coins: 2 },
-      { id: "visitStats", emoji: "📊", title: L("Загляни в статистику", "Check your statistics"), progress: visited("stats"), target: 1, coins: 1 },
-      { id: "visitBooks", emoji: "🗂️", title: L("Открой коллекцию", "Open the collection"), progress: visited("books"), target: 1, coins: 1 },
-      { id: "visitJourney", emoji: "✈️", title: L("Посмотри маршрут путешествия", "Look at your journey route"), progress: visited("journey"), target: 1, coins: 1 },
-      { id: "visitProfile", emoji: "👤", title: L("Загляни в профиль", "Visit your profile"), progress: visited("profile"), target: 1, coins: 1 },
-      { id: "card", emoji: "🃏", title: L("Получи карточку цели", "Earn a goal card"), progress: goalToday.day === dayNow ? Math.min(goalToday.list.length, 1) : 0, target: 1, coins: 2 },
-      { id: "daily", emoji: "🎁", title: L("Забери награду за вход", "Claim the daily reward"), progress: daily.claimedDay === dayNow ? 1 : 0, target: 1, coins: 1 },
+    health: [
+      { id: "water", emoji: "💧", title: L(`Выпей ${waterTarget} стаканов воды`, `Drink ${waterTarget} glasses of water`), progress: waterNow, target: waterTarget, unit: glasses, coins: 3 },
+      { id: "minutes", emoji: "💪", title: L(`Набери ${minutesTarget} активных минут`, `Get ${minutesTarget} active minutes`), progress: Math.round(realSteps / STEPS_PER_MINUTE), target: minutesTarget, unit: minShort, coins: 4 },
+      { id: "waterEarly", emoji: "🥤", title: L(`${earlyWater} стакана воды до 14:00`, `${earlyWater} glasses of water before 2 PM`), progress: earlySaved.day === dayNow ? earlySaved.glasses : 0, target: earlyWater, unit: glasses, coins: 3 },
+    ],
+    bonus: [
+      { id: "combo", emoji: "🧩", title: L("Двойное: 3 000 шагов и 4 стакана воды", "Combo: 3,000 steps and 4 glasses"), progress: (realSteps >= 3000 ? 1 : 0) + (waterNow >= 4 ? 1 : 0), target: 2, coins: 4 },
+      { id: "card", emoji: "🃏", title: L("Получи карточку цели", "Earn a goal card"), progress: goalToday.day === dayNow ? Math.min(goalToday.list.length, 1) : 0, target: 1, coins: 3 },
+      { id: "spin2", emoji: "🎡", title: L("Крутани колесо 2 раза", "Spin the wheel twice"), progress: spinsSaved.day === dayNow ? Math.min(spinsSaved.count, 2) : 0, target: 2, coins: 2 },
+      { id: "visitTop", emoji: "🏆", title: L("Проверь своё место в топе", "Check your place in the leaderboard"), progress: visited("top"), target: 1, coins: 1 },
+      { id: "visitJourney", emoji: "✈️", title: L("Посмотри, сколько до следующего города", "See how far the next city is"), progress: visited("journey"), target: 1, coins: 1 },
     ],
   };
-  const chosenQuests = [pickOne(questPool.steps), pickOne(questPool.timing), pickOne(questPool.habit)];
-  const restQuests = [...questPool.steps, ...questPool.timing, ...questPool.habit].filter((item) => !chosenQuests.some((picked) => picked.id === item.id));
-  while (chosenQuests.length < 5 && restQuests.length) {
-    const pickedIndex = Math.floor(questRand() * restQuests.length);
-    chosenQuests.push(restQuests.splice(pickedIndex, 1)[0]);
-  }
+  const chosenQuests = Object.values(questPool).map((list) => pickOne(list));
   const quests = chosenQuests.map((quest) => ({ ...quest, xp: quest.coins * 8 }));
   const ALL_QUESTS_BONUS = 8;
   const claimedIds = questClaimed.day === dayNow ? questClaimed.ids : [];
@@ -2788,7 +2834,7 @@ export default function App() {
   const claimQuest = (quest) => {
     if (claimedIds.includes(quest.id) || quest.progress < quest.target) return;
     const ids = [...claimedIds, quest.id];
-    const all = ids.length >= quests.length;
+    const all = quests.every((item) => ids.includes(item.id));
     setQuestClaimed({ day: dayNow, ids });
     playSound(all ? "reward" : "coin");
     buzz(all ? [40, 30, 80] : 30);
@@ -2815,7 +2861,7 @@ export default function App() {
             <div key={quest.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: index < quests.length - 1 ? "1px solid #f0f2f5" : 0 }}>
               <span style={{ width: 38, height: 38, flex: "none", display: "grid", placeItems: "center", borderRadius: 13, background: claimed ? "#e6f7ea" : "#eef3fb", fontSize: 19 }}>{claimed ? "✓" : quest.emoji}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, color: "#1d2735", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{quest.title}</div>
+                <div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.3, color: "#1d2735" }}>{quest.title}</div>
                 <div style={{ height: 6, marginTop: 7, borderRadius: 6, background: "#edf0f5", overflow: "hidden" }}>
                   <div style={{ width: `${percent}%`, height: "100%", borderRadius: 6, background: done ? "#4fc36d" : "#5b8ee6", transition: "width .4s" }} />
                 </div>
@@ -2837,8 +2883,8 @@ export default function App() {
             </div>
           );
         })}
-        <div style={{ padding: "10px 0 8px", borderTop: "1px solid #f0f2f5", fontSize: 10, color: claimedIds.length >= quests.length ? "#4fa76a" : "#8d98a7", fontWeight: 700, textAlign: "center" }}>
-          {claimedIds.length >= quests.length
+        <div style={{ padding: "10px 0 8px", borderTop: "1px solid #f0f2f5", fontSize: 10, color: quests.every((item) => claimedIds.includes(item.id)) ? "#4fa76a" : "#8d98a7", fontWeight: 700, textAlign: "center" }}>
+          {quests.every((item) => claimedIds.includes(item.id))
             ? L(`🎉 Все задания выполнены — бонус +${ALL_QUESTS_BONUS} монет получен`, `🎉 All quests done — +${ALL_QUESTS_BONUS} coins bonus received`)
             : L(`Выполни все ${quests.length} — бонус +${ALL_QUESTS_BONUS} монет`, `Complete all ${quests.length} — bonus +${ALL_QUESTS_BONUS} coins`)}
         </div>
@@ -2991,17 +3037,20 @@ export default function App() {
   useEffect(() => {
     if (!activeEvent) return;
     const definition = activeEvent.definition;
-    const claimed = eventClaims[activeEvent.key] || [];
+    const claimKey = definition.ladder ? `${activeEvent.key}:ladder` : activeEvent.key;
+    const claimed = eventClaims[claimKey] || [];
+    const frameAt = definition.frameAt ?? 1;
+    const skinAt = definition.skinAt ?? 2;
     const fresh = definition.tiers.map((_, index) => index).filter((index) => eventSteps >= definition.tiers[index] && !claimed.includes(index));
     if (!fresh.length) return;
     let coinsTotal = 0;
     const grants = { frames: [], skins: [] };
     fresh.forEach((index) => {
-      coinsTotal += EVENT_COINS[index];
-      if (index === 1) grants.frames.push(`ev_${definition.id}`);
-      if (index === 2) grants.skins.push(`ev_${definition.id}`);
+      coinsTotal += (definition.coins || EVENT_COINS)[index];
+      if (index === frameAt) grants.frames.push(`ev_${definition.id}`);
+      if (index === skinAt) grants.skins.push(`ev_${definition.id}`);
     });
-    setEventClaims((current) => ({ ...current, [activeEvent.key]: [...claimed, ...fresh] }));
+    setEventClaims((current) => ({ ...current, [claimKey]: [...claimed, ...fresh] }));
     setCoins((value) => value + coinsTotal);
     setBonusXp((value) => value + coinsTotal * 2);
     setOwned((current) => ({
@@ -3009,37 +3058,58 @@ export default function App() {
       frames: [...new Set([...current.frames, ...grants.frames])],
       skins: [...new Set([...current.skins, ...grants.skins])],
     }));
-    setNewUnlocks((queue) => [...queue, ...fresh.map((index) => `events:${activeEvent.key}:${index}`)]);
+    setNewUnlocks((queue) => [...queue, ...fresh.filter((index) => index === frameAt || index === skinAt || index === fresh[fresh.length - 1]).map((index) => `events:${activeEvent.key}:${index}`)]);
   }, [eventSteps, eventKey]);
 
   const eventCard = activeEvent ? (() => {
     const definition = activeEvent.definition;
-    const claimed = eventClaims[activeEvent.key] || [];
+    const claimed = eventClaims[definition.ladder ? `${activeEvent.key}:ladder` : activeEvent.key] || [];
+    const coinsFor = definition.coins || EVENT_COINS;
+    const frameAt = definition.frameAt ?? 1;
+    const skinAt = definition.skinAt ?? 2;
+    const count = definition.tiers.length;
     const nextTier = definition.tiers.findIndex((tier) => eventSteps < tier);
-    const top = definition.tiers[definition.tiers.length - 1];
-    const percent = Math.min(100, Math.round((eventSteps / top) * 100));
-    const icons = ["🪙", "🖼️", "👟"];
+    const prevValue = nextTier > 0 ? definition.tiers[nextTier - 1] : 0;
+    const legPercent = nextTier === -1 ? 100 : Math.min(100, Math.round(((eventSteps - prevValue) / (definition.tiers[nextTier] - prevValue)) * 100));
+    const prize = (index) => `+${coinsFor[index]} 🪙${index === frameAt ? " 🖼️" : ""}${index === skinAt ? " 👟" : ""}`;
     return (
-      <div style={{ margin: "0 0 14px", padding: "14px 16px", borderRadius: 22, background: "linear-gradient(135deg,#2a3f86,#5b3fa8)", color: "#fff", boxShadow: "0 10px 24px rgba(60,50,140,.3)" }}>
+      <div style={{ margin: "0 0 14px", padding: "14px 14px 16px", borderRadius: 22, background: "linear-gradient(135deg,#2a3f86,#5b3fa8)", color: "#fff", boxShadow: "0 10px 24px rgba(60,50,140,.3)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ width: 46, height: 46, flex: "none", display: "grid", placeItems: "center", borderRadius: 15, background: "rgba(255,255,255,.16)", fontSize: 26 }}>{definition.emoji}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: ".06em", color: "#ffd75e" }}>{L("СОБЫТИЕ", "EVENT")} · {L(`ещё ${eventDaysLeft} дн.`, `${eventDaysLeft} days left`)}</div>
             <div style={{ marginTop: 2, fontSize: 15, fontWeight: 800 }}>{definition.name[lang === "ru" ? 0 : 1]}</div>
+            <div style={{ marginTop: 2, fontSize: 11, color: "rgba(255,255,255,.8)" }}>{eventSteps.toLocaleString(locale)} {L("шагов за событие", "event steps")}</div>
           </div>
         </div>
-        <div style={{ position: "relative", height: 8, margin: "13px 0 7px", borderRadius: 8, background: "rgba(255,255,255,.2)" }}>
-          <div style={{ width: `${percent}%`, height: "100%", borderRadius: 8, background: "linear-gradient(90deg,#ffd75e,#c9f25c)" }} />
-          {definition.tiers.map((tier, index) => (
-            <span key={tier} style={{ position: "absolute", top: -3, left: `${(tier / top) * 100}%`, width: 14, height: 14, marginLeft: -7, display: "grid", placeItems: "center", borderRadius: "50%", background: claimed.includes(index) ? "#4fc36d" : "#fff", color: "#2a3f86", fontSize: 8, fontWeight: 900 }}>{claimed.includes(index) ? "✓" : ""}</span>
-          ))}
+
+        {/* лесенка: каждая ступень выше предыдущей */}
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 74, margin: "14px 0 6px" }}>
+          {definition.tiers.map((tier, index) => {
+            const done = eventSteps >= tier;
+            const current = index === nextTier;
+            return (
+              <div key={tier} style={{ flex: 1, minWidth: 0, height: 22 + (52 * index) / Math.max(1, count - 1), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", paddingTop: 3, borderRadius: "6px 6px 2px 2px", background: done ? "linear-gradient(180deg,#e6ff9a,#8fd14f)" : current ? `linear-gradient(0deg,#ffd75e ${legPercent}%,rgba(255,255,255,.28) ${legPercent}%)` : "rgba(255,255,255,.18)", boxShadow: current ? "0 0 0 2px #ffd75e" : "none", color: done ? "#1d3a12" : "#fff", fontSize: 9, fontWeight: 800 }}>
+                <span>{done ? "✓" : index + 1}</span>
+                {count > 4 && (index === frameAt || index === skinAt || index === count - 1) && <span style={{ fontSize: 11 }}>{index === frameAt ? "🖼️" : index === skinAt ? "👟" : "👑"}</span>}
+              </div>
+            );
+          })}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "rgba(255,255,255,.82)" }}>
-          <span>{eventSteps.toLocaleString(locale)} {L("шагов за событие", "event steps")}</span>
-          <span>{nextTier === -1 ? L("Все награды получены 🎉", "All rewards earned 🎉") : `${icons[nextTier]} ${L("через", "in")} ${(definition.tiers[nextTier] - eventSteps).toLocaleString(locale)}`}</span>
-        </div>
+
+        {nextTier === -1 ? (
+          <div style={{ fontSize: 12, fontWeight: 800 }}>{L("Все ступени пройдены 🎉", "All steps climbed 🎉")}</div>
+        ) : (
+          definition.tiers.slice(nextTier, nextTier + 3).map((tier, offset) => (
+            <div key={tier} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, padding: "8px 10px", borderRadius: 12, background: offset === 0 ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.08)", fontSize: 11 }}>
+              <b style={{ width: 20 }}>{nextTier + offset + 1}</b>
+              <span style={{ flex: 1 }}>{tier.toLocaleString(locale)} {L("шагов", "steps")}{offset === 0 ? ` · ${L("ещё", "to go")} ${(tier - eventSteps).toLocaleString(locale)}` : ""}</span>
+              <b style={{ whiteSpace: "nowrap" }}>{prize(nextTier + offset)}</b>
+            </div>
+          ))
+        )}
         <div style={{ marginTop: 8, fontSize: 9, color: "rgba(255,255,255,.65)" }}>
-          {L("🪙 монеты · 🖼️ эксклюзивная рамка · 👟 эксклюзивная обувь — только на время события", "🪙 coins · 🖼️ exclusive frame · 👟 exclusive shoes — only while the event lasts")}
+          {L("🖼️ эксклюзивная рамка · 👟 эксклюзивная обувь — только на время события", "🖼️ exclusive frame · 👟 exclusive shoes — only while the event lasts")}
         </div>
       </div>
     );
@@ -3226,6 +3296,10 @@ export default function App() {
 
   // ---------- Путешествие по миру ----------
   const lifetimeSteps = Object.entries(history).reduce((sum, [day, value]) => (day === dayNow ? sum : sum + value), 0) + realSteps;
+  // открытое на берегу не пропадает, даже если старая история очистится
+  const decorSaved = Number(localStorage.getItem("wiw_decor")) || 0;
+  const decorCount = Math.max(decorSaved, PET_DECOR.filter((item) => lifetimeSteps >= item.steps).length);
+  if (decorCount > decorSaved) localStorage.setItem("wiw_decor", String(decorCount));
   let reachedIdx = 0;
   JOURNEY.forEach((stop, index) => {
     if (lifetimeSteps >= stop.steps) reachedIdx = index;
@@ -3569,7 +3643,7 @@ export default function App() {
   const eventShown = activeEvent ? { emoji: activeEvent.definition.emoji, note: L(`ещё ${eventDaysLeft} дн.`, `${eventDaysLeft} d left`) }
     : upcomingEvent && upcomingEvent.days <= 7 ? { emoji: upcomingEvent.definition.emoji, note: L(`через ${upcomingEvent.days} дн.`, `in ${upcomingEvent.days} d`) } : null;
   const rewardTiles = [
-    { id: "quests", emoji: "📋", name: L("Задания", "Quests"), note: `${claimedIds.length}/${quests.length}`, ready: questsReady > 0 },
+    { id: "quests", emoji: "📋", name: L("Задания", "Quests"), note: `${quests.filter((quest) => claimedIds.includes(quest.id)).length}/${quests.length}`, ready: questsReady > 0 },
     { id: "wheel", emoji: "🎡", name: L("Колесо", "Wheel"), note: wheelAvailable ? L("бесплатно", "free") : L("5 монет", "5 coins"), ready: wheelAvailable },
     { id: "chest", emoji: weekDoneCount >= 7 ? "👑" : "🎁", name: L("Сундук", "Chest"), note: chestOpened ? L("открыт", "opened") : `${weekDoneCount}/5`, ready: chestReady },
     ...(eventShown ? [{ id: "event", emoji: eventShown.emoji, name: L("Событие", "Event"), note: eventShown.note, ready: false }] : []),
@@ -4002,13 +4076,12 @@ const home = (
       <section className="hero-card">
         <div className="hero-top">
           <div>
-            <p className="eyebrow">{new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</p>
+            <div style={{ position: "relative", zIndex: 2, margin: "-22px 0 8px -12px", lineHeight: 0 }}>
+              <DateSigns lang={lang} />
+            </div>
             <h2>{sloganFor(steps, lang)}</h2>
-            <span className="hero-level-label" style={{ position: "static", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 9 }}>
-            {activeTitle && <TitleBadge id={activeTitle.id} size={15} />}
-            <span>{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
-            </span>
           </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, flex: "none" }}>
           <span style={{ position: "relative", display: "flex", flex: "none" }}>
             <button
               className="round-button profile-hero-avatar"
@@ -4025,6 +4098,11 @@ const home = (
               </span>
             )}
           </span>
+          <span className="hero-level-label" style={{ position: "static", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
+            {activeTitle && <TitleBadge id={activeTitle.id} size={15} />}
+            <span>{L(`Уровень ${level}`, `Level ${level}`)}{activeTitle ? ` · ${titleName}` : ""}</span>
+          </span>
+          </div>
         </div>
         <div className="hero-main" style={{ marginTop: 14 }}>
           <ProgressRing progress={progress} lang={lang} walking={walking} />
@@ -4034,6 +4112,9 @@ const home = (
               <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <MiniRing value={distance} label={L("км", "km")} progress={(steps * 0.00072) / Math.max(0.1, goal * 0.00072)} color="#c9f25c" />
                 <MiniRing value={calories.toLocaleString(locale)} label={L("ккал", "kcal")} progress={(steps * 0.045) / Math.max(1, goal * 0.045)} color="#ffb25c" />
+                <button onClick={explainLife} aria-label={L("Прибавка к жизни сегодня", "Life added today")} style={{ padding: 0, border: 0, background: "none", cursor: "pointer", display: "flex" }}>
+                  <MiniRing value={lifeMinutes < 100 ? `+${lifeMinutes}` : `+${(lifeMinutes / 60).toFixed(1)}`} label={lifeMinutes < 100 ? L("мин ♥", "min ♥") : L("час ♥", "hr ♥")} progress={lifeMinutes / LIFE_MAX} color="#ff7eb0" />
+                </button>
               </span>
             </div>
             <small>{L("из", "of")} {goal.toLocaleString(locale)} {L("шагов", "steps")}</small>
@@ -4152,31 +4233,17 @@ const home = (
       <div className="page-title">
         <p className="eyebrow">{L("АНАЛИТИКА", "ANALYTICS")}</p>
         <h2>{L("Статистика", "Statistics")}</h2>
-        <p>{L("Смотри, как меняется твоя активность", "See how your activity changes")}</p>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
-        {[
-          ["🔥", streak, L("серия, дн.", "day streak")],
-          ["🏅", bestStreak, L("лучшая серия", "best streak")],
-          ["👟", recordSteps.toLocaleString(locale), L("рекорд дня", "daily record")],
-        ].map(([emoji, value, label]) => (
-          <div key={label} style={{ padding: "12px 8px", borderRadius: 18, background: "#fff", border: "1px solid #e9edf2", textAlign: "center" }}>
-            <div style={{ fontSize: 18 }}>{emoji}</div>
-            <div style={{ marginTop: 4, fontSize: 18, fontWeight: 800, color: "#1d2735" }}>{value}</div>
-            <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{label}</div>
-          </div>
+      <div style={{ display: "flex", gap: 2, padding: 4, margin: "0 0 14px", borderRadius: 16, background: "#eaeef5" }}>
+        {[["week", L("Неделя", "Week")], ["month", L("Месяц", "Month")], ["records", L("Рекорды", "Records")]].map(([id, label]) => (
+          <button key={id} onClick={() => setStatsTab(id)} style={{ flex: 1, padding: "10px 4px", border: 0, borderRadius: 12, background: statsTab === id ? "#fff" : "transparent", color: statsTab === id ? "#315da8" : "#6b7a90", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
+            {label}
+          </button>
         ))}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 14px", padding: "12px 14px", borderRadius: 18, background: "linear-gradient(135deg,#eaf5ff,#f3f0ff)", border: "1px solid #dde8f7" }}>
-        <span style={{ fontSize: 26 }}>❄️</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{L("Заморозка серии", "Streak freeze")}: {freezes}/{FREEZE_MAX}</div>
-          <div style={{ marginTop: 2, fontSize: 10, lineHeight: 1.4, color: "#6b7a90" }}>{L("Спасает серию, если пропустишь один день. Работает сама.", "Saves your streak if you miss one day. Works automatically.")}</div>
-        </div>
-        <button onClick={buyFreeze} style={{ flex: "none", padding: "9px 11px", border: 0, borderRadius: 11, background: "#c9f25c", color: "#14214d", fontSize: 10, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
-          {L("Купить", "Buy")} · {FREEZE_PRICE}
-        </button>
-      </div>
+
+      {statsTab === "week" && (
+        <>
       <WeekChart data={weekData} today={realSteps} selectedKey={selectedDay} onSelect={setSelectedDay} lang={lang} goal={goalLabel} />
       {(() => {
         const [sy, sm, sd] = selectedDay.split("-").map(Number);
@@ -4227,6 +4294,11 @@ const home = (
         );
       })()}
       {healthWeek(weekData.map((item) => item.key), true)}
+        </>
+      )}
+
+      {statsTab === "month" && (
+        <>
       <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
           <b style={{ fontSize: 13, color: "#1d2735" }}>{L("История за 4 недели — нажми на день", "Last 4 weeks — tap a day")}</b>
@@ -4257,27 +4329,99 @@ const home = (
           <span><b style={{ color: "#dbe8ff" }}>■</b> {L("есть шаги", "some steps")}</span>
         </div>
       </div>
-      <div className="insight-card">
-        <span className="insight-mark">✦</span>
-        <div>
-          <strong>{L("Ты на правильном пути", "You are on the right track")}</strong>
-          <p>{streak > 0 ? L("Не прерывай серию — выполняй цель каждый день.", "Don't break the streak — hit your goal every day.") : L("Здесь появится твоя статистика после первых шагов.", "Your weekly statistics will appear after your first steps.")}</p>
+      {(() => {
+        const [sy, sm, sd] = selectedDay.split("-").map(Number);
+        const picked = fullHistory[selectedDay] || 0;
+        const pickedPercent = Math.min(100, Math.round((picked / goal) * 100));
+        const reached = picked >= goal || doneOnly.has(selectedDay);
+        const title = new Date(sy, sm - 1, sd).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+        return (
+          <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <b style={{ fontSize: 13, color: "#1d2735", textTransform: "capitalize" }}>{title}</b>
+              <span style={{ padding: "4px 8px", borderRadius: 8, fontSize: 9, fontWeight: 800, background: reached ? "#e6f7ea" : picked > 0 ? "#eef3fb" : "#f1f3f6", color: reached ? "#3c9a5a" : picked > 0 ? "#5b7fb8" : "#99a2af" }}>
+                {reached ? L("✓ Цель выполнена", "✓ Goal reached") : picked > 0 ? L(`Не хватило ${(goal - picked).toLocaleString(locale)}`, `${(goal - picked).toLocaleString(locale)} short`) : L("Нет данных", "No data")}
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "12px 0" }}>
+              {[
+                [picked.toLocaleString(locale), L("шагов", "steps")],
+                [(picked * 0.00072).toFixed(1), L("км", "km")],
+                [Math.round(picked * 0.045).toLocaleString(locale), L("ккал", "kcal")],
+              ].map(([value, label]) => (
+                <div key={label} style={{ padding: "10px 4px", borderRadius: 14, background: "#f5f7fb", textAlign: "center" }}>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#1d2735" }}>{value}</div>
+                  <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{label}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ height: 8, borderRadius: 8, background: "#edf0f5", overflow: "hidden" }}>
+              <div style={{ width: `${pickedPercent}%`, height: "100%", borderRadius: 8, background: reached ? "#4fc36d" : "#5b8ee6" }} />
+            </div>
+            <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", fontSize: 10, color: "#8d98a7" }}>
+              <span>{L(`${pickedPercent}% от цели`, `${pickedPercent}% of goal`)}</span>
+              <span>{L("цель", "goal")} {goal.toLocaleString(locale)}</span>
+            </div>
+            <div style={{ display: "flex", gap: 14, marginTop: 9, fontSize: 11, fontWeight: 700, color: "#44546b" }}>
+              <span>⏱️ {minutesOf(selectedDay)} {L("мин", "min")}</span>
+              <span>💧 {waterOf(selectedDay)} {L(`из ${WATER_GOAL}`, `of ${WATER_GOAL}`)}</span>
+            </div>
+            {(picked > 0 && picked === recordSteps) && <div style={{ marginTop: 8, fontSize: 10, fontWeight: 800, color: "#c4871a" }}>🏅 {L("Рекорд дня", "Daily record")}</div>}
+            {doneSet.has(selectedDay) && <div style={{ marginTop: 4, fontSize: 10, fontWeight: 800, color: "#3c9a5a" }}>🔥 {L("День входит в серию", "Counts toward your streak")}</div>}
+            {frozenSet.has(selectedDay) && !doneOnly.has(selectedDay) && <div style={{ marginTop: 4, fontSize: 10, fontWeight: 800, color: "#2a6fb8" }}>❄️ {L("Серию сохранила заморозка", "A streak freeze saved your streak")}</div>}
+            {selectedDay === dayNow && bonusToday > 0 && (
+              <div style={{ marginTop: 4, fontSize: 10, color: "#8d98a7" }}>
+                {L(`В кольце на главной ещё ${bonusToday.toLocaleString(locale)} бонусных шагов с колеса`, `The home ring also has ${bonusToday.toLocaleString(locale)} bonus steps from the wheel`)}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+        </>
+      )}
+
+      {statsTab === "records" && (
+        <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
+        {[
+          ["🔥", streak, L("серия, дн.", "day streak")],
+          ["🏅", bestStreak, L("лучшая серия", "best streak")],
+          ["👟", recordSteps.toLocaleString(locale), L("рекорд дня", "daily record")],
+        ].map(([emoji, value, label]) => (
+          <div key={label} style={{ padding: "12px 8px", borderRadius: 18, background: "#fff", border: "1px solid #e9edf2", textAlign: "center" }}>
+            <div style={{ fontSize: 18 }}>{emoji}</div>
+            <div style={{ marginTop: 4, fontSize: 18, fontWeight: 800, color: "#1d2735" }}>{value}</div>
+            <div style={{ marginTop: 2, fontSize: 9, color: "#99a2af" }}>{label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 14px", padding: "12px 14px", borderRadius: 18, background: "linear-gradient(135deg,#eaf5ff,#f3f0ff)", border: "1px solid #dde8f7" }}>
+        <span style={{ fontSize: 26 }}>❄️</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#1d2735" }}>{L("Заморозка серии", "Streak freeze")}: {freezes}/{FREEZE_MAX}</div>
+          <div style={{ marginTop: 2, fontSize: 10, lineHeight: 1.4, color: "#6b7a90" }}>{L("Спасает серию, если пропустишь один день. Работает сама.", "Saves your streak if you miss one day. Works automatically.")}</div>
         </div>
+        <button onClick={buyFreeze} style={{ flex: "none", padding: "9px 11px", border: 0, borderRadius: 11, background: "#c9f25c", color: "#14214d", fontSize: 10, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
+          {L("Купить", "Buy")} · {FREEZE_PRICE}
+        </button>
       </div>
       <div className="detail-list">
-        <div>
-          <span>{L("Сегодня", "Today")}</span>
-          <b>{steps.toLocaleString(locale)} {L("шагов", "steps")}</b>
-        </div>
-        <div>
-          <span>{L("Расстояние", "Distance")}</span>
-          <b>{distance} {L("км", "km")}</b>
-        </div>
-        <div>
-          <span>{L("Монет на счету", "Coin balance")}</span>
-          <b>{coins}</b>
-        </div>
+        {[
+          [L("Всего пройдено", "Total walked"), `${Math.round(lifetimeSteps).toLocaleString(locale)} ${L("шагов", "steps")}`],
+          [L("Всего километров", "Total distance"), `${(lifetimeSteps * 0.00072).toFixed(1)} ${L("км", "km")}`],
+          [L("В среднем за день", "Daily average"), `${averageSteps.toLocaleString(locale)} ${L("шагов", "steps")}`],
+          [L("Дней с нормой воды", "Water goal days"), waterDays],
+          [L("Дней с 30 активными минутами", "Active goal days"), activeGoalDays],
+          [L("Монет на счету", "Coin balance"), coins.toLocaleString(locale)],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <b>{value}</b>
+          </div>
+        ))}
       </div>
+        </>
+      )}
     </>
   );
 
@@ -5157,11 +5301,13 @@ const home = (
         </div>
       )}
       {onboardingOpen && (() => {
+        const inputStyle = { width: "100%", maxWidth: 320, boxSizing: "border-box", marginTop: 18, padding: "14px", borderRadius: 14, border: "1px solid #dbe3f0", background: "#fff", color: "#1d2735", fontSize: 16, fontWeight: 700, textAlign: "center" };
         const steps = [
           {
             art: <WingedLogo style={{ width: 120, height: 96, objectFit: "contain" }} />,
             title: L("Добро пожаловать в World in Walk", "Welcome to World in Walk"),
-            text: L("Ходи каждый день — получай монеты, награды и открывай мир. Всё считается само.", "Walk every day — earn coins, rewards and discover the world. Everything is counted automatically."),
+            text: L("Ходи, заботься о здоровье и открывай мир. Как тебя зовут?", "Walk, look after yourself and discover the world. What is your name?"),
+            extra: <input value={profileName === "Куп Гокуп" ? "" : profileName} maxLength={24} onChange={(event) => setProfileName(event.target.value)} placeholder={L("Твоё имя", "Your name")} style={inputStyle} />,
           },
           {
             art: <span style={{ fontSize: 76 }}>👣</span>,
@@ -5170,33 +5316,58 @@ const home = (
             action: true,
           },
           {
+            art: <span style={{ fontSize: 76 }}>🎯</span>,
+            title: L("Выбери цель на день", "Pick your daily goal"),
+            text: L("Начни с посильной. Изменить можно в любой момент.", "Start with a comfortable one. You can change it any time."),
+            extra: (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%", maxWidth: 320, marginTop: 18 }}>
+                {[[3000, L("Спокойно", "Easy")], [5000, L("Бодро", "Steady")], [8000, L("Активно", "Active")], [10000, L("Спортивно", "Sporty")]].map(([value, label]) => (
+                  <button key={value} onClick={() => setGoal(value)} style={{ padding: "12px 6px", borderRadius: 14, border: goal === value ? "2px solid #315da8" : "2px solid #e1e7f1", background: goal === value ? "#edf3ff" : "#fff", color: "#1d2735", cursor: "pointer" }}>
+                    <b style={{ display: "block", fontSize: 16 }}>{value.toLocaleString(locale)}</b>
+                    <small style={{ fontSize: 11, color: "#6b7a90" }}>{label}</small>
+                  </button>
+                ))}
+              </div>
+            ),
+          },
+          {
+            art: <span style={{ fontSize: 76 }}>💚</span>,
+            title: L("Здоровье", "Health"),
+            bullets: [L("💧 Отмечай воду: приложение напомнит попить", "💧 Log water: the app reminds you to drink"), L("⏱️ 30 активных минут в день и напоминания размяться", "⏱️ 30 active minutes a day and reminders to move"), L("♥ Круг «жизнь»: игровая оценка пользы твоих шагов", "♥ The life ring: a game estimate of what your steps give")],
+          },
+          {
             art: <span style={{ fontSize: 76 }}>🎁</span>,
-            title: L("Награды каждый день", "Rewards every day"),
-            bullets: [L("🎁 Награда за вход (до 10:00 — ×2)", "🎁 Daily reward (×2 before 10 AM)"), L("🎯 5 заданий дня и недельный сундук", "🎯 5 daily quests and a weekly chest"), L("🎡 Колесо фортуны: каждый прокрут выигрывает", "🎡 Fortune wheel: every spin wins")],
+            title: L("Награды", "Rewards"),
+            bullets: [L("🎁 Награда за вход (до 10:00 — ×2)", "🎁 Daily reward (×2 before 10 AM)"), L("🎯 5 заданий дня и недельный сундук", "🎯 5 daily quests and a weekly chest"), L("🎡 Колесо фортуны и праздничные лесенки", "🎡 Fortune wheel and holiday ladders")],
           },
           {
             art: <PetArt stage={0} mood="happy" size={120} />,
             title: L("Питомец и путешествие", "Your pet and the journey"),
-            text: L("Твои шаги выращивают птенца и ведут по миру: от Одессы до Токио и дальше. В каждом городе — награда.", "Your steps raise a chick and take you around the world — from Odesa to Tokyo and beyond. Every city has a reward."),
+            text: L("Твои шаги выращивают птенца и ведут по миру от Одессы. За каждый город ты получаешь его карту в коллекцию.", "Your steps raise a chick and take you around the world from Odesa. Every city gives you its card."),
           },
           {
-            art: <span style={{ fontSize: 76 }}>🔥</span>,
-            title: L("Серия и коллекция", "Streaks and collection"),
-            bullets: [L("🔥 Выполняй цель каждый день — серия растёт (❄️ заморозка спасёт один пропуск)", "🔥 Hit your goal daily to grow your streak (❄️ a freeze saves one missed day)"), L("🃏 Карточки за цели, золотые и алмазные", "🃏 Goal cards, golden and diamond"), L("🖼️ Рамки, обувь и титулы для профиля", "🖼️ Frames, shoes and titles for your profile")],
+            art: <span style={{ fontSize: 76 }}>🏆</span>,
+            title: L("Топ и коллекция", "Leaderboard and collection"),
+            bullets: [L("🏆 Сравни шаги с другими участниками (по желанию)", "🏆 Compare steps with others (optional)"), L("🔥 Выполняй цель каждый день — растёт серия", "🔥 Hit your goal daily to grow a streak"), L("🃏 Карточки, рамки, обувь и титулы", "🃏 Cards, frames, shoes and titles")],
           },
         ];
         const step = steps[onboardStep];
         const last = onboardStep === steps.length - 1;
-        const finish = () => { localStorage.setItem("wiw_onboarded", "1"); setOnboardingOpen(false); };
+        const finish = () => {
+          if (!profileName.trim()) setProfileName("Куп Гокуп");
+          localStorage.setItem("wiw_onboarded", "1");
+          setOnboardingOpen(false);
+        };
         return (
           <div style={{ position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", background: "linear-gradient(180deg,#e9f1ff,#f5f7fb 60%)" }}>
             <div style={{ display: "flex", justifyContent: "flex-end", padding: "calc(env(safe-area-inset-top, 0px) + 12px) 18px 0" }}>
               <button onClick={finish} style={{ padding: "8px 12px", border: 0, borderRadius: 12, background: "transparent", color: "#8d98a7", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{L("Пропустить", "Skip")}</button>
             </div>
-            <div key={onboardStep} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 28px", textAlign: "center", animation: "wiw-pop .4s ease-out" }}>
-              <div style={{ display: "grid", placeItems: "center", width: 170, height: 170, borderRadius: 48, background: "#fff", boxShadow: "0 14px 34px rgba(49,93,168,.16)" }}>{step.art}</div>
+            <div key={onboardStep} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 0, overflowY: "auto", padding: "0 28px", textAlign: "center", animation: "wiw-pop .4s ease-out" }}>
+              <div style={{ flex: "none", display: "grid", placeItems: "center", width: 170, height: 170, borderRadius: 48, background: "#fff", boxShadow: "0 14px 34px rgba(49,93,168,.16)" }}>{step.art}</div>
               <div style={{ marginTop: 26, fontSize: 22, fontWeight: 800, color: "#1d2735", lineHeight: 1.2 }}>{step.title}</div>
               {step.text && <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.5, color: "#6b7a90" }}>{step.text}</div>}
+              {step.extra}
               {step.bullets && (
                 <div style={{ marginTop: 14, display: "grid", gap: 8, textAlign: "left", width: "100%", maxWidth: 320 }}>
                   {step.bullets.map((line) => <div key={line} style={{ padding: "10px 13px", borderRadius: 14, background: "#fff", fontSize: 13, fontWeight: 700, color: "#33425b", boxShadow: "0 2px 8px rgba(49,93,168,.08)" }}>{line}</div>)}
@@ -5227,41 +5398,45 @@ const home = (
           </div>
         );
       })()}
-      {showUnlock && unlockItem && unlockKind === "events" && (
+      {showUnlock && unlockItem && unlockKind === "events" && (() => {
+        const isFrame = Number(unlockExtra) === (unlockItem.frameAt ?? 1);
+        const isSkin = Number(unlockExtra) === (unlockItem.skinAt ?? 2);
+        return (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(300px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#2a3f86,#5b3fa8)", color: "#fff", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.4)" }}>
             <div style={{ fontSize: 18, fontWeight: 800 }}>{unlockItem.emoji} {L("Награда события!", "Event reward!")}</div>
             <div style={{ marginTop: 3, fontSize: 12, color: "rgba(255,255,255,.75)" }}>{unlockItem.name[lang === "ru" ? 0 : 1]}</div>
             <div style={{ display: "grid", placeItems: "center", height: 96, margin: "12px 0 4px" }}>
-              {unlockExtra === "1" && (
+              {isFrame && (
                 <span style={{ position: "relative", display: "block", width: 66, height: 66 }}>
                   <span style={{ width: 66, height: 66, display: "grid", placeItems: "center", borderRadius: 21, background: "#dbe8ff", backgroundImage: avatar ? `url(${avatar})` : "none", backgroundSize: "cover", backgroundPosition: "center", color: "#213c73", fontSize: 26, fontWeight: 800, boxShadow: `0 0 0 2px ${unlockItem.frame.ring}` }}>{!avatar && profileName.trim().slice(0, 1).toUpperCase()}</span>
                   <FrameArt art={unlockItem.frame.art} />
                 </span>
               )}
-              {unlockExtra === "2" && (
+              {isSkin && (
                 <span style={{ width: 90, height: 90, display: "grid", placeItems: "center", borderRadius: 26, background: "linear-gradient(145deg,#dff3e8,#b8e7d3)" }}>
                   <img src="/cards/winged-mint.png" alt="" style={{ width: 72, height: 58, objectFit: "contain", filter: unlockItem.skin.filter }} />
                 </span>
               )}
-              {unlockExtra === "0" && <CoinWW size={84} />}
+              {!isFrame && !isSkin && <CoinWW size={84} />}
             </div>
             <div style={{ margin: "6px 0 0", padding: "9px 12px", borderRadius: 14, background: "rgba(255,255,255,.14)", fontSize: 13, fontWeight: 800 }}>
-              +{EVENT_COINS[Number(unlockExtra)]} {L("монет", "coins")}
-              {unlockExtra === "1" && <div style={{ marginTop: 5, color: "#ffd75e" }}>🖼️ {L("Эксклюзивная рамка:", "Exclusive frame:")} {unlockItem.frame.name[lang === "ru" ? 0 : 1]}</div>}
-              {unlockExtra === "2" && <div style={{ marginTop: 5, color: "#ffd75e" }}>👟 {L("Эксклюзивная обувь:", "Exclusive shoes:")} {unlockItem.skin.name[lang === "ru" ? 0 : 1]}</div>}
+              +{(unlockItem.coins || EVENT_COINS)[Number(unlockExtra)]} {L("монет", "coins")}
+              {isFrame && <div style={{ marginTop: 5, color: "#ffd75e" }}>🖼️ {L("Эксклюзивная рамка:", "Exclusive frame:")} {unlockItem.frame.name[lang === "ru" ? 0 : 1]}</div>}
+              {isSkin && <div style={{ marginTop: 5, color: "#ffd75e" }}>👟 {L("Эксклюзивная обувь:", "Exclusive shoes:")} {unlockItem.skin.name[lang === "ru" ? 0 : 1]}</div>}
             </div>
-            {(unlockExtra === "1" || unlockExtra === "2") && (
-              <button onClick={() => { equipItem(unlockExtra === "1" ? "frames" : "skins", `ev_${unlockItem.id}`); setNewUnlocks((queue) => queue.slice(1)); }} style={{ width: "100%", marginTop: 14, padding: "12px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
+            {(isFrame || isSkin) && (
+              <button onClick={() => { equipItem(isFrame ? "frames" : "skins", `ev_${unlockItem.id}`); setNewUnlocks((queue) => queue.slice(1)); }} style={{ width: "100%", marginTop: 14, padding: "12px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
                 {L("Надеть", "Equip")}
               </button>
             )}
             <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 8, padding: "11px 10px", border: 0, borderRadius: 14, background: "transparent", color: "#ffffffcc", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-              {unlockExtra === "0" ? L("Отлично!", "Great!") : L("Позже", "Later")}
+              {!isFrame && !isSkin ? L("Отлично!", "Great!") : L("Позже", "Later")}
             </button>
           </div>
         </div>
-      )}
+      );
+      })()}
       {showUnlock && unlockItem && unlockKind === "pets" && (
         <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.68)", backdropFilter: "blur(3px)" }}>
           <div style={{ width: "min(300px, 100%)", padding: "22px 18px 18px", borderRadius: 26, background: "linear-gradient(160deg,#f1faf5,#fff4d1)", textAlign: "center", animation: "wiw-pop .5s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.38)" }}>
@@ -5287,14 +5462,31 @@ const home = (
             <button onClick={() => setPetOpen(false)} aria-label={L("Закрыть", "Close")} style={{ width: 36, height: 36, border: 0, borderRadius: 12, background: "rgba(255,255,255,.8)", color: "#52607a", fontSize: 18, cursor: "pointer" }}>✕</button>
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "0 18px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
-            <div style={{ position: "relative", display: "grid", placeItems: "center", padding: "28px 0 8px" }}>
+            <div style={{ position: "relative", padding: "4px 0 10px" }}>
               {petBubble && (
-                <div style={{ position: "absolute", top: 0, padding: "7px 12px", borderRadius: 14, background: "#fff", boxShadow: "0 4px 12px rgba(0,0,0,.1)", fontSize: 12, fontWeight: 700, color: "#315da8", animation: "wiw-pop .3s ease-out" }}>{petBubble}</div>
+                <div style={{ position: "absolute", zIndex: 2, top: 16, left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "7px 12px", borderRadius: 14, background: "#fff", boxShadow: "0 4px 12px rgba(0,0,0,.18)", fontSize: 12, fontWeight: 700, color: "#315da8" }}>{petBubble}</div>
               )}
-              <div style={{ width: "100%", display: "grid", placeItems: "center", overflow: "visible" }}>
+              <PetScene count={decorCount}>
                 <button onClick={petTalk} aria-label={petName} style={{ display: "block", padding: 0, border: 0, background: "none", cursor: "pointer" }}>
                   <PetStage3D stage={petStage} mood={petMood} outfit={petOutfit} active={walking} width={320} height={240} hopKey={petHop} drinkKey={petDrink} fallback={<PetArt stage={petStage} mood={petMood} size={190} active={walking} outfit={petOutfit} />} />
                 </button>
+              </PetScene>
+              {/* что уже открылось на берегу и что следующее */}
+              <div style={{ margin: "10px 0 0", fontSize: 11, fontWeight: 800, color: "#1d2735", textAlign: "center" }}>
+                {decorCount < PET_DECOR.length
+                  ? L(`Следующее: ${PET_DECOR[decorCount].name[0]} — ещё ${Math.max(0, PET_DECOR[decorCount].steps - lifetimeSteps).toLocaleString(locale)} шагов`, `Next: ${PET_DECOR[decorCount].name[1]} — ${Math.max(0, PET_DECOR[decorCount].steps - lifetimeSteps).toLocaleString(locale)} steps to go`)
+                  : L("Весь берег открыт 🎉", "The whole beach is open 🎉")}
+              </div>
+              <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "8px 0 4px" }}>
+                {PET_DECOR.map((item, index) => {
+                  const open = index < decorCount;
+                  return (
+                    <div key={item.id} style={{ flex: "none", width: 66, padding: "7px 2px", borderRadius: 14, textAlign: "center", background: open ? "#e6f7ea" : "#fff", border: index === decorCount ? "2px solid #ffc94a" : "2px solid #e6ebf2" }}>
+                      <div style={{ fontSize: 22, filter: open ? "none" : "grayscale(1)", opacity: open ? 1 : 0.5 }}>{item.emoji}</div>
+                      <div style={{ marginTop: 2, fontSize: 9, fontWeight: 800, color: open ? "#2f8a4c" : "#8d98a7" }}>{open ? "✓" : item.steps.toLocaleString(locale)}</div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
             <div style={{ textAlign: "center" }}>
@@ -5640,6 +5832,7 @@ const home = (
           </div>
         </div>
       )}
+      <IntroSplash lang={lang} onChirp={() => playPetSound(3)} />
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark winged-brand" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 4, boxSizing: "border-box", overflow: "hidden" }}>
