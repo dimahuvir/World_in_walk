@@ -28,6 +28,7 @@ final class StepEngine implements SensorEventListener {
   private static final String DAY_KEY = "day_key";
   private static final String ENABLED = "tracking_enabled";
   private static final String LAST_TS = "sensor_ts";
+  private static final String LAST_MOVE = "last_move_at";   // когда был последний засчитанный шаг
 
   private static StepEngine instance;
 
@@ -100,6 +101,9 @@ final class StepEngine implements SensorEventListener {
     return prefs.getLong(DAY, 0);
   }
 
+  /** Время последнего шага (0 — ещё не известно). */
+  long lastStepAt() { return prefs.getLong(LAST_MOVE, 0); }
+
   @Override public synchronized void onSensorChanged(SensorEvent event) {
     resetIfNewDay();
     int type = event.sensor.getType();
@@ -122,13 +126,14 @@ final class StepEngine implements SensorEventListener {
         daySteps += credit;
         pending = Math.min(pending + credit, 30);
         lastCreditAt = now;
-        prefs.edit().putLong(DAY, daySteps).apply();
+        prefs.edit().putLong(DAY, daySteps).putLong(LAST_MOVE, System.currentTimeMillis()).apply();
         publish(daySteps);
       }
       return;
     }
 
     if (type != Sensor.TYPE_STEP_COUNTER) return;
+    long stepsBefore = daySteps;
     long total = (long) event.values[0];
     long previous = prefs.getLong(TOTAL, -1);
     long wallNow = System.currentTimeMillis();
@@ -160,7 +165,9 @@ final class StepEngine implements SensorEventListener {
       pending = 0;
     }
     catchUp = false;
-    prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).putLong(LAST_TS, wallNow).apply();
+    SharedPreferences.Editor editor = prefs.edit().putLong(TOTAL, total).putLong(DAY, daySteps).putLong(LAST_TS, wallNow);
+    if (daySteps > stepsBefore) editor.putLong(LAST_MOVE, wallNow);
+    editor.apply();
     publish(daySteps);
   }
 
