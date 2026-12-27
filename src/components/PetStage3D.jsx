@@ -173,6 +173,19 @@ function buildPet(THREE, stage, outfit) {
     body.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 32), mat("#ffd23f", 0.25, { metalness: 0.4 }), [0, 0.78, 1.17], [1, 1, 1], [Math.PI / 2 + 0.2, 0, 0]));
   }
 
+  // стакан воды: виден, только когда птенец пьёт вместе с тобой
+  const glass = new THREE.Group();
+  glass.position.set(0, 1.02, 1.72);
+  const cup = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.62, 28, 1, true), mat("#dff1ff", 0.1, { transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  cup.castShadow = false;
+  const drinkWater = mesh(new THREE.CylinderGeometry(0.27, 0.22, 0.5, 28), mat("#3f9cf0", 0.15), [0, -0.04, 0]);
+  const straw = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 12), mat("#ff5a5f", 0.5), [0, 0.24, -0.08], [1, 1, 1], [-0.25, 0, 0]);
+  glass.add(cup, drinkWater, straw);
+  glass.visible = false;
+  body.add(glass);
+  parts.glass = glass;
+  parts.drinkWater = drinkWater;
+
   // ноги и крылатые кроссовки
   [-1, 1].forEach((side) => {
     const g = new THREE.Group();
@@ -188,11 +201,11 @@ function buildPet(THREE, stage, outfit) {
   return parts;
 }
 
-export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, active = false, width = 96, height = 84, wander = true, facing = 0, hopKey = 0, fallback = null }) {
+export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, active = false, width = 96, height = 84, wander = true, facing = 0, hopKey = 0, drinkKey = 0, fallback = null }) {
   const canvasRef = useRef(null);
   const propsRef = useRef({});
   const [failed, setFailed] = useState(false);
-  propsRef.current = { mood, active, wander, facing, hopKey };
+  propsRef.current = { mood, active, wander, facing, hopKey, drinkKey };
 
   useEffect(() => {
     let disposed = false;
@@ -240,7 +253,7 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
           pet = buildPet(THREE, stg, out);
           scene.add(pet.root);
         };
-        const st = { x: 0, targetX: 0, yaw: 0, nextMove: 1.5, hop: 0, lastHopKey: propsRef.current.hopKey, blinkAt: 2.5, blinkUntil: 0 };
+        const st = { x: 0, targetX: 0, yaw: 0, nextMove: 1.5, hop: 0, lastHopKey: propsRef.current.hopKey, drink: 0, lastDrinkKey: propsRef.current.drinkKey, blinkAt: 2.5, blinkUntil: 0 };
         let visible = true;
         const observer = "IntersectionObserver" in window ? new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }) : null;
         if (observer) observer.observe(canvas);
@@ -256,9 +269,12 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
           const key = `${stageRef.current}|${outfitRef.current}`;
           if (key !== builtKey) { builtKey = key; rebuild(stageRef.current, outfitRef.current); }
           if (p.hopKey !== st.lastHopKey) { st.lastHopKey = p.hopKey; st.hop = 1; }
+          if (p.drinkKey !== st.lastDrinkKey) { st.lastDrinkKey = p.drinkKey; st.drink = 1; st.targetX = st.x; if (pet.egg) st.hop = 0.6; }
+          st.drink = Math.max(0, st.drink - dt / 2.6);
+          const drinking = st.drink > 0;
           // самостоятельная прогулка по сцене
           let moving = false;
-          if (p.wander && range > 0.05 && !reduced) {
+          if (p.wander && range > 0.05 && !reduced && !drinking) {
             if (Math.abs(st.targetX - st.x) > 0.03) {
               moving = true;
               st.x += Math.sign(st.targetX - st.x) * Math.min(Math.abs(st.targetX - st.x), dt * 0.9);
@@ -268,7 +284,7 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
             }
           }
           const dir = Math.sign(st.targetX - st.x) || 1;
-          const targetYaw = moving ? dir * 0.95 : p.wander ? Math.sin(t * 0.7) * 0.22 : p.facing;
+          const targetYaw = drinking ? 0.45 : moving ? dir * 0.95 : p.wander ? Math.sin(t * 0.7) * 0.22 : p.facing;
           st.yaw += (targetYaw - st.yaw) * Math.min(1, dt * 6);
           const stepping = moving || p.active;
           pet.root.position.x = st.x;
@@ -285,6 +301,13 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
             pet.body.scale.set(1 + breathe, 1 - breathe, 1 + breathe);
             pet.body.rotation.z = stepping ? Math.sin(t * 12) * 0.07 : Math.sin(t * 0.8) * 0.02;
             pet.body.rotation.x = sleepy ? 0.14 : p.mood === "sad" ? 0.08 : 0;
+            pet.glass.visible = drinking;
+            if (drinking) {
+              pet.body.rotation.x = 0.1 + Math.sin(t * 7) * 0.03;
+              const level = Math.max(0.08, st.drink);
+              pet.drinkWater.scale.y = level;
+              pet.drinkWater.position.y = -0.29 + 0.25 * level;
+            }
             const flap = sleepy ? 0 : p.active ? 0.5 : p.mood === "happy" ? 0.3 : 0.1;
             const speed = p.active ? 18 : p.mood === "happy" ? 8 : 2.6;
             pet.wings.forEach((w) => { w.rotation.z = w.userData.base + w.userData.side * Math.abs(Math.sin(t * speed + (w.userData.side > 0 ? 0 : 0.3))) * flap; });
