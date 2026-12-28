@@ -855,6 +855,22 @@ const lifeClock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(
 const lifeText = (min, lang) =>
   min >= 60 ? `${Math.floor(min / 60)} ${lang === "ru" ? "ч" : "h"} ${min % 60} ${lang === "ru" ? "мин" : "min"}` : `${min} ${lang === "ru" ? "мин" : "min"}`;
 
+// Стакан воды: стеклянные стенки, вода с волной и блик
+const WaterGlass = ({ full }) => (
+  <svg width="22" height="29" viewBox="0 0 22 29" aria-hidden="true">
+    {full && (
+      <>
+        <path d="M3.3 9Q7 6.5 11 9T18.7 9L17 25.2Q16.9 26.4 15.6 26.4H6.4Q5.1 26.4 5 25.2Z" fill="#3f97e8" />
+        <path d="M3.3 9Q7 6.5 11 9T18.7 9Q15 11.6 11 9.6T3.3 9Z" fill="#9fd2ff" />
+        <circle cx="8" cy="19" r="1.3" fill="#d4ecff" />
+        <circle cx="13" cy="15" r="0.9" fill="#d4ecff" />
+      </>
+    )}
+    <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="none" stroke={full ? "#2f7fd0" : "#9cc3e8"} strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M5.6 5.5L7 22" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity=".75" />
+  </svg>
+);
+
 // Здоровье: норма воды в стаканах и активные минуты (примерно 100 шагов в минуту — быстрая ходьба)
 const WATER_GOAL = 8;
 const ACTIVE_GOAL = 30;
@@ -4107,10 +4123,8 @@ export default function App() {
             {waterToday}
             <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 600, color: "#8d98a7" }}>/ {WATER_GOAL} {L("стаканов", "glasses")}</span>
           </div>
-          <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 3 }}>
-            {Array.from({ length: WATER_GOAL }, (_, index) => (
-              <span key={index} style={{ width: 11, height: 15, borderRadius: "3px 3px 6px 6px", background: index < waterToday ? "#4a9be8" : "#cfe3f8" }} />
-            ))}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "6px 2px", justifyItems: "center", margin: "8px 0" }}>
+            {Array.from({ length: WATER_GOAL }, (_, index) => <WaterGlass key={index} full={index < waterToday} />)}
           </div>
           <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
             <button onClick={removeGlass} aria-label={L("Убрать стакан", "Remove glass")} style={{ ...healthButton, background: "#eef1f6", color: "#52607a", width: 40 }} disabled={waterToday === 0}>−</button>
@@ -4165,7 +4179,13 @@ const home = (
               <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <MiniRing value={distance} label={L("км", "km")} progress={(steps * 0.00072) / Math.max(0.1, goal * 0.00072)} color="#c9f25c" />
                 <MiniRing value={calories.toLocaleString(locale)} label={L("ккал", "kcal")} progress={(steps * 0.045) / Math.max(1, goal * 0.045)} color="#ffb25c" />
-                <button onClick={explainLife} aria-label={L("Прибавка к жизни сегодня", "Life added today")} style={{ padding: 0, border: 0, background: "none", cursor: "pointer", display: "flex" }}>
+                <button onClick={explainLife} aria-label={L("Прибавка к жизни сегодня", "Life added today")} style={{ position: "relative", padding: 0, border: 0, background: "none", cursor: "pointer", display: "flex" }}>
+                  {/* значок «инфо»: видно, что по кругу можно нажать */}
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" style={{ position: "absolute", top: -12, right: -5, zIndex: 3, filter: "drop-shadow(0 2px 3px rgba(0,0,0,.4))" }}>
+                    <circle cx="10" cy="10" r="10" fill="#ffffff" />
+                    <circle cx="10" cy="5.600" r="1.700" fill="#23479a" />
+                    <rect x="8.500" y="8.400" width="3" height="7.600" rx="1.500" fill="#23479a" />
+                  </svg>
                   <MiniRing value={lifeMinutes < 100 ? `+${lifeMinutes}` : `+${(lifeMinutes / 60).toFixed(1)}`} label={lifeMinutes < 100 ? L("мин ♥", "min ♥") : L("час ♥", "hr ♥")} progress={lifeMinutes / LIFE_MAX} color="#ff7eb0" />
                 </button>
               </span>
