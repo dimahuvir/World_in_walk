@@ -1808,7 +1808,7 @@ const journeyIndexFor = (total) => {
   return found;
 };
 
-// NFT-карты — игровые коллекционные карты за игровые монеты (не криптовалюта и не настоящие инвестиции).
+// W!W-карты — игровые коллекционные карты за игровые монеты (не криптовалюта и не настоящие инвестиции).
 // У каждой карты 100 акций: можно купить карту целиком или по акциям; акции приносят дивиденды каждый день.
 // Дивиденды растут, если ты ходишь (×0.5 / ×1 / ×1.5 по шагам за день), если собираешь наборы и если ловишь «карту дня» со скидкой.
 const NFT_SHARES = 100;
@@ -3571,7 +3571,7 @@ export default function App() {
     </div>
   );
 
-  // ---------- NFT-карты и акции ----------
+  // ---------- W!W-карты и паи ----------
   const nftOwned = (card) => nft.shares[card.id] || 0;
   const dealCard = nftDealCard(localDay());
   const setBonus = (state) => nftSetBonus(state.shares);
@@ -3616,7 +3616,7 @@ export default function App() {
     playSound("coin");
     buzz(30);
     if (owned + amount >= NFT_SHARES) setNewUnlocks((queue) => [...queue, `nft:${card.id}`]);
-    else showNotice(L(`Куплено акций: ${amount} · у тебя ${owned + amount}%`, `Shares bought: ${amount} · you own ${owned + amount}%`));
+    else showNotice(L(`Куплено паёв: ${amount} · у тебя ${owned + amount}%`, `Shares bought: ${amount} · you own ${owned + amount}%`));
   };
   const sellNft = (card) => {
     const owned = nftOwned(card);
@@ -3624,7 +3624,7 @@ export default function App() {
     const gain = Math.floor(nftSharePrice(card) * NFT_SELL_RATE);
     setNft((current) => ({ ...current, shares: { ...current.shares, [card.id]: owned - 1 } }));
     setCoins((value) => value + gain);
-    showNotice(L(`Продана 1 акция: +${gain} монет`, `1 share sold: +${gain} coins`));
+    showNotice(L(`Продан 1 пай: +${gain} монет`, `1 share sold: +${gain} coins`));
   };
   const claimDividends = () => {
     const amount = Math.floor(nft.pending);
@@ -3633,7 +3633,7 @@ export default function App() {
     setCoins((value) => value + amount);
     playSound("coin");
     buzz(30);
-    showNotice(L(`Дивиденды: +${amount} монет`, `Dividends: +${amount} coins`));
+    showNotice(L(`Доход от шагов: +${amount} монет`, `Step income: +${amount} coins`));
   };
   const portfolioValue = Math.round(NFT_CARDS.reduce((sum, card) => sum + nftOwned(card) * nftSharePrice(card), 0));
   const dividendsPerDay = nftDividendPerDay(nft);
@@ -4608,7 +4608,7 @@ const home = (
       </div>
 
       <div className="section-heading compact">
-        <h3>{L("NFT-карты", "NFT cards")}</h3>
+        <h3>{L("W!W-карты", "W!W cards")}</h3>
       </div>
       <div style={{ margin: "0 0 10px", padding: 14, borderRadius: 20, background: "linear-gradient(135deg,#1f3a8a,#5b3fa8)", color: "#fff", boxShadow: "0 8px 20px rgba(49,60,140,.25)" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, textAlign: "center" }}>
@@ -4645,7 +4645,7 @@ const home = (
         </button>
         {nftHelp && (
           <div style={{ padding: "0 14px 14px", fontSize: 11, lineHeight: 1.55, color: "#56657d" }}>
-            <div>{L("Карты покупаются за игровые монеты целиком или по акциям (100 акций = вся карта). Они приносят доход каждый день. Это игра: не криптовалюта и не настоящие инвестиции.", "Cards are bought with in-game coins, whole or by shares (100 shares = the whole card). They pay income daily. It is a game: not cryptocurrency and not real investing.")}</div>
+            <div>{L("Карты покупаются за игровые монеты целиком или по паям (100 паёв = вся карта). Чем больше ходишь, тем больше доход. Это игра: не криптовалюта и не настоящие инвестиции.", "Cards are bought with in-game coins, whole or by shares (100 shares = the whole card). They pay income daily. It is a game: not cryptocurrency and not real investing.")}</div>
             <div style={{ marginTop: 8 }}>🚶 {L("Доход зависит от шагов: меньше 3 000 — ×0.5, от 3 000 — ×1, цель дня — ×1.5.", "Income depends on steps: under 3,000 ×0.5, 3,000+ ×1, daily goal ×1.5.")}</div>
             <div style={{ marginTop: 8, fontWeight: 800, color: "#4b3a86" }}>🧩 {L("Бонус за полный набор", "Full set bonus")}{setBonus(nft) > 0 ? ` · ${L("сейчас", "now")} +${Math.round(setBonus(nft) * 100)}%` : ""}</div>
           <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -4680,7 +4680,7 @@ const home = (
               <div style={{ margin: "8px 2px 0", fontSize: 10, color: "#6b7a90", lineHeight: 1.4 }}>
                 {isDeal && <div style={{ color: "#d6264b", fontWeight: 800 }}>🔥 {L("Цена карты", "Card price")}: <s style={{ opacity: 0.6 }}>{card.price.toLocaleString(locale)}</s> {Math.round(card.price * (1 - NFT_DEAL_DISCOUNT)).toLocaleString(locale)}</div>}
                 {!isDeal && <div>{L("Цена карты", "Card price")}: <b style={{ color: "#1d2735" }}>{card.price.toLocaleString(locale)}</b></div>}
-                <div>{L("Акция", "Share")}: {sharePrice.toLocaleString(locale, { maximumFractionDigits: 1 })} · {L("доход", "income")} ≈ {perDay.toFixed(1)}/{L("день", "day")}</div>
+                <div>{L("Пай", "Share")}: {sharePrice.toLocaleString(locale, { maximumFractionDigits: 1 })} · {L("доход", "income")} ≈ {perDay.toFixed(1)}/{L("день", "day")}</div>
               </div>
               <div style={{ display: "grid", gap: 5, marginTop: 8 }}>
                 {remaining > 0 ? (
@@ -5841,7 +5841,7 @@ const home = (
             <div style={{ fontSize: 18, fontWeight: 800 }}>{L("Карта теперь твоя!", "The card is yours!")}</div>
             <div style={{ margin: "12px auto 0", width: 190 }}><NftArt card={unlockItem} owned={NFT_SHARES} size={190} /></div>
             <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.5, color: "rgba(255,255,255,.8)" }}>
-              {L("Она приносит дивиденды каждый день. Собери весь набор редкости — получишь бонус к доходу.", "It pays dividends every day. Collect the whole rarity set for an income bonus.")}
+              {L("Она приносит монеты каждый день. Собери весь набор редкости — получишь бонус к доходу.", "It pays coins every day. Collect the whole rarity set for an income bonus.")}
             </div>
             <button onClick={() => setNewUnlocks((queue) => queue.slice(1))} style={{ width: "100%", marginTop: 14, padding: "12px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
               {L("Отлично", "Great")}
