@@ -221,7 +221,6 @@ jobs:
           import android.graphics.RectF;
           import android.graphics.Shader;
           import android.graphics.Typeface;
-          import android.graphics.drawable.Drawable;
           import android.widget.RemoteViews;
           import java.text.SimpleDateFormat;
           import java.util.Date;
@@ -275,34 +274,24 @@ jobs:
               int percent = (int) Math.min(100, value * 100 / goal);
               long life = Math.min(value, 10000) / STEPS_PER_LIFE_MINUTE;
 
-              Bitmap bitmap = Bitmap.createBitmap(720, 330, Bitmap.Config.ARGB_8888);
+              Bitmap bitmap = Bitmap.createBitmap(440, 440, Bitmap.Config.ARGB_8888);
               Canvas canvas = new Canvas(bitmap);
               Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-              paint.setShader(new LinearGradient(0, 0, 720, 330, 0xFF23479A, 0xFF2A1C5C, Shader.TileMode.CLAMP));
-              canvas.drawRoundRect(new RectF(0, 0, 720, 330), 52, 52, paint);
+              // маленький квадратный виджет 2×2
+              paint.setShader(new LinearGradient(0, 0, 440, 440, 0xFF23479A, 0xFF2A1C5C, Shader.TileMode.CLAMP));
+              canvas.drawRoundRect(new RectF(0, 0, 440, 440), 76, 76, paint);
               paint.setShader(null);
-              paint.setColor(0x12FFFFFF);
-              canvas.drawCircle(660, 20, 150, paint);
 
               Typeface bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
               paint.setTypeface(bold);
               paint.setTextAlign(Paint.Align.CENTER);
 
               // большой круг: шаги и цель
-              ring(canvas, paint, 168, 165, 126, 22, percent / 100f, 0xFFC9F25C);
-              text(canvas, paint, group(value), 168, 172, 62, 0xFFFFFFFF);
-              text(canvas, paint, (ru ? "из " : "of ") + group(goal), 168, 208, 24, 0xB3FFFFFF);
-              text(canvas, paint, percent + "%", 168, 116, 28, 0xFFC9F25C);
-
-              paint.setTextAlign(Paint.Align.LEFT);
-              text(canvas, paint, "World in Walk", 330, 76, 30, 0xFFC9F25C);
-              paint.setTextAlign(Paint.Align.CENTER);
-              Drawable icon = context.getResources().getDrawable(R.drawable.ww_sneakers);
-              if (icon != null) {
-                icon.setBounds(612, 28, 688, 104);
-                icon.draw(canvas);
-              }
+              ring(canvas, paint, 220, 160, 128, 22, percent / 100f, 0xFFC9F25C);
+              text(canvas, paint, percent + "%", 220, 112, 34, 0xFFC9F25C);
+              text(canvas, paint, group(value), 220, 180, 68, 0xFFFFFFFF);
+              text(canvas, paint, (ru ? "из " : "of ") + group(goal), 220, 220, 28, 0xB3FFFFFF);
 
               // три маленьких круга: км, калории, минуты жизни
               String[] values = {
@@ -310,14 +299,14 @@ jobs:
                 String.valueOf(Math.round(value * 0.045)),
                 life / 60 + ":" + (life % 60 < 10 ? "0" : "") + life % 60
               };
-              String[] labels = { ru ? "км" : "km", ru ? "ккал" : "kcal", ru ? "жизнь ♥" : "life ♥" };
+              String[] labels = { ru ? "км" : "km", ru ? "ккал" : "kcal", "♥" };
               float[] parts = { percent / 100f, percent / 100f, life / 500f };
               int[] colors = { 0xFFC9F25C, 0xFFFFB25C, 0xFFFF8FB0 };
               for (int i = 0; i < 3; i++) {
-                float x = 386 + i * 130;
-                ring(canvas, paint, x, 200, 55, 12, parts[i], colors[i]);
-                text(canvas, paint, values[i], x, 204, 30, 0xFFFFFFFF);
-                text(canvas, paint, labels[i], x, 230, 18, colors[i]);
+                float x = 87 + i * 133;
+                ring(canvas, paint, x, 364, 55, 11, parts[i], colors[i]);
+                text(canvas, paint, values[i], x, 368, 34, 0xFFFFFFFF);
+                text(canvas, paint, labels[i], x, 396, 23, colors[i]);
               }
               return bitmap;
             }
@@ -353,8 +342,9 @@ jobs:
           XML
           cat > android/app/src/main/res/xml/wiw_widget_info.xml <<'XML'
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-            android:minWidth="250dp" android:minHeight="110dp"
-            android:targetCellWidth="4" android:targetCellHeight="2"
+            android:minWidth="110dp" android:minHeight="110dp"
+            android:minResizeWidth="80dp" android:minResizeHeight="80dp"
+            android:targetCellWidth="2" android:targetCellHeight="2"
             android:resizeMode="horizontal|vertical"
             android:updatePeriodMillis="1800000"
             android:initialLayout="@layout/wiw_widget"
