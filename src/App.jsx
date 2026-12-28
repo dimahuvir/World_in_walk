@@ -849,6 +849,9 @@ const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 const lifeMinutesFor = (value) =>
   Math.round((Math.min(value, 2000) * 10 + Math.max(0, Math.min(value, 7000) - 2000) * 45 + Math.max(0, Math.min(value, 10000) - 7000) * 15) / 1000);
 const LIFE_MAX = 290;
+const lifeClock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+const lifeText = (min, lang) =>
+  min >= 60 ? `${Math.floor(min / 60)} ${lang === "ru" ? "ч" : "h"} ${min % 60} ${lang === "ru" ? "мин" : "min"}` : `${min} ${lang === "ru" ? "мин" : "min"}`;
 
 // Здоровье: норма воды в стаканах и активные минуты (примерно 100 шагов в минуту — быстрая ходьба)
 const WATER_GOAL = 8;
@@ -1689,16 +1692,58 @@ function CityCard({ index, lang = "ru", locked = false, stepsLeft = 0, width = "
   );
 }
 
+// Картинка для аватарки из карты города: небо, земля и достопримечательность
+function cityAvatar(index, art, lang) {
+  return new Promise((resolve) => {
+    const stop = JOURNEY[index];
+    const scene = JOURNEY_SCENE[stop.id];
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 320;
+    const ctx = canvas.getContext("2d");
+    const sky = ctx.createLinearGradient(0, 0, 0, 320);
+    sky.addColorStop(0, scene[0]);
+    sky.addColorStop(1, scene[1]);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.fillStyle = scene[2];
+    ctx.fillRect(0, 262, 320, 58);
+    const finish = () => {
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = "800 30px sans-serif";
+      ctx.fillText(stop.name[lang === "ru" ? 0 : 1].replace(/ \(.*\)/, ""), 160, 298, 290);
+      resolve(canvas.toDataURL("image/jpeg", 0.9));
+    };
+    if (!art) { resolve(""); return; }
+    const copy = art.cloneNode(true);
+    const box = (copy.getAttribute("viewBox") || "0 0 100 100").split(/[\s,]+/).map(Number);
+    const fit = Math.min(270 / box[2], 236 / box[3]);
+    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    copy.setAttribute("width", box[2] * fit);
+    copy.setAttribute("height", box[3] * fit);
+    copy.removeAttribute("style");
+    const image = new Image();
+    image.onload = () => {
+      ctx.drawImage(image, 160 - (box[2] * fit) / 2, 266 - box[3] * fit, box[2] * fit, box[3] * fit);
+      finish();
+    };
+    image.onerror = () => resolve("");
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  });
+}
+
 // Награды за уровни: монеты каждый уровень, а на некоторых — ещё и рамка или цвет обуви
 const levelCoins = (level) => 10 + level * 5;
 const LEVEL_ITEMS = {
+  2: { kind: "skins", id: "emerald" },
   3: { kind: "frames", id: "bronze" },
-  5: { kind: "skins", id: "emerald" },
+  4: { kind: "skins", id: "pink" },
+  6: { kind: "skins", id: "fire" },
   7: { kind: "frames", id: "violet" },
   10: { kind: "frames", id: "gold" },
-  12: { kind: "skins", id: "pink" },
   15: { kind: "frames", id: "neon" },
-  20: { kind: "skins", id: "gold" },
+  8: { kind: "skins", id: "gold" },
 };
 
 // Золотые и алмазные карточки: за 10 и 25 одинаковых карточек
@@ -1912,6 +1957,7 @@ export default function App() {
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [rewardOpen, setRewardOpen] = useState("");
   const [statsTab, setStatsTab] = useState("week");
+  const [lifeOpen, setLifeOpen] = useState(false);
   const [lb, setLb] = useState(() => readJson("wiw_lb", { on: false, name: "", refresh: "", weeks: [] }));
   useEffect(() => localStorage.setItem("wiw_lb", JSON.stringify(lb)), [lb]);
   const [lbName, setLbName] = useState(() => readJson("wiw_lb", {}).name || "");
@@ -2496,12 +2542,7 @@ export default function App() {
     setGoal(goalOptions[(index + 1) % goalOptions.length]);
   };
 
-  const explainLife = () => {
-    showNotice(L(
-      `Сегодня примерно +${Math.floor(lifeMinutesFor(realSteps) / 60)} ч ${lifeMinutesFor(realSteps) % 60} мин жизни. Это игровая оценка по шагам, а не медицинский прогноз.`,
-      `About +${Math.floor(lifeMinutesFor(realSteps) / 60)} h ${lifeMinutesFor(realSteps) % 60} min of life today. A game estimate from steps, not a medical forecast.`
-    ));
-  };
+  const explainLife = () => setLifeOpen(true);
   const distance = (steps * 0.00072).toFixed(1);
   const lifeMinutes = lifeMinutesFor(realSteps);
   const filteredCoupons = coupons.filter((coupon) => couponFilter === "all" || coupon.status === couponFilter);
@@ -3227,7 +3268,6 @@ export default function App() {
 
   const collectionTabs = [
     ["cards", L("Карточки", "Cards")],
-    ["skins", L("Обувь", "Shoes")],
     ["frames", L("Рамки", "Frames")],
     ["titles", L("Титулы", "Titles")],
     ["cities", L("Города", "Cities")],
@@ -3252,6 +3292,15 @@ export default function App() {
     }
   }, [bestStreak, level, recordSteps, claimedGoals.length, waterDays, activeGoalDays]);
 
+  // обувь за уже достигнутые уровни (для тех, кто обновился)
+  useEffect(() => {
+    const due = Object.entries(LEVEL_ITEMS).filter(([step, gift]) => gift.kind === "skins" && Number(step) <= level).map(([, gift]) => gift.id);
+    const missing = due.filter((id) => !owned.skins.includes(id));
+    if (!missing.length) return;
+    setOwned((current) => ({ ...current, skins: [...new Set([...current.skins, ...missing])] }));
+    setEquipped((current) => ({ ...current, skins: missing[missing.length - 1] }));
+  }, [level]);
+
   // ---------- Награды за уровни ----------
   useEffect(() => {
     if (level <= levelAwarded) return;
@@ -3266,6 +3315,7 @@ export default function App() {
     }
     setLevelAwarded(level);
     setCoins((value) => value + coinsTotal);
+    if (grants.skins.length) setEquipped((current) => ({ ...current, skins: grants.skins[grants.skins.length - 1] }));
     setOwned((current) => ({
       ...current,
       skins: [...new Set([...current.skins, ...grants.skins])],
@@ -4195,6 +4245,32 @@ const home = (
   );
 
   // Вода и активные минуты по дням: для статистики и итогов недели
+  // минуты жизни считаются из шагов каждого дня, поэтому прошлые дни не теряются
+  const lifeOfDay = (day) => lifeMinutesFor(day === dayNow ? realSteps : fullHistory[day] || 0);
+  const lifeSum = (days) => days.reduce((sum, day) => sum + lifeOfDay(day), 0);
+  const lifeChart = (days, selectable) => {
+    const values = days.map(lifeOfDay);
+    return (
+      <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+        <b style={{ fontSize: 13, color: "#1d2735" }}>💗 {L("Прибавка к жизни по дням", "Life added by day")}</b>
+        <div style={{ marginTop: 3, fontSize: 11, color: "#6b7a90" }}>
+          {L("За 7 дней", "7 days")}: <b style={{ color: "#c93d63" }}>+{lifeText(lifeSum(days), lang)}</b> · {L("ч:мин", "h:min")}
+        </div>
+        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          {days.map((day, index) => (
+            <div key={day} role={selectable ? "button" : undefined} onClick={() => selectable && setSelectedDay(day)} style={{ flex: 1, minWidth: 0, textAlign: "center", cursor: selectable ? "pointer" : "default" }}>
+              <div style={{ height: 76, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                <span style={{ fontSize: 9, fontWeight: 700, color: "#6b7a90" }}>{values[index] ? lifeClock(values[index]) : ""}</span>
+                <span style={{ display: "block", height: Math.max(3, (values[index] / LIFE_MAX) * 60), marginTop: 2, borderRadius: 5, background: values[index] > 0 ? "linear-gradient(180deg,#ff6f91,#ffa08a)" : "#edf0f5" }} />
+              </div>
+              <span style={{ display: "block", marginTop: 4, fontSize: 9, fontWeight: 800, color: selectable && day === selectedDay ? "#c93d63" : "#8d98a7" }}>{weekdayLabels[(new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8))).getDay() + 6) % 7]}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const healthWeek = (days, selectable) => (
     <div style={{ margin: "14px 0", padding: 16, borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
       <b style={{ fontSize: 13, color: "#1d2735" }}>{L("Здоровье по дням", "Health by day")}</b>
@@ -4293,6 +4369,7 @@ const home = (
           </div>
         );
       })()}
+      {lifeChart(weekData.map((item) => item.key), true)}
       {healthWeek(weekData.map((item) => item.key), true)}
         </>
       )}
@@ -4412,6 +4489,7 @@ const home = (
           [L("В среднем за день", "Daily average"), `${averageSteps.toLocaleString(locale)} ${L("шагов", "steps")}`],
           [L("Дней с нормой воды", "Water goal days"), waterDays],
           [L("Дней с 30 активными минутами", "Active goal days"), activeGoalDays],
+          [L("Прибавлено к жизни", "Life added"), `+${lifeText(lifeSum([...new Set([...Object.keys(fullHistory), dayNow])]), lang)}`],
           [L("Монет на счету", "Coin balance"), coins.toLocaleString(locale)],
         ].map(([label, value]) => (
           <div key={label}>
@@ -4600,7 +4678,7 @@ const home = (
       <div className="page-title">
         <p className="eyebrow">{L("КОЛЛЕКЦИЯ", "COLLECTION")}</p>
         <h2>{L("Коллекция", "Collection")}</h2>
-        <p>{L("Карточки, обувь, рамки, титулы и города", "Cards, shoes, frames, titles and cities")}</p>
+        <p>{L("Карточки, рамки, титулы и города", "Cards, frames, titles and cities")}</p>
       </div>
 
       <div style={{ display: "flex", gap: 2, padding: 4, margin: "4px 0 16px", borderRadius: 16, background: "#eaeef5", overflowX: "auto" }}>
@@ -4624,18 +4702,6 @@ const home = (
           </div>
         )}
       </div>
-      )}
-
-      {collectionTab === "skins" && (
-        <div style={collectionGrid}>
-          {SKINS.map((item) =>
-            collectionItem("skins", item, (
-              <div style={previewBox}>
-                <img src="/cards/winged-mint.png" alt="" style={{ width: 54, height: 44, objectFit: "contain", filter: item.filter }} />
-              </div>
-            ))
-          )}
-        </div>
       )}
 
       {collectionTab === "frames" && (
@@ -5189,13 +5255,72 @@ const home = (
           </div>
         </div>
       )}
+      {lifeOpen && (
+        <div onClick={() => setLifeOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 90, display: "grid", placeItems: "center", padding: 20, background: "rgba(12,22,50,.7)", backdropFilter: "blur(3px)" }}>
+          <div onClick={(event) => event.stopPropagation()} style={{ width: "min(320px, 100%)", maxHeight: "100%", overflowY: "auto", borderRadius: 28, background: "#fff", animation: "wiw-pop .4s ease-out", boxShadow: "0 24px 50px rgba(0,0,0,.35)" }}>
+            <div style={{ padding: "22px 18px 18px", textAlign: "center", color: "#fff", background: "linear-gradient(150deg,#ff6f91,#ff9a6b)" }}>
+              <div style={{ fontSize: 46, lineHeight: 1 }}>💗</div>
+              <div style={{ marginTop: 8, fontSize: 13, fontWeight: 800, color: "rgba(255,255,255,.92)" }}>{L("Сегодня ты добавил себе примерно", "Today you added about")}</div>
+              <div style={{ marginTop: 4, fontSize: 32, fontWeight: 800 }}>
+                {Math.floor(lifeMinutes / 60) > 0 ? `${Math.floor(lifeMinutes / 60)} ${L("ч", "h")} ` : ""}{lifeMinutes % 60} {L("мин", "min")}
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>{L("жизни", "of life")}</div>
+              <div style={{ height: 9, margin: "12px 0 5px", borderRadius: 9, background: "rgba(255,255,255,.35)", overflow: "hidden" }}>
+                <div style={{ width: `${(lifeMinutes / LIFE_MAX) * 100}%`, height: "100%", borderRadius: 9, background: "#fff" }} />
+              </div>
+              <div style={{ fontSize: 10, fontWeight: 700 }}>{L("Максимум за день — 4 ч 50 мин (10 000 шагов)", "Daily maximum: 4 h 50 min (10,000 steps)")}</div>
+            </div>
+            <div style={{ padding: "14px 16px 16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
+                {[
+                  [L("За 7 дней", "Last 7 days"), lifeSum(weekData.map((item) => item.key))],
+                  [L("За всё время", "All time"), lifeSum([...new Set([...Object.keys(fullHistory), dayNow])])],
+                ].map(([label, value]) => (
+                  <div key={label} style={{ padding: "10px 6px", borderRadius: 14, background: "#fff0f4", textAlign: "center" }}>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: "#c93d63" }}>+{lifeText(value, lang)}</div>
+                    <div style={{ marginTop: 2, fontSize: 10, color: "#6b7a90" }}>{label}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#1d2735" }}>{L("Откуда берутся минуты", "Where the minutes come from")}</div>
+              {[
+                ["🚶", L("до 2 000 шагов", "up to 2,000 steps"), L("+10 мин за 1 000", "+10 min per 1,000"), realSteps < 2000],
+                ["🔥", L("от 2 000 до 7 000", "2,000 to 7,000"), L("+45 мин за 1 000", "+45 min per 1,000"), realSteps >= 2000 && realSteps < 7000],
+                ["🌿", L("от 7 000 до 10 000", "7,000 to 10,000"), L("+15 мин за 1 000", "+15 min per 1,000"), realSteps >= 7000 && realSteps < 10000],
+              ].map(([icon, range, gain, here]) => (
+                <div key={range} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7, padding: "9px 10px", borderRadius: 14, background: here ? "#fff0f4" : "#f4f6fa", border: here ? "2px solid #ff8fab" : "2px solid transparent", fontSize: 11 }}>
+                  <span style={{ fontSize: 18 }}>{icon}</span>
+                  <span style={{ flex: 1, color: "#44546b" }}>{range}</span>
+                  <b style={{ color: "#c93d63", whiteSpace: "nowrap" }}>{gain}</b>
+                </div>
+              ))}
+              <div style={{ marginTop: 10, fontSize: 11, lineHeight: 1.5, color: "#6b7a90" }}>
+                {L("Больше всего пользы дают шаги от 2 000 до 7 000. Это игровая оценка по шагам, а не медицинский прогноз.", "Steps from 2,000 to 7,000 help the most. This is a game estimate from steps, not a medical forecast.")}
+              </div>
+              <button onClick={() => setLifeOpen(false)} style={{ width: "100%", marginTop: 12, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{L("Понятно", "Got it")}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {cityView && (() => {
         const index = JOURNEY.findIndex((stop) => stop.id === cityView);
         return (
           <div onClick={() => setCityView("")} style={{ position: "fixed", inset: 0, zIndex: 75, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.72)", backdropFilter: "blur(3px)" }}>
             <div style={{ width: "min(290px, 100%)", textAlign: "center", animation: "wiw-pop .4s ease-out" }}>
-              <div style={{ width: 193, margin: "0 auto", zoom: 1.45 }}><CityCard index={index} lang={lang} /></div>
+              <div id="wiw-city-view" style={{ width: 193, margin: "0 auto", zoom: 1.45 }}><CityCard index={index} lang={lang} /></div>
               <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 18, background: "#fff", fontSize: 13, lineHeight: 1.45, color: "#33425b", textAlign: "left" }}>💡 {JOURNEY_INFO[cityView].fact[lang === "ru" ? 0 : 1]}</div>
+              <button
+                onClick={async () => {
+                  const image = await cityAvatar(index, document.querySelector("#wiw-city-view span > svg"), lang);
+                  if (!image) { showNotice(L("Не получилось сделать аватарку", "Could not make the avatar")); return; }
+                  setAvatar(image);
+                  setCityView("");
+                  showNotice(L("Город теперь на твоей аватарке", "This city is now your avatar"));
+                }}
+                style={{ width: "100%", marginTop: 10, padding: "12px 10px", border: 0, borderRadius: 14, background: "#c9f25c", color: "#14214d", fontSize: 13, fontWeight: 800, cursor: "pointer" }}
+              >
+                🖼️ {L("Поставить на аватарку", "Use as avatar")}
+              </button>
               <button onClick={() => setCityView("")} style={{ width: "100%", marginTop: 10, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{L("Закрыть", "Close")}</button>
             </div>
           </div>
@@ -5231,6 +5356,7 @@ const home = (
             <div style={{ margin: "12px 0 0", padding: "10px 12px", borderRadius: 14, background: "#fff", fontSize: 12, fontWeight: 800, color: "#3a2705" }}>
               {summary.goalDays >= 5 ? L("Отличная неделя! 🏆", "Great week! 🏆") : summary.goalDays >= 3 ? L("Хорошая неделя 👍", "Good week 👍") : L("Новая неделя — новый шанс 💪", "A new week, a new chance 💪")}
               <div style={{ marginTop: 3, fontWeight: 700, color: "#8a6a2a" }}>{L(`Цель выполнена в ${summary.goalDays} из 7 дней`, `Goal reached on ${summary.goalDays} of 7 days`)}</div>
+              <div style={{ marginTop: 6, color: "#c93d63" }}>💗 {L("Жизнь", "Life")}: +{lifeText(lifeSum(summary.days), lang)}</div>
             </div>
             <button onClick={() => { setNewUnlocks((queue) => queue.slice(1)); setWeekOpen(true); }} style={{ width: "100%", marginTop: 16, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
               {L("Подробнее", "Details")}
@@ -5280,12 +5406,14 @@ const home = (
                 })}
               </div>
             </div>
+            {lifeChart(summary.days, false)}
             {healthWeek(summary.days, false)}
             {[
               ["🏅", L("Лучший день", "Best day"), summary.values[summary.bestIndex] > 0 ? `${weekdayLabels[summary.bestIndex]} · ${summary.values[summary.bestIndex].toLocaleString(locale)} ${L("шагов", "steps")}` : "—"],
               ["🎯", L("Цель выполнена", "Goal reached"), L(`${summary.goalDays} из 7 дней`, `${summary.goalDays} of 7 days`)],
               ["👟", L("Активных дней", "Active days"), L(`${summary.activeDays} из 7`, `${summary.activeDays} of 7`)],
               ["📈", L("К прошлой неделе", "Versus last week"), summary.previousTotal > 0 ? `${summary.total >= summary.previousTotal ? "+" : "−"}${Math.abs(Math.round(((summary.total - summary.previousTotal) / summary.previousTotal) * 100))}%` : L("первая неделя с данными", "first week with data")],
+              ["💗", L("Прибавка к жизни", "Life added"), `+${lifeText(lifeSum(summary.days), lang)}`],
               ["✈️", L("Новые города", "New cities"), summary.newCities.length ? summary.newCities.map((city) => `${city.emoji} ${city.name[lang === "ru" ? 0 : 1]}`).join(", ") : L("на этой неделе без новых", "none this week")],
             ].map(([emoji, label, value]) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", marginBottom: 8, borderRadius: 16, background: "#fff", border: "1px solid #e9edf2" }}>
@@ -5348,7 +5476,7 @@ const home = (
           {
             art: <span style={{ fontSize: 76 }}>🏆</span>,
             title: L("Топ и коллекция", "Leaderboard and collection"),
-            bullets: [L("🏆 Сравни шаги с другими участниками (по желанию)", "🏆 Compare steps with others (optional)"), L("🔥 Выполняй цель каждый день — растёт серия", "🔥 Hit your goal daily to grow a streak"), L("🃏 Карточки, рамки, обувь и титулы", "🃏 Cards, frames, shoes and titles")],
+            bullets: [L("🏆 Сравни шаги с другими участниками (по желанию)", "🏆 Compare steps with others (optional)"), L("🔥 Выполняй цель каждый день — растёт серия", "🔥 Hit your goal daily to grow a streak"), L("🃏 Карточки, рамки и титулы; обувь — за уровни", "🃏 Cards, frames and titles; shoes come with levels")],
           },
         ];
         const step = steps[onboardStep];
@@ -5739,7 +5867,7 @@ const home = (
                   )}
                   <div
                     role="button"
-                    onClick={() => visited && setJourneyCity(open ? "" : stop.id)}
+                    onClick={() => visited && setCityView(stop.id)}
                     style={{ display: "flex", gap: 12, alignItems: "center", margin: "0 0 8px", padding: 12, borderRadius: 20, cursor: visited ? "pointer" : "default", boxSizing: "border-box", background: visited ? `linear-gradient(135deg,${region.from_c}22,${region.to_c}33)` : current ? "#fff8e1" : "#fff", border: current ? "2px solid #f0b42a" : visited ? `1px solid ${region.from_c}66` : "1px solid #e9edf2" }}
                   >
                     <span style={{ flex: "none", width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 17, background: visited ? `linear-gradient(135deg,${region.from_c},${region.to_c})` : current ? "#ffe9a8" : "#eef1f6", fontSize: far ? 22 : 28, boxShadow: visited ? "0 5px 12px rgba(40,60,120,.22)" : "none" }}>
