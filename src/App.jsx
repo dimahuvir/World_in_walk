@@ -856,11 +856,11 @@ const lifeClock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(
 const lifeText = (min, lang) =>
   min >= 60 ? `${Math.floor(min / 60)} ${lang === "ru" ? "ч" : "h"} ${min % 60} ${lang === "ru" ? "мин" : "min"}` : `${min} ${lang === "ru" ? "мин" : "min"}`;
 
-// Стакан: вода колышется; lemon — лимонад для кнопки посередине
-const WaterGlass = ({ full, id, lemon, width = 22 }) => {
+// Стакан: вода колышется; lime — прозрачный лаймовый для кнопки посередине
+const WaterGlass = ({ full, id, lime, width = 22 }) => {
   const clip = `wiw-glass-${id}`;
-  const water = lemon ? "#ffd93b" : "#3f97e8";
-  const foam = lemon ? "#fff3a8" : "#9fd2ff";
+  const water = lime ? "#b6f23a" : "#3f97e8";
+  const foam = lime ? "#e9ffb0" : "#9fd2ff";
   return (
     <svg width={width} height={(width * 29) / 22} viewBox="0 0 22 29" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
       {full && (
@@ -869,21 +869,16 @@ const WaterGlass = ({ full, id, lemon, width = 22 }) => {
             <path d="M2.8 3H19.2L17 25.2Q16.9 26.6 15.6 26.6H6.4Q5.1 26.6 5 25.2Z" />
           </clipPath>
           <g clipPath={`url(#${clip})`}>
-            <path className="wiw-wave" d="M-16 9q4-3 8 0t8 0t8 0t8 0t8 0V29H-16Z" fill={water} />
+            <path className="wiw-wave" d="M-16 9q4-3 8 0t8 0t8 0t8 0t8 0V29H-16Z" fill={water} fillOpacity={lime ? 0.5 : 1} />
             <path className="wiw-wave wiw-wave2" d="M-16 9q4 3 8 0t8 0t8 0t8 0t8 0" fill="none" stroke={foam} strokeWidth="1.4" />
             <circle className="wiw-bubble" cx="8" cy="22" r="1.2" fill="#ffffff" />
             <circle className="wiw-bubble wiw-bubble2" cx="14" cy="23" r="0.9" fill="#ffffff" />
           </g>
         </>
       )}
-      <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="none" stroke={lemon ? "#e0a800" : full ? "#2f7fd0" : "#9cc3e8"} strokeWidth="1.6" strokeLinejoin="round" />
+      {lime && <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="#c9f25c" fillOpacity=".16" />}
+      <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="none" stroke={lime ? "#86c80f" : full ? "#2f7fd0" : "#9cc3e8"} strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M5.6 5.5L7 22" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity=".75" />
-      {lemon && (
-        <g transform="translate(18.5 3)">
-          <circle r="5.5" fill="#ffe34d" stroke="#e0a800" strokeWidth="1.2" />
-          <path d="M0-4V4M-4 0H4M-2.8-2.8L2.8 2.8M-2.8 2.8L2.8-2.8" stroke="#ffffff" strokeWidth=".8" />
-        </g>
-      )}
     </svg>
   );
 };
@@ -4191,9 +4186,9 @@ export default function App() {
           <div style={rowStyle}>
             <button onClick={removeGlass} aria-label={L("Убрать стакан", "Remove glass")} style={{ ...sideStyle, background: "#dbe9f8", color: "#2f6fb8", opacity: waterToday === 0 ? 0.5 : 1 }} disabled={waterToday === 0}>−1</button>
             <button onClick={addGlass} aria-label={L("Выпить стакан", "Drink a glass")} style={{ padding: "0 2px", border: 0, background: "none", cursor: "pointer" }}>
-              <WaterGlass id="main" full lemon width={36} />
+              <WaterGlass id="main" full lime width={36} />
             </button>
-            <button onClick={addGlass} aria-label={L("Добавить стакан", "Add glass")} style={{ ...sideStyle, background: "#ffe34d", color: "#5c4400" }}>+1</button>
+            <button onClick={addGlass} aria-label={L("Добавить стакан", "Add glass")} style={{ ...sideStyle, background: "#c9f25c", color: "#2f4a06" }}>+1</button>
           </div>
           {waterToday >= WATER_GOAL && !waterClaimed ? (
             <button onClick={() => claimHealth("water")} style={{ ...healthButton, width: "100%", height: 30, marginTop: 4, padding: 0, background: "#c9f25c", color: "#14214d", fontSize: 12 }}>{L("Забрать", "Claim")} +{HEALTH_REWARD}</button>
@@ -4214,7 +4209,7 @@ const home = (
         <div className="hero-top">
           <div>
             <div style={{ position: "relative", zIndex: 2, margin: "-22px 0 8px -12px", lineHeight: 0 }}>
-              <DateSigns lang={lang} />
+              <DateSigns lang={lang} season={season} />
             </div>
             <h2>{sloganFor(steps, lang)}</h2>
           </div>
