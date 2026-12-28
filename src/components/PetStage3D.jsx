@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SEASONS, seasonFor } from "./Season";
 
 // Настоящий 3D-питомец «Вингс» (three.js). Если 3D не запустился — показывается запасной плоский птенец (fallback).
 const BODY = ["#fff4dc", "#ffe27a", "#ffc94a", "#f6a53b", "#ffd23f"];
@@ -7,7 +8,51 @@ const SCARF = ["", "", "#4fc36d", "#ff6b6b", "#8b5cf6"];
 const SCALE = [1, 0.8, 0.9, 1.0, 1.08];
 const WING_SIZE = [null, [0.2, 0.52], [0.24, 0.62], [0.28, 0.72], [0.34, 0.86]];
 
-function buildPet(THREE, stage, outfit) {
+// какой праздничный стиль сейчас выбран ("" — выключен)
+const currentSeason = () => {
+  const choice = localStorage.getItem("wiw_season") || "auto";
+  return choice === "off" ? "" : SEASONS[choice] ? choice : seasonFor();
+};
+
+// шарф по сезону: основной цвет и полоска
+const SEASON_SCARF = { newyear: ["#2f9a55", "#ffffff"], winter: ["#e8434c", "#ffffff"], valentine: ["#ff5f8f", "#ffd0dd"], autumn: ["#a5562a", "#f2b04a"], halloween: ["#f08a1f", "#3a2158"] };
+
+// шапка-колпак: кольца вдоль изогнутой оси, к концу сужаются
+function bentCone(THREE, from, bend, to, radius) {
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), new THREE.Vector3(...bend), new THREE.Vector3(...to));
+  const rows = 28;
+  const sides = 36;
+  const points = [];
+  const index = [];
+  const axis = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= rows; i += 1) {
+    const t = i / rows;
+    const center = curve.getPoint(t);
+    const along = curve.getTangent(t);
+    const side = new THREE.Vector3().crossVectors(along, axis).normalize();
+    const front = new THREE.Vector3().crossVectors(side, along).normalize();
+    const r = radius * Math.pow(1 - t, 0.9) + 0.05;
+    for (let k = 0; k <= sides; k += 1) {
+      const a = (k / sides) * Math.PI * 2;
+      const v = center.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(front, Math.sin(a) * r);
+      points.push(v.x, v.y, v.z);
+    }
+  }
+  for (let i = 0; i < rows; i += 1) {
+    for (let k = 0; k < sides; k += 1) {
+      const a = i * (sides + 1) + k;
+      const b = a + sides + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildPet(THREE, stage, outfit, season) {
   const mat = (color, rough = 0.55, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
   const sph = new THREE.SphereGeometry(1, 48, 36);
   const mesh = (geo, material, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) => {
@@ -26,6 +71,16 @@ function buildPet(THREE, stage, outfit) {
   const parts = { hop, root, wings: [], feet: [], eyesOpen: null, eyesHappy: null, eyesSleepy: null, brows: null, body: null, egg: null, scarfTail: null };
   const bird = new THREE.Group();
   hop.add(bird);
+
+  // снег под ногами зимой
+  if (season === "winter" || season === "newyear") {
+    const snow = mat("#f4f9ff", 0.95);
+    [[0, 0.3, 1.75, 0.13, 1.25], [-1.45, 0.45, 0.65, 0.2, 0.5], [1.5, 0.35, 0.6, 0.18, 0.5], [0.55, 1.35, 0.55, 0.1, 0.35], [-0.6, 1.3, 0.45, 0.09, 0.3]].forEach(([x, z, rx, ry, rz]) => {
+      const heap = mesh(sph, snow, [x, -0.02, z], [rx, ry, rz]);
+      heap.castShadow = false;
+      root.add(heap);
+    });
+  }
 
   if (s === 0) {
     // яйцо
@@ -79,7 +134,7 @@ function buildPet(THREE, stage, outfit) {
   body.add(mesh(sph, mat(s === 4 ? "#fff9e0" : "#fff0c0", 0.8), [0, 1.15, 0.45], [0.88, 0.9, 0.75]));
 
   // хохолок (под кепкой не нужен)
-  if (s >= 2 && outfit < 2) {
+  if (s >= 2 && outfit < 2 && !season) {
     const tufts = s >= 3 ? [[0, 2.62, 0.12, 0.34, 0], [-0.2, 2.55, 0.1, 0.28, 0.45], [0.2, 2.55, 0.1, 0.28, -0.45]] : [[0, 2.62, 0.12, 0.3, 0]];
     tufts.forEach(([x, y, rx, ry, rz]) => body.add(mesh(sph, mat(bodyColor, 0.7), [x, y, 0.02], [rx, ry, rx], [0, 0, rz])));
   }
@@ -140,21 +195,84 @@ function buildPet(THREE, stage, outfit) {
     parts.wings.push(pivot);
   });
 
-  // шарфик: растёт со стадиями, цвет меняется
-  if (s >= 2) {
-    body.add(mesh(new THREE.TorusGeometry(1.1, 0.17, 24, 72), mat(SCARF[s], 0.75), [0, 1.0, 0.04], [1.02, 1, 1.0], [Math.PI / 2 - 0.1, 0, 0]));
-    const tail = mesh(new THREE.CapsuleGeometry(0.14, 0.5, 8, 16), mat(SCARF[s], 0.75), [0.7, 0.6, 0.95], [1, 1, 0.6], [0.15, 0, 0.25]);
+  // шарфик: растёт со стадиями; в холодные и праздничные дни — по сезону
+  const seasonScarf = SEASON_SCARF[season];
+  if (seasonScarf || (s >= 2 && season !== "summer")) {
+    const color = seasonScarf ? seasonScarf[0] : SCARF[s];
+    body.add(mesh(new THREE.TorusGeometry(1.1, 0.17, 24, 72), mat(color, 0.85), [0, 1.0, 0.04], [1.02, 1, 1.0], [Math.PI / 2 - 0.1, 0, 0]));
+    const tail = new THREE.Group();
+    tail.position.set(0.7, 0.6, 0.97);
+    tail.add(mesh(new THREE.CapsuleGeometry(0.15, 0.52, 8, 16), mat(color, 0.85), [0, 0, 0], [1, 1, 0.6]));
+    if (seasonScarf) {
+      body.add(mesh(new THREE.TorusGeometry(1.12, 0.055, 12, 72), mat(seasonScarf[1], 0.85), [0, 1.0, 0.04], [1.085, 1.065, 1], [Math.PI / 2 - 0.1, 0, 0]));
+      [-0.16, 0.14].forEach((y) => tail.add(mesh(new THREE.CylinderGeometry(0.158, 0.158, 0.09, 20), mat(seasonScarf[1], 0.85), [0, y, 0], [1, 1, 0.62])));
+    }
+    tail.rotation.set(0.15, 0, 0.25);
     body.add(tail);
     parts.scarfTail = tail;
   }
 
+  // праздничный головной убор
+  function seasonHat() {
+    const add = (...args) => body.add(mesh(...args));
+    const brim = (color, y = 2.28, r = 0.93, tube = 0.17) => add(new THREE.TorusGeometry(r, tube, 20, 64), mat(color, 0.95), [0, y, 0], [1.02, 0.98, 1], [Math.PI / 2 - 0.1, 0, 0]);
+    const dome = (color, height = 0.72) => add(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), mat(color, 0.8), [0, 2.27, 0], [0.97, height, 0.93], [0.1, 0, 0]);
+    const flower = (x, y, z, color, size) => {
+      [0, 1, 2, 3, 4].forEach((i) => {
+        const a = (i / 5) * Math.PI * 2;
+        add(sph, mat(color, 0.6), [x + Math.cos(a) * size, y + Math.sin(a) * size, z], [size * 0.75, size * 0.75, size * 0.4]);
+      });
+      add(sph, mat("#ffd23f", 0.5), [x, y, z + size * 0.4], [size * 0.55, size * 0.55, size * 0.4]);
+    };
+    if (season === "newyear") {
+      add(bentCone(THREE, [0, 2.25, 0], [0.05, 3.75, 0], [1.3, 2.9, 0.15], 0.93), mat("#e22b36", 0.75, { side: THREE.DoubleSide }));
+      brim("#ffffff");
+      add(sph, mat("#ffffff", 0.95), [1.34, 2.84, 0.16], [0.23, 0.23, 0.23]);
+    } else if (season === "winter") {
+      dome("#3f8fd8", 0.86);
+      brim("#dff0ff", 2.28, 0.93, 0.15);
+      add(sph, mat("#ffffff", 0.95), [0, 3.18, 0], [0.26, 0.26, 0.26]);
+    } else if (season === "summer") {
+      dome("#f0c96a", 0.62);
+      add(new THREE.CylinderGeometry(1.42, 1.48, 0.07, 56), mat("#f0c96a", 0.9), [0, 2.3, 0], [1, 1, 0.95], [0.1, 0, 0]);
+      brim("#e8434c", 2.4, 0.94, 0.08);
+    } else if (season === "halloween") {
+      add(bentCone(THREE, [0, 2.3, 0], [0, 3.2, 0], [0.45, 3.55, 0], 0.82), mat("#3a2158", 0.7, { side: THREE.DoubleSide }));
+      add(new THREE.CylinderGeometry(1.35, 1.4, 0.07, 56), mat("#3a2158", 0.7), [0, 2.3, 0], [1, 1, 0.95], [0.1, 0, 0]);
+      brim("#f08a1f", 2.42, 0.78, 0.08);
+    } else if (season === "autumn") {
+      add(sph, mat("#b5531f", 0.9), [0.08, 2.52, -0.02], [1.14, 0.4, 1.05], [0, 0, -0.14]);
+      brim("#7a3416", 2.34, 0.87, 0.09);
+      add(new THREE.CapsuleGeometry(0.06, 0.2, 6, 12), mat("#7a3416", 0.8), [0.14, 2.98, 0], [1, 1, 1], [0, 0, -0.3]);
+    } else if (season === "easter") {
+      [-1, 1].forEach((side) => {
+        add(sph, mat("#ffffff", 0.8), [side * 0.45, 3.05, 0], [0.24, 0.68, 0.16], [0, 0, -side * 0.24]);
+        add(sph, mat("#ff9fbb", 0.8), [side * 0.45, 3.05, 0.13], [0.12, 0.48, 0.06], [0, 0, -side * 0.24]);
+      });
+      brim("#8b7ff0", 2.36, 0.88, 0.07);
+    } else if (season === "valentine") {
+      brim("#c2255c", 2.34, 0.9, 0.07);
+      [-1, 1].forEach((side) => {
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 8), mat("#c2255c", 0.6), [side * 0.45, 2.82, 0.1], [1, 1, 1], [0, 0, -side * 0.3]);
+        [-1, 1].forEach((half) => add(sph, mat("#ff4d77", 0.4), [side * 0.55 + half * 0.09, 3.14, 0.1], [0.14, 0.2, 0.12], [0, 0, -half * 0.55]));
+      });
+    } else {
+      // весна и 8 Марта — венок из цветов
+      brim("#5cae48", 2.34, 0.9, 0.08);
+      const colors = season === "women" ? ["#ff6f91", "#ffffff", "#e8457a"] : ["#ffffff", "#ff9fc0", "#c59bff"];
+      [-0.75, -0.4, 0, 0.4, 0.75].forEach((x, i) => flower(x, 2.42 + (0.75 - Math.abs(x)) * 0.14, 0.9 * Math.sqrt(1 - x * x * 0.8), colors[i % 3], i === 2 ? 0.14 : 0.11));
+    }
+  }
+
   // наряд дня
-  if (outfit === 1) {
+  if (outfit === 1 && !season) {
     body.add(mesh(new THREE.TorusGeometry(0.98, 0.09, 16, 64), mat("#ff5a5f", 0.6), [0, 2.2, 0], [1.0, 1.0, 0.92], [Math.PI / 2 - 0.12, 0, 0]));
     body.add(mesh(new THREE.CapsuleGeometry(0.07, 0.4, 6, 12), mat("#ff5a5f", 0.6), [0.92, 2.1, -0.55], [1, 1, 1], [0.2, 0, -0.9]));
     body.add(mesh(new THREE.CapsuleGeometry(0.07, 0.34, 6, 12), mat("#ff5a5f", 0.6), [0.95, 2.28, -0.5], [1, 1, 1], [0.3, 0, -0.3]));
   }
-  if (outfit >= 2) {
+  if (season) {
+    seasonHat();
+  } else if (outfit >= 2) {
     body.add(mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), mat("#3a66d4", 0.5), [0, 2.27, 0], [1.02, 0.78, 0.98], [0.12, 0, 0]));
     body.add(mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.1, 48, 1), mat("#27479b", 0.5), [0, 2.25, 0.05], [1, 1, 0.98], [0.12, 0, 0]));
     body.add(mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), mat("#27479b", 0.5), [0, 2.21, 0.98], [0.78, 0.09, 0.62], [0.18, 0, 0]));
@@ -169,7 +287,7 @@ function buildPet(THREE, stage, outfit) {
     }
     body.add(crown);
   }
-  if (s === 4) {
+  if (s === 4 && !season) {
     const halo = mesh(new THREE.TorusGeometry(0.5, 0.045, 12, 40), mat("#ffe27a", 0.3, { emissive: "#ffd23f", emissiveIntensity: 0.6 }), [0, outfit >= 2 ? 3.38 : 3.2, 0.02], [1, 1, 1], [Math.PI / 2, 0, 0]);
     body.add(halo);
   }
@@ -293,16 +411,18 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
 
         let pet = null;
         let builtKey = "";
-        const rebuild = (stg, out) => {
+        const rebuild = (stg, out, season) => {
           if (pet) {
             scene.remove(pet.root);
             pet.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
           }
-          pet = buildPet(THREE, stg, out);
+          pet = buildPet(THREE, stg, out, season);
           scene.add(pet.root);
         };
         const st = { x: 0, targetX: 0, yaw: 0, nextMove: 1.5, hop: 0, lastHopKey: propsRef.current.hopKey, drink: 0, lastDrinkKey: propsRef.current.drinkKey, blinkAt: 2.5, blinkUntil: 0 };
         let visible = true;
+        let season = currentSeason();
+        let seasonCheck = 0;
         const observer = "IntersectionObserver" in window ? new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }) : null;
         if (observer) observer.observe(canvas);
         const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -314,8 +434,9 @@ export default function PetStage3D({ stage = 1, mood = "normal", outfit = 0, act
           last = now;
           const t = now / 1000;
           const p = propsRef.current;
-          const key = `${stageRef.current}|${outfitRef.current}`;
-          if (key !== builtKey) { builtKey = key; rebuild(stageRef.current, outfitRef.current); }
+          if (t > seasonCheck) { season = currentSeason(); seasonCheck = t + 1; }
+          const key = `${stageRef.current}|${outfitRef.current}|${season}`;
+          if (key !== builtKey) { builtKey = key; rebuild(stageRef.current, outfitRef.current, season); }
           if (p.hopKey !== st.lastHopKey) { st.lastHopKey = p.hopKey; st.hop = 1; }
           if (p.drinkKey !== st.lastDrinkKey) { st.lastDrinkKey = p.drinkKey; st.drink = 1; st.targetX = st.x; if (pet.egg) st.hop = 0.6; }
           st.drink = Math.max(0, st.drink - dt / 2.6);

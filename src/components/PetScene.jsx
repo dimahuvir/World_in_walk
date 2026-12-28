@@ -1,3 +1,4 @@
+import { SEASONS, seasonFor } from "./Season";
 import { useMemo } from "react";
 
 // Сцена «берег» в разделе питомца. Всё нарисовано за птенцом, передний план свободен.
@@ -79,6 +80,22 @@ const sea = () => {
   return `<rect y="234" width="390" height="70" fill="url(#wp-sea)"/>${glints}`;
 };
 
+// покров на песке по сезону: снег, листья, лепестки
+function seasonGround() {
+  const choice = localStorage.getItem("wiw_season") || "auto";
+  const season = choice === "off" ? "" : SEASONS[choice] ? choice : seasonFor();
+  const spots = Array.from({ length: 34 }, (_, i) => [(i * 97 + 13) % 384, 312 + ((i * 53) % 100), 3 + ((i * 7) % 4), (i * 67) % 360]);
+  const scatter = (colors, ry) => spots.map(([x, y, r, a], i) => `<ellipse cx="${x}" cy="${y}" rx="${r + 1}" ry="${(r + 1) * ry}" fill="${colors[i % colors.length]}" transform="rotate(${a} ${x} ${y})"/>`).join("");
+  if (season === "winter" || season === "newyear") {
+    const flakes = spots.map(([x, y, r]) => `<circle cx="${x}" cy="${(y * 3) % 290}" r="${r / 2.4}" fill="#fff" opacity=".85"/>`).join("");
+    const drift = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y + ry * 0.5}" rx="${rx}" ry="${ry * 0.6}" fill="#c5d9ee"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fdfeff"/>`;
+    return `<path d="M0 291C60 281 120 302 200 293S330 281 390 290V420H0Z" fill="#eef5fd"/>${scatter(["#d7e7f7", "#ffffff"], 0.45)}${drift(30, 392, 46, 16)}${drift(362, 396, 52, 18)}${drift(112, 305, 34, 8)}${drift(300, 302, 40, 9)}${flakes}`;
+  }
+  if (season === "autumn" || season === "halloween") return scatter(["#d9571f", "#e8a01c", "#a53d22"], 0.55);
+  if (season === "spring" || season === "women" || season === "easter" || season === "valentine") return scatter(["#ffb3cc", "#ffffff", "#ff8fb0"], 0.5);
+  return "";
+}
+
 // ракушка, камешки и морская звезда: объёмные, с тенью и бликами
 function seaTreasures() {
   const arms = [0, 1, 2, 3, 4].map((i) => {
@@ -108,7 +125,7 @@ const beach = () => {
     const y = 290 + r() * 128;
     grains += `<circle cx="${n(r() * 390)}" cy="${n(y)}" r="${n(0.4 + r() * 1.1)}" fill="${r() > 0.5 ? "#c9a264" : "#fff3d4"}" opacity="${n(0.4 + r() * 0.45)}"/>`;
   }
-  return `<path d="M0 281C60 270 120 292 200 283S330 270 390 280V420H0Z" fill="#fff" opacity=".9"/><path d="M0 286C60 275 120 297 200 288S330 275 390 285V420H0Z" fill="#d9b577"/><path d="M0 291C60 281 120 302 200 293S330 281 390 290V420H0Z" fill="url(#wp-sand)"/>${grains}${seaTreasures()}`;
+  return `<path d="M0 281C60 270 120 292 200 283S330 270 390 280V420H0Z" fill="#fff" opacity=".9"/><path d="M0 286C60 275 120 297 200 288S330 275 390 285V420H0Z" fill="#d9b577"/><path d="M0 291C60 281 120 302 200 293S330 281 390 290V420H0Z" fill="url(#wp-sand)"/>${grains}${seaTreasures()}${seasonGround()}`;
 };
 
 function frond(angle, len, droop, color, dark) {
