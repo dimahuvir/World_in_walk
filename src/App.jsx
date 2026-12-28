@@ -6,6 +6,7 @@ import PetStage3D from "./components/PetStage3D";
 import DateSigns from "./components/DateSigns";
 import IntroSplash from "./components/IntroSplash";
 import PetScene, { PET_DECOR } from "./components/PetScene";
+import { SEASONS, seasonFor, SeasonParticles, SeasonTop, SeasonHat } from "./components/Season";
 import { setDarkMode } from "./themeColors";
 import { signIn, saveScore, removeScore, loadTop, makeThumb, TOP_LIMIT } from "./leaderboard";
 
@@ -855,21 +856,55 @@ const lifeClock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(
 const lifeText = (min, lang) =>
   min >= 60 ? `${Math.floor(min / 60)} ${lang === "ru" ? "ч" : "h"} ${min % 60} ${lang === "ru" ? "мин" : "min"}` : `${min} ${lang === "ru" ? "мин" : "min"}`;
 
-// Стакан воды: стеклянные стенки, вода с волной и блик
-const WaterGlass = ({ full }) => (
-  <svg width="22" height="29" viewBox="0 0 22 29" aria-hidden="true">
-    {full && (
-      <>
-        <path d="M3.3 9Q7 6.5 11 9T18.7 9L17 25.2Q16.9 26.4 15.6 26.4H6.4Q5.1 26.4 5 25.2Z" fill="#3f97e8" />
-        <path d="M3.3 9Q7 6.5 11 9T18.7 9Q15 11.6 11 9.6T3.3 9Z" fill="#9fd2ff" />
-        <circle cx="8" cy="19" r="1.3" fill="#d4ecff" />
-        <circle cx="13" cy="15" r="0.9" fill="#d4ecff" />
-      </>
-    )}
-    <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="none" stroke={full ? "#2f7fd0" : "#9cc3e8"} strokeWidth="1.6" strokeLinejoin="round" />
-    <path d="M5.6 5.5L7 22" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity=".75" />
+// Стакан: вода колышется; lemon — лимонад для кнопки посередине
+const WaterGlass = ({ full, id, lemon, width = 22 }) => {
+  const clip = `wiw-glass-${id}`;
+  const water = lemon ? "#ffd93b" : "#3f97e8";
+  const foam = lemon ? "#fff3a8" : "#9fd2ff";
+  return (
+    <svg width={width} height={(width * 29) / 22} viewBox="0 0 22 29" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+      {full && (
+        <>
+          <clipPath id={clip}>
+            <path d="M2.8 3H19.2L17 25.2Q16.9 26.6 15.6 26.6H6.4Q5.1 26.6 5 25.2Z" />
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <path className="wiw-wave" d="M-16 9q4-3 8 0t8 0t8 0t8 0t8 0V29H-16Z" fill={water} />
+            <path className="wiw-wave wiw-wave2" d="M-16 9q4 3 8 0t8 0t8 0t8 0t8 0" fill="none" stroke={foam} strokeWidth="1.4" />
+            <circle className="wiw-bubble" cx="8" cy="22" r="1.2" fill="#ffffff" />
+            <circle className="wiw-bubble wiw-bubble2" cx="14" cy="23" r="0.9" fill="#ffffff" />
+          </g>
+        </>
+      )}
+      <path d="M2 2H20L17.8 25.6Q17.6 27.6 15.6 27.6H6.4Q4.4 27.6 4.2 25.6Z" fill="none" stroke={lemon ? "#e0a800" : full ? "#2f7fd0" : "#9cc3e8"} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M5.6 5.5L7 22" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity=".75" />
+      {lemon && (
+        <g transform="translate(18.5 3)">
+          <circle r="5.5" fill="#ffe34d" stroke="#e0a800" strokeWidth="1.2" />
+          <path d="M0-4V4M-4 0H4M-2.8-2.8L2.8 2.8M-2.8 2.8L2.8-2.8" stroke="#ffffff" strokeWidth=".8" />
+        </g>
+      )}
+    </svg>
+  );
+};
+
+// Секундомер минут: заполняется по кругу (part от 0 до 1)
+const MinuteDot = ({ part }) => (
+  <svg width="22" height="29" viewBox="0 0 22 29" aria-hidden="true" style={{ display: "block" }}>
+    <rect x="8.5" y="2" width="5" height="3.5" rx="1" fill={part >= 1 ? "#2f8a4c" : "#a7d6b8"} />
+    <circle cx="11" cy="16.5" r="10" fill="none" stroke={part >= 1 ? "#2f8a4c" : "#a7d6b8"} strokeWidth="1.8" />
+    <circle cx="11" cy="16.5" r="4" fill="none" stroke="#4fc36d" strokeWidth="8" strokeDasharray={`${Math.max(0, Math.min(1, part)) * 25.13} 25.13`} transform="rotate(-90 11 16.5)" />
+    <path d="M11 16.5V11" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
+
+const HEALTH_CSS = `@keyframes wiw-wave{from{transform:translateX(0)}to{transform:translateX(16px)}}
+@keyframes wiw-bubble{0%{transform:translateY(0);opacity:0}30%{opacity:.9}100%{transform:translateY(-12px);opacity:0}}
+.wiw-wave{animation:wiw-wave 1.5s linear infinite}
+.wiw-wave2{animation-duration:1.1s}
+.wiw-bubble{animation:wiw-bubble 2.2s ease-in infinite}
+.wiw-bubble2{animation-delay:1.1s}
+@media (prefers-reduced-motion: reduce){.wiw-wave,.wiw-bubble{animation:none}}`;
 
 // Здоровье: норма воды в стаканах и активные минуты (примерно 100 шагов в минуту — быстрая ходьба)
 const WATER_GOAL = 8;
@@ -1977,6 +2012,9 @@ export default function App() {
   const [statsTab, setStatsTab] = useState("week");
   const [lifeOpen, setLifeOpen] = useState(false);
   const [nftHelp, setNftHelp] = useState(false);
+  // праздничный стиль: "auto" — по дате, "off" — выключен, или выбранный вручную
+  const [seasonChoice, setSeasonChoice] = useState(() => localStorage.getItem("wiw_season") || "auto");
+  const season = seasonChoice === "off" ? "" : SEASONS[seasonChoice] ? seasonChoice : seasonFor();
   const [lb, setLb] = useState(() => readJson("wiw_lb", { on: false, name: "", refresh: "", weeks: [] }));
   useEffect(() => localStorage.setItem("wiw_lb", JSON.stringify(lb)), [lb]);
   const [lbName, setLbName] = useState(() => readJson("wiw_lb", {}).name || "");
@@ -4101,37 +4139,68 @@ export default function App() {
     );
   };
   const healthButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: "auto", height: 34, padding: "0 12px", border: 0, borderBottom: 0, borderRadius: 11, fontSize: 15, fontWeight: 800, cursor: "pointer", boxSizing: "border-box" };
+  const columnStyle = (background) => ({ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: "12px 10px", borderRadius: 16, background });
+  const gridStyle = { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "6px 2px", justifyItems: "center", margin: "8px 0" };
+  const rowStyle = { display: "flex", alignItems: "center", justifyContent: "space-between", height: 52 };
+  const sideStyle = { ...healthButton, width: 34, minWidth: 0, padding: 0, fontSize: 14 };
+  const noteStyle = { minHeight: 30, marginTop: 4, fontSize: 10, lineHeight: 1.45, textAlign: "center" };
+  const minutesClaimed = healthIds.includes("minutes");
+  const waterClaimed = healthIds.includes("water");
+  const columnNote = (claimed, done, hint) => (
+    <div style={{ ...noteStyle, color: claimed || done ? "#2f8a4c" : "#6b7a90", fontWeight: claimed ? 800 : 600 }}>
+      {claimed ? `✓ ${L("Награда получена", "Reward claimed")}` : hint}
+    </div>
+  );
   const healthCard = (
     <div style={{ margin: "14px 0 12px", padding: "12px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
+      <style>{HEALTH_CSS}</style>
       <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".06em", color: "#8d98a7" }}>{L("ЗДОРОВЬЕ СЕГОДНЯ", "HEALTH TODAY")}</div>
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eefaf3" }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: "#3c9a5a" }}>⏱️ {L("Активные минуты", "Active minutes")}</div>
+        <div style={columnStyle("#eefaf3")}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#3c9a5a", whiteSpace: "nowrap" }}>⏱️ {L("Активные минуты", "Active minutes")}</div>
           <div style={{ marginTop: 4, fontSize: 22, fontWeight: 800, color: "#1d2735" }}>
             {activeMinutes}
             <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 600, color: "#8d98a7" }}>/ {ACTIVE_GOAL} {L("мин", "min")}</span>
           </div>
-          <div style={{ marginTop: 6, height: 6, borderRadius: 6, background: "#d6f0e0", overflow: "hidden" }}>
-            <div style={{ width: `${Math.min(100, (activeMinutes / ACTIVE_GOAL) * 100)}%`, height: "100%", borderRadius: 6, background: "#3c9a5a", transition: "width .4s" }} />
+          <div style={gridStyle}>
+            {Array.from({ length: 8 }, (_, index) => <MinuteDot key={index} part={(activeMinutes / ACTIVE_GOAL) * 8 - index} />)}
           </div>
-          {healthReward("minutes", activeMinutes >= ACTIVE_GOAL, L(`Ещё ${ACTIVE_GOAL - activeMinutes} мин, награда +${HEALTH_REWARD}`, `${ACTIVE_GOAL - activeMinutes} min to go, reward +${HEALTH_REWARD}`))}
-          {nextAward("active", activeGoalDays)}
+          <div style={rowStyle}>
+            <span style={{ ...sideStyle, cursor: "default", background: "#dcf3e4", color: "#2f8a4c", fontSize: 12 }}>+{HEALTH_REWARD}🪙</span>
+            <button
+              onClick={() => activeMinutes >= ACTIVE_GOAL && !minutesClaimed && claimHealth("minutes")}
+              aria-label={L("Награда за активные минуты", "Active minutes reward")}
+              style={{ width: 46, height: 46, padding: 0, border: "3px solid #4fc36d", borderRadius: "50%", background: activeMinutes >= ACTIVE_GOAL && !minutesClaimed ? "#c9f25c" : "#dcf3e4", fontSize: 22, cursor: "pointer" }}
+            >
+              {activeMinutes >= ACTIVE_GOAL && !minutesClaimed ? "🎁" : "🏃"}
+            </button>
+            <span style={{ ...sideStyle, cursor: "default", background: "#dcf3e4", color: "#2f8a4c", fontSize: activeMinutes >= ACTIVE_GOAL ? 16 : 12 }}>{activeMinutes >= ACTIVE_GOAL ? "✓" : ACTIVE_GOAL - activeMinutes}</span>
+          </div>
+          {columnNote(minutesClaimed, activeMinutes >= ACTIVE_GOAL, activeMinutes >= ACTIVE_GOAL ? L("Нажми на подарок", "Tap the gift") : L(`Ещё ${ACTIVE_GOAL - activeMinutes} мин до награды`, `${ACTIVE_GOAL - activeMinutes} min to the reward`))}
+          <div style={{ marginTop: "auto" }}>{nextAward("active", activeGoalDays)}</div>
         </div>
-        <div style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, background: "#eaf4ff" }}>
+        <div style={columnStyle("#eaf4ff")}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#2f6fb8" }}>💧 {L("Вода", "Water")}</div>
           <div style={{ marginTop: 4, fontSize: 22, fontWeight: 800, color: "#1d2735" }}>
             {waterToday}
             <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 600, color: "#8d98a7" }}>/ {WATER_GOAL} {L("стаканов", "glasses")}</span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "6px 2px", justifyItems: "center", margin: "8px 0" }}>
-            {Array.from({ length: WATER_GOAL }, (_, index) => <WaterGlass key={index} full={index < waterToday} />)}
+          <div style={gridStyle}>
+            {Array.from({ length: WATER_GOAL }, (_, index) => <WaterGlass key={index} id={index} full={index < waterToday} />)}
           </div>
-          <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
-            <button onClick={removeGlass} aria-label={L("Убрать стакан", "Remove glass")} style={{ ...healthButton, background: "#eef1f6", color: "#52607a", width: 40 }} disabled={waterToday === 0}>−</button>
-            <button onClick={addGlass} style={{ ...healthButton, flex: 1, padding: "0 4px", whiteSpace: "nowrap", background: "#4a9be8", color: "#fff", fontSize: 12 }}>+ {L("стакан", "glass")}</button>
+          <div style={rowStyle}>
+            <button onClick={removeGlass} aria-label={L("Убрать стакан", "Remove glass")} style={{ ...sideStyle, background: "#dbe9f8", color: "#2f6fb8", opacity: waterToday === 0 ? 0.5 : 1 }} disabled={waterToday === 0}>−1</button>
+            <button onClick={addGlass} aria-label={L("Выпить стакан", "Drink a glass")} style={{ padding: "0 2px", border: 0, background: "none", cursor: "pointer" }}>
+              <WaterGlass id="main" full lemon width={36} />
+            </button>
+            <button onClick={addGlass} aria-label={L("Добавить стакан", "Add glass")} style={{ ...sideStyle, background: "#ffe34d", color: "#5c4400" }}>+1</button>
           </div>
-          {waterToday >= WATER_GOAL && healthReward("water", true, "")}
-          {nextAward("water", waterDays)}
+          {waterToday >= WATER_GOAL && !waterClaimed ? (
+            <button onClick={() => claimHealth("water")} style={{ ...healthButton, width: "100%", height: 30, marginTop: 4, padding: 0, background: "#c9f25c", color: "#14214d", fontSize: 12 }}>{L("Забрать", "Claim")} +{HEALTH_REWARD}</button>
+          ) : (
+            columnNote(waterClaimed, false, L(`Ещё ${WATER_GOAL - waterToday} ст. до награды`, `${WATER_GOAL - waterToday} more to the reward`))
+          )}
+          <div style={{ marginTop: "auto" }}>{nextAward("water", waterDays)}</div>
         </div>
       </div>
     </div>
@@ -4140,7 +4209,8 @@ export default function App() {
 const home = (
     <>
 
-      <section className="hero-card">
+      <section className="hero-card" style={season ? { background: SEASONS[season].hero } : undefined}>
+        <SeasonTop season={season} />
         <div className="hero-top">
           <div>
             <div style={{ position: "relative", zIndex: 2, margin: "-22px 0 8px -12px", lineHeight: 0 }}>
@@ -4149,12 +4219,13 @@ const home = (
             <h2>{sloganFor(steps, lang)}</h2>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, flex: "none" }}>
-          <span style={{ position: "relative", display: "flex", flex: "none" }}>
+          <span style={{ position: "relative", display: "flex", flex: "none", marginTop: season ? 14 : 0 }}>
+            <SeasonHat season={season} />
             <button
               className="round-button profile-hero-avatar"
               onClick={() => setActive("profile")}
               aria-label={L("Открыть профиль", "Open profile")}
-              style={{ ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}
+              style={{ width: 100, height: 84, ...(avatar ? { backgroundImage: `url(${avatar})` } : {}), ...frameStyle }}
             >
               {!avatar && profileName.trim().slice(0, 1).toUpperCase()}
             </button>
@@ -4947,6 +5018,25 @@ const home = (
             <i style={{ position: "absolute", top: 3, left: reminderOn ? 21 : 3, display: "block", width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .2s" }} />
           </button>
         </div>
+        <label className="reminder-setting">
+          <span className="settings-icon blue" style={{ fontSize: 18 }}>🎄</span>
+          <span>
+            <b>{L("Праздничный стиль", "Holiday style")}</b>
+            <small>{season ? SEASONS[season].name[lang === "ru" ? 0 : 1] : L("Выключен", "Off")}</small>
+          </span>
+          <select
+            value={seasonChoice}
+            onChange={(event) => {
+              setSeasonChoice(event.target.value);
+              localStorage.setItem("wiw_season", event.target.value);
+            }}
+            style={{ maxWidth: 110, padding: "8px 6px", borderRadius: 10, border: "1px solid #dbe3f0", background: "#fff", color: "#1d2735", fontSize: 12, fontWeight: 700 }}
+          >
+            <option value="auto">{L("По дате", "By date")}</option>
+            {Object.entries(SEASONS).map(([id, item]) => <option key={id} value={id}>{item.name[lang === "ru" ? 0 : 1]}</option>)}
+            <option value="off">{L("Выключить", "Off")}</option>
+          </select>
+        </label>
         <label className="reminder-setting" style={{ borderBottom: 0, opacity: reminderOn ? 1 : 0.5 }}>
           <span className="settings-icon purple"><Icon name="bell" /></span>
           <span>
@@ -5976,6 +6066,7 @@ const home = (
           </div>
         </div>
       )}
+      <SeasonParticles season={season} />
       <IntroSplash lang={lang} onChirp={() => playPetSound(3)} />
       <header className="topbar">
         <div className="brand">
