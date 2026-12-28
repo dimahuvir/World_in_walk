@@ -844,11 +844,13 @@ function FrameArt({ art }) {
 // Награда за ежедневный вход: чем дольше серия, тем больше монет; седьмой день — большой бонус
 const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
 
-// «Прибавка к жизни» за день — игровая оценка по шагам, не медицинский прогноз.
-// до 2 000 шагов: +10 мин за 1 000; 2 000–7 000: +45 мин; 7 000–10 000: +15 мин; дальше без прибавки
-const lifeMinutesFor = (value) =>
-  Math.round((Math.min(value, 2000) * 10 + Math.max(0, Math.min(value, 7000) - 2000) * 45 + Math.max(0, Math.min(value, 10000) - 7000) * 15) / 1000);
-const LIFE_MAX = 290;
+// «Прибавка к жизни» за день — игровая оценка, не медицинский прогноз.
+// Ориентир: Veerman и др., BJSM 2024 — час ходьбы у самых малоподвижных людей старше 40 лет
+// добавляет до ~6 часов жизни (около 17 шагов на минуту). Берём округлённо 20 шагов = 1 минута.
+const STEPS_PER_LIFE_MINUTE = 20;
+const LIFE_STEP_CAP = 10000;
+const lifeMinutesFor = (value) => Math.floor(Math.min(value, LIFE_STEP_CAP) / STEPS_PER_LIFE_MINUTE);
+const LIFE_MAX = LIFE_STEP_CAP / STEPS_PER_LIFE_MINUTE;
 const lifeClock = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 const lifeText = (min, lang) =>
   min >= 60 ? `${Math.floor(min / 60)} ${lang === "ru" ? "ч" : "h"} ${min % 60} ${lang === "ru" ? "мин" : "min"}` : `${min} ${lang === "ru" ? "мин" : "min"}`;
@@ -1958,6 +1960,7 @@ export default function App() {
   const [rewardOpen, setRewardOpen] = useState("");
   const [statsTab, setStatsTab] = useState("week");
   const [lifeOpen, setLifeOpen] = useState(false);
+  const [nftHelp, setNftHelp] = useState(false);
   const [lb, setLb] = useState(() => readJson("wiw_lb", { on: false, name: "", refresh: "", weeks: [] }));
   useEffect(() => localStorage.setItem("wiw_lb", JSON.stringify(lb)), [lb]);
   const [lbName, setLbName] = useState(() => readJson("wiw_lb", {}).name || "");
@@ -4521,50 +4524,51 @@ const home = (
       <div className="section-heading compact">
         <h3>{L("NFT-карты", "NFT cards")}</h3>
       </div>
-      <p style={{ margin: "-4px 2px 12px", fontSize: 10, lineHeight: 1.5, color: "#8d98a7" }}>
-        {L("Игровые коллекционные карты за игровые монеты — не криптовалюта и не настоящие инвестиции. Купи карту целиком или по акциям (100 акций = 100% карты): акции приносят дивиденды каждый день.", "In-game collectible cards for in-game coins — not cryptocurrency or real investments. Buy a card outright or by shares (100 shares = 100% of a card): shares pay dividends every day.")}
-      </p>
-      <div style={{ margin: "0 0 12px", padding: "14px", borderRadius: 20, background: "linear-gradient(135deg,#1f3a8a,#5b3fa8)", color: "#fff", boxShadow: "0 8px 20px rgba(49,60,140,.25)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 10, opacity: 0.75 }}>{L("Портфель", "Portfolio")}</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{portfolioValue.toLocaleString(locale)} {L("монет", "coins")}</div>
-            <div style={{ marginTop: 2, fontSize: 11, opacity: 0.85 }}>
-              {L("Дивиденды", "Dividends")}: ≈ {(dividendsPerDay * todayMult).toFixed(1)} {L("мон. за сегодня", "coins today")}
+      <div style={{ margin: "0 0 10px", padding: 14, borderRadius: 20, background: "linear-gradient(135deg,#1f3a8a,#5b3fa8)", color: "#fff", boxShadow: "0 8px 20px rgba(49,60,140,.25)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, textAlign: "center" }}>
+          {[
+            [portfolioValue.toLocaleString(locale), L("мои карты, мон.", "my cards, coins")],
+            [(dividendsPerDay * todayMult).toFixed(1), L("доход сегодня", "income today")],
+            [`×${todayMult}`, L("за ходьбу", "walk bonus")],
+          ].map(([value, label]) => (
+            <div key={label} style={{ padding: "8px 2px", borderRadius: 12, background: "rgba(255,255,255,.13)" }}>
+              <div style={{ fontSize: 17, fontWeight: 800 }}>{value}</div>
+              <div style={{ marginTop: 2, fontSize: 9, opacity: 0.8 }}>{label}</div>
             </div>
-          </div>
-          <button
-            onClick={claimDividends}
-            disabled={Math.floor(nft.pending) < 1}
-            style={{ flex: "none", padding: "11px 13px", border: 0, borderRadius: 12, background: Math.floor(nft.pending) >= 1 ? "#c9f25c" : "rgba(255,255,255,.18)", color: Math.floor(nft.pending) >= 1 ? "#14214d" : "rgba(255,255,255,.6)", fontSize: 11, fontWeight: 800, cursor: Math.floor(nft.pending) >= 1 ? "pointer" : "default" }}
-          >
-            {Math.floor(nft.pending) >= 1 ? L(`Забрать ${Math.floor(nft.pending)}`, `Collect ${Math.floor(nft.pending)}`) : L("Пока пусто", "Nothing yet")}
-          </button>
+          ))}
         </div>
-        <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 12, background: "rgba(255,255,255,.14)", fontSize: 11, lineHeight: 1.45 }}>
-          🚶 {L("Ходи — и дивиденды растут:", "Walk — dividends grow:")} {L("меньше 3 000 шагов ×0.5 · от 3 000 ×1 · цель дня ×1.5.", "under 3,000 steps ×0.5 · 3,000+ ×1 · daily goal ×1.5.")}
-          <div style={{ marginTop: 3, fontWeight: 800, color: todayMult >= 1.5 ? "#c9f25c" : "#fff" }}>
-            {L("Сегодня сейчас:", "Today so far:")} ×{todayMult}{todayMult < 1.5 ? ` · ${L("до ×1.5 ещё", "to ×1.5:")} ${Math.max(0, goal - steps).toLocaleString(locale)} ${L("шагов", "steps")}` : " ✓"}
-          </div>
-        </div>
+        <button
+          onClick={claimDividends}
+          disabled={Math.floor(nft.pending) < 1}
+          style={{ width: "100%", marginTop: 10, padding: "11px", border: 0, borderRadius: 12, background: Math.floor(nft.pending) >= 1 ? "#c9f25c" : "rgba(255,255,255,.18)", color: Math.floor(nft.pending) >= 1 ? "#14214d" : "rgba(255,255,255,.65)", fontSize: 12, fontWeight: 800, cursor: Math.floor(nft.pending) >= 1 ? "pointer" : "default" }}
+        >
+          {Math.floor(nft.pending) >= 1 ? L(`Забрать доход: ${Math.floor(nft.pending)}`, `Collect income: ${Math.floor(nft.pending)}`) : L("Доход пока копится", "Income is building up")}
+        </button>
       </div>
-      <div style={{ display: "grid", gap: 7, margin: "0 0 14px" }}>
-        <div style={{ padding: "10px 12px", borderRadius: 16, background: "#fff1f3", border: "1px solid #ffd3da", display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 24 }}>🔥</span>
-          <span style={{ flex: 1, fontSize: 11, lineHeight: 1.4, color: "#7a2236" }}>
-            <b>{L("Карта дня", "Card of the day")}: {dealCard.name[lang === "ru" ? 0 : 1]}</b><br />
-            {L(`Скидка ${Math.round(NFT_DEAL_DISCOUNT * 100)}% только сегодня. Завтра будет другая карта.`, `${Math.round(NFT_DEAL_DISCOUNT * 100)}% off today only. A new card tomorrow.`)}
-          </span>
-        </div>
-        <div style={{ padding: "10px 12px", borderRadius: 16, background: "#f4f0ff", border: "1px solid #ded4fb", fontSize: 11, lineHeight: 1.5, color: "#4b3a86" }}>
-          <b>🧩 {L("Наборы дают бонус к дивидендам", "Sets boost dividends")}</b>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 8px", padding: "10px 12px", borderRadius: 16, background: "#fff1f3", border: "1px solid #ffd3da", fontSize: 11, color: "#7a2236" }}>
+        <span style={{ fontSize: 20 }}>🔥</span>
+        <span style={{ flex: 1 }}><b>{dealCard.name[lang === "ru" ? 0 : 1]}</b> — {L("карта дня", "card of the day")}</span>
+        <b style={{ padding: "4px 8px", borderRadius: 999, background: "#ff4d6d", color: "#fff" }}>−{Math.round(NFT_DEAL_DISCOUNT * 100)}%</b>
+      </div>
+
+      <div style={{ margin: "0 0 14px", borderRadius: 16, background: "#fff", border: "1px solid #e9edf2", overflow: "hidden" }}>
+        <button onClick={() => setNftHelp(!nftHelp)} aria-expanded={nftHelp} style={{ display: "flex", justifyContent: "space-between", width: "100%", padding: "12px 14px", border: 0, background: "none", color: "#315da8", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
+          <span>ⓘ {L("Как это работает и бонусы", "How it works and bonuses")}</span>
+          <span>{nftHelp ? "▲" : "▼"}</span>
+        </button>
+        {nftHelp && (
+          <div style={{ padding: "0 14px 14px", fontSize: 11, lineHeight: 1.55, color: "#56657d" }}>
+            <div>{L("Карты покупаются за игровые монеты целиком или по акциям (100 акций = вся карта). Они приносят доход каждый день. Это игра: не криптовалюта и не настоящие инвестиции.", "Cards are bought with in-game coins, whole or by shares (100 shares = the whole card). They pay income daily. It is a game: not cryptocurrency and not real investing.")}</div>
+            <div style={{ marginTop: 8 }}>🚶 {L("Доход зависит от шагов: меньше 3 000 — ×0.5, от 3 000 — ×1, цель дня — ×1.5.", "Income depends on steps: under 3,000 ×0.5, 3,000+ ×1, daily goal ×1.5.")}</div>
+            <div style={{ marginTop: 8, fontWeight: 800, color: "#4b3a86" }}>🧩 {L("Бонус за полный набор", "Full set bonus")}{setBonus(nft) > 0 ? ` · ${L("сейчас", "now")} +${Math.round(setBonus(nft) * 100)}%` : ""}</div>
           <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", gap: 6 }}>
             {NFT_SETS.map((set) => {
               const cards = NFT_CARDS.filter((card) => card.rarity === set.rarity);
               const have = cards.filter((card) => nftOwned(card) >= NFT_SHARES).length;
               const done = have === cards.length;
               return (
-                <span key={set.rarity} style={{ padding: "4px 8px", borderRadius: 999, background: done ? "#c9f25c" : "#fff", color: done ? "#14214d" : "#4b3a86", fontWeight: 700, fontSize: 10 }}>
+                <span key={set.rarity} style={{ padding: "4px 8px", borderRadius: 999, background: done ? "#c9f25c" : "#f1edff", color: done ? "#14214d" : "#4b3a86", fontWeight: 700, fontSize: 10 }}>
                   {NFT_RARITY[set.rarity].name[lang === "ru" ? 0 : 1]} {have}/{cards.length} → +{Math.round(set.bonus * 100)}%
                 </span>
               );
@@ -4573,8 +4577,8 @@ const home = (
               {L("Все 12 карт", "All 12 cards")} → +{Math.round(NFT_ALL_BONUS * 100)}%
             </span>
           </div>
-          {setBonus(nft) > 0 && <div style={{ marginTop: 6, fontWeight: 800 }}>{L("Сейчас бонус", "Current bonus")}: +{Math.round(setBonus(nft) * 100)}%</div>}
-        </div>
+          </div>
+        )}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
         {NFT_CARDS.map((card) => {
@@ -5268,7 +5272,7 @@ const home = (
               <div style={{ height: 9, margin: "12px 0 5px", borderRadius: 9, background: "rgba(255,255,255,.35)", overflow: "hidden" }}>
                 <div style={{ width: `${(lifeMinutes / LIFE_MAX) * 100}%`, height: "100%", borderRadius: 9, background: "#fff" }} />
               </div>
-              <div style={{ fontSize: 10, fontWeight: 700 }}>{L("Максимум за день — 4 ч 50 мин (10 000 шагов)", "Daily maximum: 4 h 50 min (10,000 steps)")}</div>
+              <div style={{ fontSize: 10, fontWeight: 700 }}>{L("Максимум за день — 8 ч 20 мин (10 000 шагов)", "Daily maximum: 8 h 20 min (10,000 steps)")}</div>
             </div>
             <div style={{ padding: "14px 16px 16px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
@@ -5282,20 +5286,12 @@ const home = (
                   </div>
                 ))}
               </div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#1d2735" }}>{L("Откуда берутся минуты", "Where the minutes come from")}</div>
-              {[
-                ["🚶", L("до 2 000 шагов", "up to 2,000 steps"), L("+10 мин за 1 000", "+10 min per 1,000"), realSteps < 2000],
-                ["🔥", L("от 2 000 до 7 000", "2,000 to 7,000"), L("+45 мин за 1 000", "+45 min per 1,000"), realSteps >= 2000 && realSteps < 7000],
-                ["🌿", L("от 7 000 до 10 000", "7,000 to 10,000"), L("+15 мин за 1 000", "+15 min per 1,000"), realSteps >= 7000 && realSteps < 10000],
-              ].map(([icon, range, gain, here]) => (
-                <div key={range} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7, padding: "9px 10px", borderRadius: 14, background: here ? "#fff0f4" : "#f4f6fa", border: here ? "2px solid #ff8fab" : "2px solid transparent", fontSize: 11 }}>
-                  <span style={{ fontSize: 18 }}>{icon}</span>
-                  <span style={{ flex: 1, color: "#44546b" }}>{range}</span>
-                  <b style={{ color: "#c93d63", whiteSpace: "nowrap" }}>{gain}</b>
-                </div>
-              ))}
+              <div style={{ padding: "14px 10px", borderRadius: 16, background: "#f4f6fa", textAlign: "center" }}>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#c93d63" }}>👣 {L("20 шагов = 1 минута", "20 steps = 1 minute")}</div>
+                <div style={{ marginTop: 6, fontSize: 12, color: "#44546b" }}>{L("1 000 шагов = 50 минут жизни", "1,000 steps = 50 minutes of life")}</div>
+              </div>
               <div style={{ marginTop: 10, fontSize: 11, lineHeight: 1.5, color: "#6b7a90" }}>
-                {L("Больше всего пользы дают шаги от 2 000 до 7 000. Это игровая оценка по шагам, а не медицинский прогноз.", "Steps from 2,000 to 7,000 help the most. This is a game estimate from steps, not a medical forecast.")}
+                {L("По исследованию 2024 года (BJSM), час ходьбы добавляет малоподвижным людям старше 40 лет до 6 часов жизни. Тем, кто и так много ходит, — меньше. Это игровая оценка, а не медицинский прогноз.", "A 2024 BJSM study found an hour of walking adds up to 6 hours of life for the least active people over 40. Already active people gain less. This is a game estimate, not a medical forecast.")}
               </div>
               <button onClick={() => setLifeOpen(false)} style={{ width: "100%", marginTop: 12, padding: "12px 10px", border: 0, borderRadius: 14, background: "#315da8", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{L("Понятно", "Got it")}</button>
             </div>
