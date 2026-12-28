@@ -77,17 +77,64 @@ function Board({ index, x }) {
   );
 }
 
-// Украшение сверху: зимой ёлочная ветка со снегом, в остальное время лавр
-function Decor({ cx, winter }) {
-  const leaf = (key, x, y, angle, color) => <ellipse key={key} cx={x} cy={y} rx="2.7" ry="7" transform={`rotate(${angle} ${x} ${y})`} fill={color} stroke="#2c3d12" strokeWidth=".5" />;
-  const offsets = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
-  return (
-    <g transform={`translate(${cx} ${TOP + 1}) scale(.54)`}>
-      {offsets.map((i) => leaf(i, i * 7, Math.abs(i) * 0.5, i * 14 + (i % 2 ? 70 : 110), winter ? (i % 2 ? "#2f7a45" : "#3f9457") : i % 2 ? "#e3b93e" : "#c4971f"))}
-      {[-5, 4, 0].map((dx) => <circle key={dx} cx={dx} cy={dx ? 3 : -2} r="3.4" fill="#d5382f" stroke="#7a130e" strokeWidth=".6" />)}
-      {winter && [[-22, 7], [21, 8], [-9, 5], [11, 4]].map(([dx, rx]) => <ellipse key={dx} cx={dx} cy="-5" rx={rx} ry="2" fill="#fff" />)}
+// Украшение сверху таблички — по празднику или сезону
+function Decor({ cx, season }) {
+  const leaf = (key, x, y, angle, color, size = 1) => <ellipse key={key} cx={x} cy={y} rx={2.7 * size} ry={7 * size} transform={`rotate(${angle} ${x} ${y})`} fill={color} stroke="#2c3d12" strokeWidth=".5" />;
+  const vine = (colors) => [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((i) => leaf(i, i * 7, Math.abs(i) * 0.5, i * 14 + (i % 2 ? 70 : 110), colors[Math.abs(i) % 2]));
+  const flower = (x, y, color, size = 1) => (
+    <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+      {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cy="-4.5" rx="3.2" ry="4.5" fill={color} stroke="#7a2a4a" strokeWidth=".4" transform={`rotate(${a})`} />)}
+      <circle r="2.6" fill="#ffd23f" />
     </g>
   );
+  const heart = (x, y, size) => <path key={x} transform={`translate(${x} ${y}) scale(${size})`} d="M0 6C-9 0-8-7-4-7Q-1-7 0-4Q1-7 4-7C8-7 9 0 0 6Z" fill="#ff4d77" stroke="#8a1234" strokeWidth=".7" />;
+  const egg = (x, color) => (
+    <g key={x} transform={`translate(${x} -1)`}>
+      <ellipse rx="5" ry="6.5" fill={color} stroke="#5a3a12" strokeWidth=".6" />
+      <path d="M-4.6 0L-2.3-2L0 0L2.3-2L4.6 0" stroke="#fff" strokeWidth="1.2" fill="none" />
+    </g>
+  );
+  const maple = (x, color, angle) => <path key={x} transform={`translate(${x} 0) rotate(${angle}) scale(.42)`} d="M0 18L2 8L-16 10L-11 3L-20-5L-9-5L-10-18L-3-11L0-22L4-11L13-18L11-5L21-5L12 3L17 10L4 8Z" fill={color} stroke="#7a3208" strokeWidth="1.6" />;
+  const pumpkin = (x, size) => (
+    <g key={x} transform={`translate(${x} 0) scale(${size})`}>
+      <path d="M0-6V-10" stroke="#3f6b1f" strokeWidth="2" />
+      <ellipse rx="8" ry="6.5" fill="#f08a1f" stroke="#8a4208" strokeWidth=".7" />
+      <ellipse rx="3.5" ry="6.5" fill="none" stroke="#b85a0e" strokeWidth=".8" />
+    </g>
+  );
+  let art;
+  if (season === "newyear") {
+    art = (
+      <>
+        {vine(["#3f9457", "#2f7a45"])}
+        {[-5, 4, 0].map((dx) => <circle key={dx} cx={dx} cy={dx ? 3 : -2} r="3.4" fill="#d5382f" stroke="#7a130e" strokeWidth=".6" />)}
+        {[[-22, 7], [21, 8], [-9, 5], [11, 4]].map(([dx, rx]) => <ellipse key={dx} cx={dx} cy="-5" rx={rx} ry="2" fill="#fff" />)}
+      </>
+    );
+  } else if (season === "winter") {
+    art = (
+      <>
+        <path d="M-38 6Q-36-4-25-3Q-20-11-8-7Q2-13 12-6Q24-10 29-3Q38-3 38 6Q30 2 26 7Q22 11 18 4Q8 1 0 3Q-6 10-12 3Q-24 1-38 6Z" fill="#ffffff" stroke="#a9c8e8" strokeWidth=".8" />
+        {[[-24, 11], [20, 13]].map(([x, h]) => <path key={x} d={`M${x - 2.5} 3L${x} ${h}L${x + 2.5} 3Z`} fill="#dff0ff" />)}
+      </>
+    );
+  } else if (season === "valentine") {
+    art = <>{vine(["#5aa04a", "#3f7d34"])}{[[-20, 0, 0.9], [0, -2, 1.3], [20, 0, 0.9]].map(([x, y, k]) => heart(x, y, k))}</>;
+  } else if (season === "spring" || season === "women") {
+    const c = season === "women" ? ["#ff6f91", "#ff9fc0", "#e8457a"] : ["#ffffff", "#ffb3cc", "#ffffff"];
+    art = <>{vine(["#8fd06a", "#5cae48"])}{flower(-20, 1, c[0], 0.9)}{flower(0, -1, c[1], 1.25)}{flower(20, 1, c[2], 0.9)}</>;
+  } else if (season === "easter") {
+    art = <>{vine(["#8fd06a", "#5cae48"])}{egg(-16, "#ff8a5c")}{egg(0, "#8b7ff0")}{egg(16, "#4fc3c9")}</>;
+  } else if (season === "summer") {
+    art = <>{vine(["#4fbf5a", "#2f9a48"])}{flower(-19, 1, "#ff7a3d", 0.9)}{flower(0, -1, "#ffe14d", 1.3)}{flower(19, 1, "#ff5a8a", 0.9)}</>;
+  } else if (season === "autumn") {
+    art = <>{maple(-22, "#d94f1e", -30)}{maple(22, "#e8a01c", 30)}{maple(-8, "#f0872a", -8)}{maple(10, "#c23b22", 14)}</>;
+  } else if (season === "halloween") {
+    art = <>{vine(["#6b4a8a", "#4a2e66"])}{pumpkin(-17, 0.8)}{pumpkin(0, 1.15)}{pumpkin(17, 0.8)}</>;
+  } else {
+    art = <>{vine(["#c4971f", "#e3b93e"])}{[-5, 4, 0].map((dx) => <circle key={dx} cx={dx} cy={dx ? 3 : -2} r="3.4" fill="#d5382f" stroke="#7a130e" strokeWidth=".6" />)}</>;
+  }
+  return <g transform={`translate(${cx} ${TOP + 1}) scale(.54)`}>{art}</g>;
 }
 
 const burnt = (x, y, text, size) => (
@@ -98,10 +145,9 @@ const burnt = (x, y, text, size) => (
   </g>
 );
 
-export default function DateSigns({ date = new Date(), lang = "ru" }) {
+export default function DateSigns({ date = new Date(), lang = "ru", season = "" }) {
   const month = date.getMonth() + 1;
   const day = date.getDate();
-  const winter = (month === 12 && day >= 15) || (month === 1 && day <= 20);
   const texts = [DAYS[lang === "ru" ? "ru" : "en"][date.getDay()], String(day), String(month).padStart(2, "0")];
   return (
     <svg viewBox="0 0 154 58" width="154" height="58" role="img" aria-label={date.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { weekday: "long", day: "numeric", month: "long" })} style={{ display: "block", overflow: "visible" }}>
@@ -129,7 +175,7 @@ export default function DateSigns({ date = new Date(), lang = "ru" }) {
               </g>
             ))}
             {burnt(x + W / 2, TOP + H / 2 + size * 0.34 + 0.5, text, size)}
-            <Decor cx={x + W / 2} winter={winter} />
+            <Decor cx={x + W / 2} season={season} />
           </g>
         );
       })}
