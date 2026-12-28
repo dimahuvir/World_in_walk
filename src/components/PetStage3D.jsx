@@ -117,14 +117,23 @@ function buildPet(THREE, stage, outfit) {
   // клюв
   body.add(mesh(new THREE.ConeGeometry(0.2, 0.42, 32), mat("#ff9a3c", 0.4), [0, 1.57, 1.28], [1, 1, 0.8], [Math.PI / 2 + 0.15, 0, 0]));
 
-  // крылья
+  // крылья: плечо спрятано внутри тела, наружу выходит только само крылышко
   const wingSize = WING_SIZE[s];
   [-1, 1].forEach((side) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 1.28, 1.85, 0.05);
-    const wing = mesh(sph, mat(WING[s], 0.7), [side * 0.12, -0.46, 0], [wingSize[0], wingSize[1] * 0.92, 0.55]);
-    pivot.add(wing);
-    pivot.userData.base = side * 0.14;
+    pivot.position.set(side * 0.92, 1.82, 0.16);
+    const arm = new THREE.Group();
+    arm.rotation.z = side * 0.48;
+    const [w, h] = wingSize;
+    const length = 0.34 + h * 0.6;
+    const wingMat = mat(WING[s], 0.7);
+    arm.add(mesh(sph, wingMat, [0, -length * 0.55, 0], [w + 0.09, length * 0.66, 0.4]));
+    // перышки на кончике
+    [[-0.12, 0.05], [0.02, 0], [0.15, 0.09]].forEach(([dx, up]) => {
+      arm.add(mesh(sph, wingMat, [side * dx, -length * 1.1 + up, 0.04], [0.09 + w * 0.12, 0.2, 0.13], [0, 0, side * dx * 1.4]));
+    });
+    pivot.add(arm);
+    pivot.userData.base = side * 0.05;
     pivot.rotation.z = pivot.userData.base;
     pivot.userData.side = side;
     body.add(pivot);
@@ -186,15 +195,54 @@ function buildPet(THREE, stage, outfit) {
   parts.glass = glass;
   parts.drinkWater = drinkWater;
 
-  // ноги и крылатые кроссовки
+  // ноги и кроссовки: профиль подошвы и верха, выдавленный в объём
+  const extrude = (draw, width, bevel) => {
+    const shape = new THREE.Shape();
+    draw(shape);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 24 });
+    geo.translate(0, 0, -width / 2);
+    return geo;
+  };
+  const soleGeo = extrude((p) => {
+    p.moveTo(-0.5, 0.04);
+    p.quadraticCurveTo(0, -0.01, 0.42, 0.03);
+    p.quadraticCurveTo(0.68, 0.07, 0.72, 0.2);
+    p.lineTo(-0.52, 0.18);
+    p.closePath();
+  }, 0.44, 0.05);
+  const upperGeo = extrude((p) => {
+    p.moveTo(-0.47, 0.18);
+    p.quadraticCurveTo(-0.55, 0.42, -0.42, 0.57);
+    p.quadraticCurveTo(-0.27, 0.46, -0.08, 0.55);
+    p.quadraticCurveTo(0.12, 0.4, 0.38, 0.37);
+    p.quadraticCurveTo(0.66, 0.34, 0.66, 0.18);
+    p.closePath();
+  }, 0.32, 0.09);
+  const stripeGeo = extrude((p) => {
+    p.moveTo(-0.38, 0.23);
+    p.quadraticCurveTo(0.02, 0.25, 0.3, 0.38);
+    p.quadraticCurveTo(0.08, 0.2, -0.36, 0.33);
+    p.closePath();
+  }, 0.51, 0.008);
+  const red = mat("#e8434c", 0.45);
+  const white = mat("#ffffff", 0.4);
+  const turn = [0, -Math.PI / 2, 0];
   [-1, 1].forEach((side) => {
     const g = new THREE.Group();
-    g.position.set(side * 0.6, 0, 0.62);
-    g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.34, 16), mat("#ff9a3c", 0.5), [0, 0.3, -0.05]));
-    g.add(mesh(sph, mat("#ffffff", 0.35), [0, 0.22, 0.1], [0.42, 0.27, 0.66]));
-    g.add(mesh(new THREE.CapsuleGeometry(0.2, 0.42, 8, 24), mat("#c8f467", 0.5), [0, 0.07, 0.1], [1.35, 0.55, 1.15], [Math.PI / 2, 0, 0]));
-    g.add(mesh(sph, mat("#6b91dc", 0.4), [side * 0.3, 0.3, 0.2], [0.07, 0.07, 0.34]));
-    g.add(mesh(sph, mat("#ffffff", 0.4), [side * 0.44, 0.42, -0.12], [0.06, 0.26, 0.24], [0.5, 0, side * 0.7]));
+    g.position.set(side * 0.58, 0, 0.74);
+    const shoe = new THREE.Group();
+    shoe.rotation.y = side * 0.55;
+    shoe.add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 16), mat("#ff9a3c", 0.5), [0, 0.6, -0.26]));
+    shoe.add(mesh(soleGeo, white, [0, 0.01, 0], [1, 1, 1], turn));
+    shoe.add(mesh(upperGeo, red, [0, 0, 0], [1, 1, 1], turn));
+    shoe.add(mesh(stripeGeo, white, [0, 0, 0], [1, 1, 1], turn));
+    shoe.add(mesh(sph, white, [0, 0.23, 0.55], [0.22, 0.12, 0.17])); // носок
+    shoe.add(mesh(sph, white, [0, 0.55, -0.06], [0.14, 0.1, 0.07], [-0.5, 0, 0])); // язычок
+    [[0.04, 0.55], [0.17, 0.5], [0.3, 0.475]].forEach(([z, y]) => {
+      shoe.add(mesh(new THREE.CapsuleGeometry(0.028, 0.24, 6, 10), white, [0, y, z], [1, 1, 1], [0, 0, Math.PI / 2]));
+    });
+    shoe.add(mesh(new THREE.TorusGeometry(0.15, 0.045, 10, 28), white, [0, 0.55, -0.3], [1, 1.15, 1], [Math.PI / 2 - 0.2, 0, 0]));
+    g.add(shoe);
     bird.add(g);
     parts.feet.push(g);
   });

@@ -79,6 +79,28 @@ const sea = () => {
   return `<rect y="234" width="390" height="70" fill="url(#wp-sea)"/>${glints}`;
 };
 
+// ракушка, камешки и морская звезда: объёмные, с тенью и бликами
+function seaTreasures() {
+  const arms = [0, 1, 2, 3, 4].map((i) => {
+    const a = (i * 72 - 90) * (Math.PI / 180);
+    const at = (r, da = 0) => `${(Math.cos(a + da) * r).toFixed(1)} ${(Math.sin(a + da) * r).toFixed(1)}`;
+    const dots = [5, 9, 13, 17].map((r, k) => `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${(1.7 - k * 0.3).toFixed(1)}" fill="#ffd9a8"/>`).join("");
+    return { shape: `${i ? "L" : "M"}${at(7, -0.628)}C${at(12, -0.28)} ${at(21, -0.2)} ${at(22)}C${at(21, 0.2)} ${at(12, 0.28)} ${at(7, 0.628)}`, dots };
+  });
+  const body = arms.map((x) => x.shape).join("") + "Z";
+  const ribs = [-64, -43, -21, 0, 21, 43, 64].map((deg) => {
+    const a = (deg - 90) * (Math.PI / 180);
+    return `<path d="M0 9L${(Math.cos(a) * 19).toFixed(1)} ${(9 + Math.sin(a) * 21).toFixed(1)}" stroke="#d9826a" stroke-width="1.2" stroke-linecap="round" fill="none"/>`;
+  }).join("");
+  const stone = (x, y, rx, ry, c) => `<ellipse cx="${x + 2}" cy="${y + ry * 0.7}" rx="${rx}" ry="${ry * 0.5}" fill="#7a5a2a" opacity=".3"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${x - rx * 0.3}" cy="${y - ry * 0.4}" rx="${rx * 0.4}" ry="${ry * 0.25}" fill="#fff" opacity=".6"/>`;
+  return `<defs><radialGradient id="wp-star" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffb066"/><stop offset=".6" stop-color="#f2763a"/><stop offset="1" stop-color="#c24a1e"/></radialGradient><linearGradient id="wp-clam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1e6"/><stop offset="1" stop-color="#eea58c"/></linearGradient></defs>
+  <ellipse cx="350" cy="399" rx="22" ry="7" fill="#7a5a2a" opacity=".3"/>
+  <g transform="translate(347 390) scale(1 .78) rotate(12)"><path d="${body}" fill="url(#wp-star)" stroke="#a63c15" stroke-width="1.2" stroke-linejoin="round"/>${arms.map((x) => x.dots).join("")}<circle r="2.400" fill="#ffd9a8"/></g>
+  <ellipse cx="45" cy="401" rx="22" ry="5" fill="#7a5a2a" opacity=".3"/>
+  <g transform="translate(42 390) rotate(-14)"><path d="M-6 13L-18 0C-23-7-18-13-13-10C-13-17-5-18-3-13C0-18 7-17 6-12C11-17 19-13 16-7C22-8 23-1 18 1L6 13Z" fill="url(#wp-clam)" stroke="#c97c68" stroke-width="1.2" stroke-linejoin="round"/>${ribs}<path d="M-8 9H8L7 15H-7Z" fill="#eea58c" stroke="#c97c68"/></g>
+  ${stone(68, 400, 8, 5, "#a9a298")}${stone(80, 404, 5, 3.5, "#c4b9a6")}${stone(328, 405, 6, 4, "#b5aa9b")}`;
+}
+
 const beach = () => {
   const r = seeded(23);
   let grains = "";
@@ -86,7 +108,7 @@ const beach = () => {
     const y = 290 + r() * 128;
     grains += `<circle cx="${n(r() * 390)}" cy="${n(y)}" r="${n(0.4 + r() * 1.1)}" fill="${r() > 0.5 ? "#c9a264" : "#fff3d4"}" opacity="${n(0.4 + r() * 0.45)}"/>`;
   }
-  return `<path d="M0 281C60 270 120 292 200 283S330 270 390 280V420H0Z" fill="#fff" opacity=".9"/><path d="M0 286C60 275 120 297 200 288S330 275 390 285V420H0Z" fill="#d9b577"/><path d="M0 291C60 281 120 302 200 293S330 281 390 290V420H0Z" fill="url(#wp-sand)"/>${grains}<path d="M22 394q10-9 20 0q-10 5-20 0z" fill="#f3b7a0" stroke="#c97c68"/><g transform="translate(362 396)" fill="#f08a4b"><path d="M0-9L3-3L9-2L4 2L6 8L0 5L-6 8L-4 2L-9-2L-3-3Z"/></g>`;
+  return `<path d="M0 281C60 270 120 292 200 283S330 270 390 280V420H0Z" fill="#fff" opacity=".9"/><path d="M0 286C60 275 120 297 200 288S330 275 390 285V420H0Z" fill="#d9b577"/><path d="M0 291C60 281 120 302 200 293S330 281 390 290V420H0Z" fill="url(#wp-sand)"/>${grains}${seaTreasures()}`;
 };
 
 function frond(angle, len, droop, color, dark) {
