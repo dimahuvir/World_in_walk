@@ -84,10 +84,14 @@ export default function IntroSplash({ lang = "ru", onChirp }) {
   useEffect(() => {
     if (!visible) return undefined;
     introShown = true;
-    plan(2600);
-    const chirp = window.setTimeout(() => onChirp && onChirp(), 450);
+    // сначала птенец стоит, потом два прыжка — когда экран уже точно виден
+    const jumps = [600, 1750].map((ms) => window.setTimeout(() => {
+      setJump((value) => value + 1);
+      onChirp && onChirp();
+    }, ms));
+    plan(3200);
     return () => {
-      window.clearTimeout(chirp);
+      jumps.forEach(window.clearTimeout);
       timers.current.forEach(window.clearTimeout);
     };
   }, []);
@@ -110,11 +114,11 @@ export default function IntroSplash({ lang = "ru", onChirp }) {
         }}
         style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }}
       >
-        <div key={jump} style={{ transformOrigin: "50% 100%", animation: "wiw-intro-jump 1s cubic-bezier(.35,.1,.4,1) .2s both" }}>
-          <Chick />
+        <div key={jump} style={{ transformOrigin: "50% 100%", animation: jump ? "wiw-intro-jump 1s cubic-bezier(.35,.1,.4,1) both" : "none" }}>
+          <Chick key={jump} />
         </div>
       </button>
-      <div key={`shadow-${jump}`} style={{ width: 140, height: 16, marginTop: -4, borderRadius: "50%", background: "#24406e", animation: "wiw-intro-shadow 1s .2s both" }} />
+      <div key={`shadow-${jump}`} style={{ width: 140, height: 16, marginTop: -4, borderRadius: "50%", background: "#24406e", opacity: 0.28, animation: jump ? "wiw-intro-shadow 1s both" : "none" }} />
       <div style={{ marginTop: 26, fontSize: 28, fontWeight: 800, color: "#1f3a72", animation: "wiw-intro-in .5s .3s both" }}>World in Walk</div>
       <div style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: "#5d7299", animation: "wiw-intro-in .5s .5s both" }}>{lang === "ru" ? "Шагай и открывай мир" : "Walk and discover the world"}</div>
     </div>
