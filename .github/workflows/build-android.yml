@@ -200,6 +200,199 @@ jobs:
               open(p, "w", encoding="utf-8").write(s)
           PY
 
+      - name: Add the home screen widget
+        run: |
+          MAIN=$(find android/app/src/main/java -name MainActivity.java | head -1)
+          export WIW_DIR=$(dirname "$MAIN")
+          export WIW_PKG=$(grep -m1 '^package ' "$MAIN" | sed 's/package //; s/;//')
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml
+          cat > "$WIW_DIR/WiwWidget.java" <<'JAVA'
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.Drawable;
+          import android.widget.RemoteViews;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+
+          /** Виджет на рабочем столе: кольцо цели, шаги, км, калории и минуты жизни. */
+          public class WiwWidget extends AppWidgetProvider {
+            private static final String UPDATE = "com.worldinwalk.UPDATE_WIDGET";
+            private static final int STEPS_PER_LIFE_MINUTE = 20;
+            private static long lastDraw = 0;
+
+            @Override public void onReceive(Context context, Intent intent) {
+              super.onReceive(context, intent);
+              if (intent != null && UPDATE.equals(intent.getAction())) {
+                long now = System.currentTimeMillis();
+                if (now - lastDraw < 5000) return;
+                draw(context);
+              }
+            }
+
+            @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+              draw(context);
+            }
+
+            private static void draw(Context context) {
+              try {
+                AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                int[] ids = manager.getAppWidgetIds(new ComponentName(context, WiwWidget.class));
+                if (ids == null || ids.length == 0) return;
+                lastDraw = System.currentTimeMillis();
+                RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.wiw_widget);
+                views.setImageViewBitmap(R.id.wiw_widget_image, picture(context));
+                Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+                if (launch != null) {
+                  // 0x04000000 — FLAG_IMMUTABLE (обязателен на новых Android)
+                  views.setOnClickPendingIntent(R.id.wiw_widget_image, PendingIntent.getActivity(context, 7100, launch, PendingIntent.FLAG_UPDATE_CURRENT | 0x04000000));
+                }
+                for (int id : ids) manager.updateAppWidget(id, views);
+              } catch (Throwable ignored) {
+                // виджет не должен ронять приложение
+              }
+            }
+
+            private static Bitmap picture(Context context) {
+              boolean ru = "ru".equals(Locale.getDefault().getLanguage()) || "uk".equals(Locale.getDefault().getLanguage());
+              SharedPreferences steps = context.getSharedPreferences("world_in_walk_steps", Context.MODE_PRIVATE);
+              String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+              long value = today.equals(steps.getString("day_key", "")) ? steps.getLong("day_steps", 0) : 0;
+              long goal = context.getSharedPreferences("world_in_walk_reminder", Context.MODE_PRIVATE).getLong("goal", 8000);
+              if (goal <= 0) goal = 8000;
+              int percent = (int) Math.min(100, value * 100 / goal);
+              long life = Math.min(value, 10000) / STEPS_PER_LIFE_MINUTE;
+
+              Bitmap bitmap = Bitmap.createBitmap(720, 330, Bitmap.Config.ARGB_8888);
+              Canvas canvas = new Canvas(bitmap);
+              Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+              paint.setShader(new LinearGradient(0, 0, 720, 330, 0xFF23479A, 0xFF2A1C5C, Shader.TileMode.CLAMP));
+              canvas.drawRoundRect(new RectF(0, 0, 720, 330), 52, 52, paint);
+              paint.setShader(null);
+              paint.setColor(0x12FFFFFF);
+              canvas.drawCircle(660, 20, 150, paint);
+
+              Typeface bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
+              paint.setTypeface(bold);
+              paint.setTextAlign(Paint.Align.CENTER);
+
+              // большой круг: шаги и цель
+              ring(canvas, paint, 168, 165, 126, 22, percent / 100f, 0xFFC9F25C);
+              text(canvas, paint, group(value), 168, 172, 62, 0xFFFFFFFF);
+              text(canvas, paint, (ru ? "из " : "of ") + group(goal), 168, 208, 24, 0xB3FFFFFF);
+              text(canvas, paint, percent + "%", 168, 116, 28, 0xFFC9F25C);
+
+              paint.setTextAlign(Paint.Align.LEFT);
+              text(canvas, paint, "World in Walk", 330, 76, 30, 0xFFC9F25C);
+              paint.setTextAlign(Paint.Align.CENTER);
+              Drawable icon = context.getResources().getDrawable(R.drawable.ww_sneakers);
+              if (icon != null) {
+                icon.setBounds(612, 28, 688, 104);
+                icon.draw(canvas);
+              }
+
+              // три маленьких круга: км, калории, минуты жизни
+              String[] values = {
+                String.format(Locale.US, "%.1f", value * 0.00072),
+                String.valueOf(Math.round(value * 0.045)),
+                life / 60 + ":" + (life % 60 < 10 ? "0" : "") + life % 60
+              };
+              String[] labels = { ru ? "км" : "km", ru ? "ккал" : "kcal", ru ? "жизнь ♥" : "life ♥" };
+              float[] parts = { percent / 100f, percent / 100f, life / 500f };
+              int[] colors = { 0xFFC9F25C, 0xFFFFB25C, 0xFFFF8FB0 };
+              for (int i = 0; i < 3; i++) {
+                float x = 386 + i * 130;
+                ring(canvas, paint, x, 200, 55, 12, parts[i], colors[i]);
+                text(canvas, paint, values[i], x, 204, 30, 0xFFFFFFFF);
+                text(canvas, paint, labels[i], x, 230, 18, colors[i]);
+              }
+              return bitmap;
+            }
+
+            private static void ring(Canvas canvas, Paint paint, float x, float y, float radius, float width, float part, int color) {
+              RectF box = new RectF(x - radius, y - radius, x + radius, y + radius);
+              paint.setStyle(Paint.Style.STROKE);
+              paint.setStrokeWidth(width);
+              paint.setStrokeCap(Paint.Cap.ROUND);
+              paint.setColor(0x2BFFFFFF);
+              canvas.drawArc(box, 0, 360, false, paint);
+              paint.setColor(color);
+              if (part > 0) canvas.drawArc(box, -90, 360f * Math.min(1f, part), false, paint);
+              paint.setStyle(Paint.Style.FILL);
+            }
+
+            private static void text(Canvas canvas, Paint paint, String value, float x, float y, float size, int color) {
+              paint.setTextSize(size);
+              paint.setColor(color);
+              canvas.drawText(value, x, y, paint);
+            }
+
+            private static String group(long value) {
+              return String.format(Locale.US, "%,d", value).replace(',', ' ');
+            }
+          }
+          JAVA
+          sed -i "1i package $WIW_PKG;" "$WIW_DIR/WiwWidget.java"
+          cat > android/app/src/main/res/layout/wiw_widget.xml <<'XML'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/wiw_widget_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="World in Walk"/>
+          </FrameLayout>
+          XML
+          cat > android/app/src/main/res/xml/wiw_widget_info.xml <<'XML'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+            android:minWidth="250dp" android:minHeight="110dp"
+            android:targetCellWidth="4" android:targetCellHeight="2"
+            android:resizeMode="horizontal|vertical"
+            android:updatePeriodMillis="1800000"
+            android:initialLayout="@layout/wiw_widget"
+            android:previewImage="@drawable/ww_sneakers"
+            android:widgetCategory="home_screen"/>
+          XML
+          python3 - <<'PY'
+          import os
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          if ".WiwWidget" not in s:
+              block = '''    <receiver android:name=".WiwWidget" android:exported="true" android:label="World in Walk">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                          <action android:name="com.worldinwalk.UPDATE_WIDGET" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/wiw_widget_info" />
+                  </receiver>
+              </application>'''
+              s = s.replace("</application>", block, 1)
+              open(p, "w", encoding="utf-8").write(s)
+
+          # служба шагомера сообщает виджету о новых шагах
+          send = ' sendBroadcast(new Intent("com.worldinwalk.UPDATE_WIDGET").setPackage(getPackageName()));'
+          found = 0
+          for root, _, files in os.walk("node_modules/@world-in-walk/step-counter/android/src", followlinks=True):
+              if "StepCounterService.java" not in files:
+                  continue
+              path = os.path.join(root, "StepCounterService.java")
+              code = open(path, encoding="utf-8").read()
+              for mark in ("manager.notify(NOTIFICATION_ID, buildNotification(daySteps));", "engine.addListener(this);"):
+                  if mark in code and mark + send not in code:
+                      code = code.replace(mark, mark + send, 1)
+                      found += 1
+              open(path, "w", encoding="utf-8").write(code)
+          print("widget hooks added:", found)
+          PY
+
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
