@@ -206,7 +206,7 @@ jobs:
               super.onReceive(context, intent);
               if (intent != null && UPDATE.equals(intent.getAction())) {
                 long now = System.currentTimeMillis();
-                if (now - lastDraw < 5000) return;
+                if (!intent.getBooleanExtra("force", false) && now - lastDraw < 5000) return;
                 draw(context);
               }
             }
@@ -238,8 +238,15 @@ jobs:
               boolean ru = "ru".equals(Locale.getDefault().getLanguage()) || "uk".equals(Locale.getDefault().getLanguage());
               SharedPreferences steps = context.getSharedPreferences("world_in_walk_steps", Context.MODE_PRIVATE);
               String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-              long value = today.equals(steps.getString("day_key", "")) ? steps.getLong("day_steps", 0) : 0;
+              long sensor = today.equals(steps.getString("day_key", "")) ? steps.getLong("day_steps", 0) : 0;
+              long value = sensor;
               long goal = context.getSharedPreferences("world_in_walk_reminder", Context.MODE_PRIVATE).getLong("goal", 8000);
+              // данные из приложения: его шаги + то, что датчик насчитал после этого
+              SharedPreferences app = context.getSharedPreferences("world_in_walk_widget", Context.MODE_PRIVATE);
+              goal = app.getLong("goal", goal);
+              if (today.equals(app.getString("day", ""))) {
+                value = app.getLong("steps", 0) + Math.max(0, sensor - app.getLong("sensor", 0));
+              }
               if (goal <= 0) goal = 8000;
               int percent = (int) Math.min(100, value * 100 / goal);
               long life = Math.min(value, 10000) / STEPS_PER_LIFE_MINUTE;
@@ -267,9 +274,9 @@ jobs:
               String[] values = {
                 String.format(Locale.US, "%.1f", value * 0.00072),
                 String.valueOf(Math.round(value * 0.045)),
-                life / 60 + ":" + (life % 60 < 10 ? "0" : "") + life % 60
+                "+" + life
               };
-              String[] labels = { ru ? "км" : "km", ru ? "ккал" : "kcal", "♥" };
+              String[] labels = { ru ? "км" : "km", ru ? "ккал" : "kcal", ru ? "мин ♥" : "min ♥" };
               float[] parts = { percent / 100f, percent / 100f, life / 500f };
               int[] colors = { 0xFFC9F25C, 0xFFFFB25C, 0xFFFF8FB0 };
               for (int i = 0; i < 3; i++) {
