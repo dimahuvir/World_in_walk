@@ -608,9 +608,9 @@ function PetArt({ stage = 1, mood = "normal", size = 80, alive = true, active = 
 const PET_STAGES = [
   { steps: 0, name: ["Яйцо", "Egg"], coins: 0 },
   { steps: 10000, name: ["Птенец", "Chick"], coins: 15 },
-  { steps: 100000, name: ["Подросток", "Teen"], coins: 40 },
-  { steps: 500000, name: ["Взрослая птица", "Grown bird"], coins: 100 },
-  { steps: 2000000, name: ["Легенда", "Legend"], coins: 250 },
+  { steps: 50000, name: ["Подросток", "Teen"], coins: 40 },
+  { steps: 100000, name: ["Взрослая птица", "Grown bird"], coins: 100 },
+  { steps: 200000, name: ["Легенда", "Legend"], coins: 250 },
 ];
 
 // Значки титулов (рисованные)
@@ -965,7 +965,7 @@ const EVENTS = [
   { id: "halloween", emoji: "🎃", name: ["Ночь тыкв", "Pumpkin night"], start: [10, 25], end: [11, 2], tiers: [12000, 30000, 55000],
     frame: { name: ["Тыквы", "Pumpkins"], art: "emoji:🎃,🦇", ring: "#ff8a1f" }, skin: { name: ["Призрачные", "Spooky"], filter: "hue-rotate(250deg) saturate(1.9) brightness(.82)" } },
   { id: "newyear", emoji: "🎄", name: ["Новогодняя лесенка", "New Year ladder"], start: [12, 20], end: [1, 20],
-    tiers: [3000, 8000, 15000, 25000, 40000, 55000, 75000, 100000, 130000, 165000, 205000, 250000],
+    tiers: [2000, 5000, 9000, 14000, 20000, 27000, 35000, 44000, 54000, 65000, 80000, 100000],
     coins: [5, 8, 10, 15, 20, 20, 25, 30, 35, 40, 50, 100], frameAt: 5, skinAt: 8, ladder: true,
     frame: { name: ["Снежная", "Snowy"], art: "emoji:❄️,✨", ring: "#8fd3ff" }, skin: { name: ["Праздничные", "Festive"], filter: "hue-rotate(-35deg) saturate(2.8) brightness(1.02)" } },
 ];
@@ -2543,7 +2543,9 @@ export default function App() {
   }, []);
 
   const progress = Math.min(100, (steps / goal) * 100);
-  const xp = Math.floor(steps / 10) + bonusXp;
+  // опыт копится за все дни, а не только за сегодня — уровень с новым днём не сбрасывается
+  const xpSteps = Object.entries(history).reduce((sum, [day, value]) => (day === localDay() ? sum : sum + (Number(value) || 0)), 0) + steps;
+  const xp = Math.floor(xpSteps / 10) + bonusXp;
   const level = 1 + Math.floor(xp / 500);
   const levelNames = lang === "ru"
     ? ["Новичок", "Исследователь", "Следопыт", "Покоритель", "Марафонец"]
@@ -4983,7 +4985,7 @@ const home = (
         <div className="level-line">
           <span style={{ width: `${levelProgress}%` }} />
         </div>
-        <p>{L(`Ещё ${100 - levelProgress} XP до следующего уровня`, `${100 - levelProgress} XP to the next level`)}</p>
+        <p>{L(`Ещё ${500 - (xp % 500)} XP до следующего уровня`, `${500 - (xp % 500)} XP to the next level`)}</p>
       </div>
 
             {profAcc("goals", "🎯", L("Цели и напоминания", "Goals & reminders"), `${goalLabel} · ${reminderOn ? reminderTime : L("без напоминаний", "no reminders")}`)}
