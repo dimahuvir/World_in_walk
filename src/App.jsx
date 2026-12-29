@@ -2068,6 +2068,20 @@ export default function App() {
     return base;
   });
   const [levelAwarded, setLevelAwarded] = useState(() => Number(localStorage.getItem("wiw_level_awarded")) || 1);
+  // разовая поправка: у кого после перехода на «опыт за все дни» уровень прыгнул выше 3 — возвращаем на 3 (дальше опыт копится как обычно)
+  const [xpOffset] = useState(() => {
+    const saved = localStorage.getItem("wiw_xp_offset");
+    if (saved !== null) return Number(saved) || 0;
+    let offset = 0;
+    if (Number(localStorage.getItem("wiw_level_awarded")) >= 4) {
+      const today = localDay();
+      const past = Object.entries(readJson("wiw_history", {})).reduce((sum, [day, value]) => (day === today ? sum : sum + (Number(value) || 0)), 0);
+      const todaySteps = localStorage.getItem("wiw_steps_day") === today ? Number(localStorage.getItem("wiw_steps")) || 0 : 0;
+      offset = Math.max(0, Math.floor((past + todaySteps) / 10) + (Number(localStorage.getItem("wiw_bonus_xp")) || 0) - 1300);
+    }
+    localStorage.setItem("wiw_xp_offset", String(offset));
+    return offset;
+  });
   const [tierAwarded, setTierAwarded] = useState(() => readJson("wiw_goal_tiers", null) || Object.fromEntries(Object.entries(goalCounts).map(([step, count]) => [step, tierOf(count)])));
   const [journeyReached, setJourneyReached] = useState(() => {
     const raw = Number(localStorage.getItem("wiw_journey_reached")) || 0;
@@ -2545,7 +2559,7 @@ export default function App() {
   const progress = Math.min(100, (steps / goal) * 100);
   // опыт копится за все дни, а не только за сегодня — уровень с новым днём не сбрасывается
   const xpSteps = Object.entries(history).reduce((sum, [day, value]) => (day === localDay() ? sum : sum + (Number(value) || 0)), 0) + steps;
-  const xp = Math.floor(xpSteps / 10) + bonusXp;
+  const xp = Math.max(0, Math.floor(xpSteps / 10) + bonusXp - xpOffset);
   const level = 1 + Math.floor(xp / 500);
   const levelNames = lang === "ru"
     ? ["Новичок", "Исследователь", "Следопыт", "Покоритель", "Марафонец"]
