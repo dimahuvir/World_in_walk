@@ -141,46 +141,14 @@ jobs:
           XML
           sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@drawable/ww_sneakers"#; s#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@drawable/ww_sneakers"#' android/app/src/main/AndroidManifest.xml
 
-      - name: Apply crisp World in Walk splash screen
+      - name: Plain splash screen (only the animated chick inside the app)
         run: |
           find android/app/src/main/res -name 'splash.png' -delete
           mkdir -p android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/ww_chick.xml <<'XML'
+          # пустая картинка: системная заставка Android показывает только фон, без птенца и значка
+          cat > android/app/src/main/res/drawable/ww_blank.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
-            <group android:pivotX="90.00" android:pivotY="154.00" android:rotation="-24">
-              <path android:fillColor="#f3b73e" android:pathData="M69.00,154.00a21.00,34.00 0 1,0 42.00,0a21.00,34.00 0 1,0 -42.00,0z"/>
-            </group>
-            <group android:pivotX="198.00" android:pivotY="154.00" android:rotation="24">
-              <path android:fillColor="#f3b73e" android:pathData="M177.00,154.00a21.00,34.00 0 1,0 42.00,0a21.00,34.00 0 1,0 -42.00,0z"/>
-            </group>
-            <group android:translateX="36">
-            <group android:pivotX="108" android:scaleX="1">
-              <path android:strokeColor="#ff9a3c" android:strokeWidth="6.00" android:strokeLineCap="round" android:pathData="M80.0,172.0 L80.0,182.0"/>
-              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="2.00" android:strokeLineJoin="round" android:pathData="M62.0,194.0 Q62.0,180.0 74.0,179.0 L90.0,179.0 Q99.0,180.0 100.0,194.0 Z"/>
-              <path android:strokeColor="#6b91dc" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M65.0,189.0 L82.0,184.6"/>
-              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="1.40" android:pathData="M60.0,192.0 L101.0,192.0 Q103.0,201.0 96.0,202.0 L64.0,202.0 Q58.0,201.0 60.0,192.0 Z"/>
-            </group>
-            <group android:pivotX="108" android:scaleX="-1">
-              <path android:strokeColor="#ff9a3c" android:strokeWidth="6.00" android:strokeLineCap="round" android:pathData="M80.0,172.0 L80.0,182.0"/>
-              <path android:fillColor="#ffffff" android:strokeColor="#2b3347" android:strokeWidth="2.00" android:strokeLineJoin="round" android:pathData="M62.0,194.0 Q62.0,180.0 74.0,179.0 L90.0,179.0 Q99.0,180.0 100.0,194.0 Z"/>
-              <path android:strokeColor="#6b91dc" android:strokeWidth="3.60" android:strokeLineCap="round" android:pathData="M65.0,189.0 L82.0,184.6"/>
-              <path android:fillColor="#c8f467" android:strokeColor="#2b3347" android:strokeWidth="1.40" android:pathData="M60.0,192.0 L101.0,192.0 Q103.0,201.0 96.0,202.0 L64.0,202.0 Q58.0,201.0 60.0,192.0 Z"/>
-            </group>
-            </group>
-            <path android:fillColor="#ffc94a" android:pathData="M86.00,148.00a58.00,59.00 0 1,0 116.00,0a58.00,59.00 0 1,0 -116.00,0z"/>
-            <path android:fillColor="#fff3c9" android:pathData="M108.00,166.00a36.00,36.00 0 1,0 72.00,0a36.00,36.00 0 1,0 -72.00,0z"/>
-            <path android:fillColor="#ffc94a" android:pathData="M135.20,86.00a8.80,18.00 0 1,0 17.60,0a8.80,18.00 0 1,0 -17.60,0z"/>
-            <path android:fillColor="#ffc94a" android:pathData="M120.80,89.00a7.20,16.00 0 1,0 14.40,0a7.20,16.00 0 1,0 -14.40,0z"/>
-            <path android:fillColor="#ffc94a" android:pathData="M152.80,89.00a7.20,16.00 0 1,0 14.40,0a7.20,16.00 0 1,0 -14.40,0z"/>
-            <path android:fillColor="#ff8fa3" android:fillAlpha="0.6" android:pathData="M97.20,160.00a8.80,8.80 0 1,0 17.60,0a8.80,8.80 0 1,0 -17.60,0z"/>
-            <path android:fillColor="#ffffff" android:pathData="M109.60,138.00a12.40,12.40 0 1,0 24.80,0a12.40,12.40 0 1,0 -24.80,0z"/>
-            <path android:fillColor="#2b3347" android:pathData="M116.20,139.20a7.00,7.00 0 1,0 14.00,0a7.00,7.00 0 1,0 -14.00,0z"/>
-            <path android:fillColor="#ffffff" android:pathData="M118.80,136.80a2.20,2.20 0 1,0 4.40,0a2.20,2.20 0 1,0 -4.40,0z"/>
-            <path android:fillColor="#ff8fa3" android:fillAlpha="0.6" android:pathData="M173.20,160.00a8.80,8.80 0 1,0 17.60,0a8.80,8.80 0 1,0 -17.60,0z"/>
-            <path android:fillColor="#ffffff" android:pathData="M153.60,138.00a12.40,12.40 0 1,0 24.80,0a12.40,12.40 0 1,0 -24.80,0z"/>
-            <path android:fillColor="#2b3347" android:pathData="M157.80,139.20a7.00,7.00 0 1,0 14.00,0a7.00,7.00 0 1,0 -14.00,0z"/>
-            <path android:fillColor="#ffffff" android:pathData="M160.40,136.80a2.20,2.20 0 1,0 4.40,0a2.20,2.20 0 1,0 -4.40,0z"/>
-            <path android:fillColor="#ff9a3c" android:pathData="M133.0,153.0L155.0,153.0L144.0,170.0Z"/>
+            <path android:fillColor="#00000000" android:pathData="M0,0h1v1h-1z"/>
           </vector>
           XML
           cat > android/app/src/main/res/drawable/splash.xml <<'XML'
@@ -192,12 +160,14 @@ jobs:
           import re
           p = "android/app/src/main/res/values/styles.xml"
           s = open(p, encoding="utf-8").read()
-          extra = ('\n        <item name="windowSplashScreenBackground">#d5edff</item>'
-                   '\n        <item name="windowSplashScreenAnimatedIcon">@drawable/ww_chick</item>')
-          if "ww_chick" not in s:
-              s, n = re.subn(r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)', lambda m: m.group(1) + extra, s)
-              print("launch theme updated:", n)
-              open(p, "w", encoding="utf-8").write(s)
+          launch = ('\n        <item name="windowSplashScreenBackground">#d5edff</item>'
+                    '\n        <item name="windowSplashScreenAnimatedIcon">@drawable/ww_blank</item>')
+          # тот же цвет после системной заставки, чтобы не мигал чёрный экран
+          window = '\n        <item name="android:windowBackground">@drawable/splash</item>'
+          for name, extra in (("AppTheme.NoActionBarLaunch", launch), ("AppTheme.NoActionBar", window)):
+              s, n = re.subn(r'(<style name="' + re.escape(name) + r'"[^>]*>)', lambda m: m.group(1) + extra, s)
+              print(name, "updated:", n)
+          open(p, "w", encoding="utf-8").write(s)
           PY
 
       - name: Add the home screen widget
