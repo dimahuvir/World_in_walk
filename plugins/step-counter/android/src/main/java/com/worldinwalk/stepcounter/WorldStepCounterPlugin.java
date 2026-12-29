@@ -1,6 +1,7 @@
 package com.worldinwalk.stepcounter;
 
 import android.Manifest;
+import android.content.SharedPreferences;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -122,6 +123,25 @@ public class WorldStepCounterPlugin extends Plugin {
     String lang = call.getString("lang", "ru");
     ReminderScheduler.save(getContext(), enabled, hour, minute, goal, streak, lang);
     ReminderScheduler.schedule(getContext());
+    call.resolve();
+  }
+
+  // Виджет: те же шаги и цель, что на экране приложения
+  @PluginMethod public void setWidgetData(PluginCall call) {
+    Context context = getContext();
+    String day = call.getString("day", "");
+    long steps = call.getInt("steps", 0);
+    long goal = call.getInt("goal", 8000);
+    // запоминаем и счётчик датчика: шаги после закрытия приложения виджет добавит сверху
+    SharedPreferences sensor = context.getSharedPreferences(StepEngine.PREFS, Context.MODE_PRIVATE);
+    long sensorNow = day.equals(sensor.getString("day_key", "")) ? sensor.getLong("day_steps", 0) : 0;
+    context.getSharedPreferences("world_in_walk_widget", Context.MODE_PRIVATE).edit()
+      .putString("day", day)
+      .putLong("steps", steps)
+      .putLong("goal", goal)
+      .putLong("sensor", sensorNow)
+      .apply();
+    context.sendBroadcast(new Intent("com.worldinwalk.UPDATE_WIDGET").setPackage(context.getPackageName()).putExtra("force", true));
     call.resolve();
   }
 
