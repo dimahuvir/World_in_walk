@@ -5,6 +5,7 @@ import WeekChart from "./components/WeekChart";
 import PetStage3D from "./components/PetStage3D";
 import DateSigns from "./components/DateSigns";
 import IntroSplash from "./components/IntroSplash";
+import { TITLES, TITLE_GROUPS, RARITY, TitleBadge } from "./components/Titles";
 import PetScene, { PET_DECOR } from "./components/PetScene";
 import { SEASONS, seasonFor, SeasonParticles, SeasonTop, SeasonHat } from "./components/Season";
 import { setDarkMode } from "./themeColors";
@@ -614,117 +615,7 @@ const PET_STAGES = [
 ];
 
 // Значки титулов (рисованные)
-const TITLE_COLORS = {
-  walker: ["#6fa0ef", "#2f5aa8"],
-  roll: ["#62d3b0", "#1f8a6e"],
-  blazing: ["#ffa24a", "#d63f1c"],
-  marathon: ["#ffd75e", "#c4871a"],
-  collector: ["#b79cf0", "#5f37b0"],
-  legend: ["#7a4cc7", "#26145f"],
-  drop: ["#8fd3ff", "#2f7fd0"],
-  spring: ["#4fd3d0", "#146f9a"],
-  lively: ["#8fe27a", "#2f8a4a"],
-  tireless: ["#ffc94a", "#e0562a"],
-};
 
-function TitleBadge({ id, size = 56, locked = false }) {
-  const [c1, c2] = TITLE_COLORS[id] || TITLE_COLORS.walker;
-  let glyph = null;
-  if (id === "walker") {
-    glyph = (
-      <g fill="#fff">
-        <ellipse cx="25" cy="29" rx="5.6" ry="8.6" transform="rotate(-12 25 29)" />
-        <ellipse cx="24" cy="42.5" rx="4" ry="3.6" />
-        <ellipse cx="39" cy="22" rx="5.6" ry="8.6" transform="rotate(12 39 22)" />
-        <ellipse cx="40" cy="35.5" rx="4" ry="3.6" />
-      </g>
-    );
-  } else if (id === "roll") {
-    glyph = (
-      <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 20l12 12-12 12" />
-        <path d="M34 20l12 12-12 12" opacity=".75" />
-        <path d="M12 26h5M10 32h5M12 38h5" strokeWidth="3" opacity=".7" />
-      </g>
-    );
-  } else if (id === "blazing") {
-    glyph = (
-      <g>
-        <path d="M32 11c1 9 12 13 12 26 0 9-6 15-12 15s-12-6-12-15c0-6 3-10 7-14 0 4 2 6 4 6 3-4 2-11 1-18z" fill="#ffe27a" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M32 31c1 5 7 7 7 14 0 5-3 7-7 7s-7-2-7-7c0-4 3-6 5-9 1 2 2 3 3 3 1-2 1-5-1-8z" fill="#ff7a2a" />
-      </g>
-    );
-  } else if (id === "marathon") {
-    const squares = [];
-    for (let r = 0; r < 3; r += 1) for (let c = 0; c < 4; c += 1) squares.push(<rect key={`${r}${c}`} x={24 + c * 5.5} y={17 + r * 5.5} width="5.5" height="5.5" fill={(r + c) % 2 ? "#fff" : "#5b3a0a"} />);
-    glyph = (
-      <g>
-        <path d="M22 13v39" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-        {squares}
-        <rect x="24" y="17" width="22" height="16.5" fill="none" stroke="#fff" strokeWidth="1" />
-      </g>
-    );
-  } else if (id === "collector") {
-    glyph = (
-      <g stroke="#3d2380" strokeWidth="1.2">
-        <rect x="19" y="18" width="19" height="27" rx="3" fill="#e8dcff" transform="rotate(-18 28 31)" />
-        <rect x="23" y="16" width="19" height="27" rx="3" fill="#f4eeff" transform="rotate(-4 32 30)" />
-        <rect x="27" y="17" width="19" height="27" rx="3" fill="#fff" transform="rotate(12 36 31)" />
-        <path d="M36.5 25l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#ffd23f" stroke="#c4871a" strokeWidth=".8" transform="rotate(12 36 31)" />
-      </g>
-    );
-  } else if (id === "drop") {
-    glyph = (
-      <g>
-        <path d="M32 13c8 11 13 18 13 25a13 13 0 0 1-26 0c0-7 5-14 13-25z" fill="#fff" />
-        <path d="M25 38a7 7 0 0 0 6 7" fill="none" stroke="#4a9be8" strokeWidth="3" strokeLinecap="round" />
-      </g>
-    );
-  } else if (id === "spring") {
-    glyph = (
-      <g>
-        <path d="M32 11c6 8 10 13 10 18a10 10 0 0 1-20 0c0-5 4-10 10-18z" fill="#fff" />
-        <g fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round">
-          <path d="M14 45q4.500-4 9 0t9 0t9 0t9 0" />
-          <path d="M20 52q4-3.500 8 0t8 0t8 0" opacity=".7" />
-        </g>
-      </g>
-    );
-  } else if (id === "lively") {
-    glyph = (
-      <g>
-        <circle cx="32" cy="35" r="15" fill="none" stroke="#fff" strokeWidth="4" />
-        <path d="M32 26v9l7 4" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M28 14h8M32 14v5" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
-      </g>
-    );
-  } else if (id === "tireless") {
-    glyph = <path d="M36 10L18 36h12l-3 18 19-28H34z" fill="#fff" stroke="#ffe27a" strokeWidth="1.8" strokeLinejoin="round" />;
-  } else {
-    glyph = (
-      <g>
-        <path d="M15 44l2-22 11 11 4-16 4 16 11-11 2 22z" fill="#ffd23f" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
-        <rect x="15" y="45" width="34" height="5" rx="2" fill="#f0b42a" stroke="#fff" strokeWidth="1.2" />
-        <circle cx="32" cy="38" r="2.6" fill="#e0483e" />
-        <circle cx="23" cy="40" r="1.8" fill="#5b8ee6" />
-        <circle cx="41" cy="40" r="1.8" fill="#5b8ee6" />
-      </g>
-    );
-  }
-  return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ display: "block", flex: "none", filter: locked ? "grayscale(1) opacity(.42)" : "drop-shadow(0 3px 4px rgba(25,45,95,.25))" }}>
-      <defs>
-        <linearGradient id={`tb-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={c1} />
-          <stop offset="1" stopColor={c2} />
-        </linearGradient>
-      </defs>
-      <circle cx="32" cy="32" r="30" fill={`url(#tb-${id})`} stroke="#fff" strokeWidth="2.6" />
-      <circle cx="32" cy="32" r="25.5" fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1" />
-      {glyph}
-    </svg>
-  );
-}
 
 // Рисованные рамки вокруг аватара: лавр, дуб, цветы, розы, крылья
 function FrameArt({ art }) {
@@ -844,6 +735,13 @@ function FrameArt({ art }) {
 
 // Награда за ежедневный вход: чем дольше серия, тем больше монет; седьмой день — большой бонус
 const DAILY_REWARDS = [2, 3, 4, 5, 6, 8, 15];
+// отметка огня: монеты за каждый день и призы за число отметок в неделю
+const FIRE_DAY_COINS = 2;
+const FIRE_PRIZES = [
+  { days: 3, emoji: "🥉", coins: 10 },
+  { days: 5, emoji: "🥈", coins: 25, xp: 40 },
+  { days: 7, emoji: "🥇", coins: 60, xp: 100, freeze: true },
+];
 
 // «Прибавка к жизни» за день — игровая оценка, не медицинский прогноз.
 // Ориентир: Veerman и др., BJSM 2024 — час ходьбы у самых малоподвижных людей старше 40 лет
@@ -937,18 +835,6 @@ const FRAMES = [
   { id: "royal", name: ["Королевская", "Royal"], need: { type: "level", value: 5 }, style: { boxShadow: "0 0 0 3px #f5c542, 0 0 0 6px #6b3fb8, 0 6px 16px rgba(107,63,184,.45)" } },
 ];
 
-const TITLES = [
-  { id: "walker", name: ["Ходок", "Walker"], need: null },
-  { id: "roll", name: ["На разгоне", "On a roll"], need: { type: "streak", value: 3 } },
-  { id: "blazing", name: ["Огненный", "Blazing"], need: { type: "streak", value: 7 } },
-  { id: "marathon", name: ["Марафонец", "Marathoner"], need: { type: "record", value: 15000 } },
-  { id: "collector", name: ["Коллекционер", "Collector"], need: { type: "cards", value: 3 } },
-  { id: "legend", name: ["Легенда", "Legend"], need: { type: "level", value: 5 } },
-  { id: "drop", name: ["Капелька", "Droplet"], need: { type: "water", value: 3 } },
-  { id: "spring", name: ["Родник", "Spring water"], need: { type: "water", value: 14 } },
-  { id: "lively", name: ["Бодрый", "Lively"], need: { type: "active", value: 3 } },
-  { id: "tireless", name: ["Неутомимый", "Tireless"], need: { type: "active", value: 14 } },
-];
 
 // Сезонные события: короткое окно по датам, за шаги в это время — монеты и эксклюзивные рамка и обувь
 // start/end — [месяц, день]; tiers — сколько шагов за событие нужно для 1, 2 и 3 награды
@@ -2138,6 +2024,9 @@ export default function App() {
   const nativeLiveRef = useRef(0);
   const hcLiveRef = useRef({ day: "", steps: 0 });
   const [daily, setDaily] = useState(() => readJson("wiw_daily", { lastDay: "", streak: 0, claimedDay: "" }));
+  // отметка огня: дни текущей недели, выданные недельные призы, всего отметок и полных недель
+  const [checkin, setCheckin] = useState(() => ({ week: "", days: [], paid: [], total: 0, fullWeeks: 0, ...readJson("wiw_checkin", {}) }));
+  useEffect(() => localStorage.setItem("wiw_checkin", JSON.stringify(checkin)), [checkin]);
   const [seenUnlocks, setSeenUnlocks] = useState(() => readJson("wiw_seen_unlocks", null));
   const [newUnlocks, setNewUnlocks] = useState(() => readJson("wiw_new_unlocks", []));
   const [newCards, setNewCards] = useState(() => readJson("wiw_new_cards", []));
@@ -3266,6 +3155,19 @@ export default function App() {
   }, [dowNow, summaryMonday]);
 
   // ---------- Коллекция: обувь, рамки, титулы ----------
+  // счётчики для новых титулов (функции — значения считаются в момент проверки)
+  const titleStats = {
+    total: () => Object.entries(history).reduce((sum, [day, value]) => (day === dayNow ? sum : sum + value), 0) + realSteps,
+    city: () => journeyReached,
+    duel: () => duel.wins,
+    checkin: () => checkin.total,
+    weeks: () => checkin.fullWeeks,
+  };
+  // сколько уже набрано по условию — для полоски прогресса на карточке титула
+  const needValue = (need) => ({
+    streak: () => bestStreak, level: () => level, record: () => recordSteps, cards: () => claimedGoals.length,
+    water: () => waterDays, active: () => activeGoalDays, ...titleStats,
+  })[need.type]();
   const needMet = (need) => {
     if (!need) return true;
     if (need.type === "streak") return bestStreak >= need.value;
@@ -3274,6 +3176,7 @@ export default function App() {
     if (need.type === "cards") return claimedGoals.length >= need.value;
     if (need.type === "water") return waterDays >= need.value;
     if (need.type === "active") return activeGoalDays >= need.value;
+    if (need.type in titleStats) return titleStats[need.type]() >= need.value;
     return false;
   };
   const needHint = (need) => {
@@ -3283,6 +3186,12 @@ export default function App() {
     if (need.type === "record") return L(`${need.value.toLocaleString(locale)} шагов за день`, `${need.value.toLocaleString(locale)} steps in a day`);
     if (need.type === "water") return L(`Вода: ${Math.min(waterDays, need.value)}/${need.value} дн.`, `Water: ${Math.min(waterDays, need.value)}/${need.value} days`);
     if (need.type === "active") return L(`Минуты: ${Math.min(activeGoalDays, need.value)}/${need.value} дн.`, `Minutes: ${Math.min(activeGoalDays, need.value)}/${need.value} days`);
+    const num = (value) => value.toLocaleString(locale);
+    if (need.type === "total") return L(`${num(need.value)} шагов всего`, `${num(need.value)} steps in total`);
+    if (need.type === "city") return need.value >= JOURNEY.length - 1 ? L("Пройди всю кругосветку", "Finish the whole journey") : L(`Дойди до города: ${JOURNEY[need.value].name[0]}`, `Reach ${JOURNEY[need.value].name[1]}`);
+    if (need.type === "duel") return L(`${need.value} побед в дуэлях`, `${need.value} duel wins`);
+    if (need.type === "checkin") return L(`${need.value} отметок огня`, `${need.value} fire check-ins`);
+    if (need.type === "weeks") return L("Неделя отметок без пропусков", "A full week of check-ins");
     return L(`${need.value} карточки`, `${need.value} cards`);
   };
   const isAvailable = (kind, item) =>
@@ -3668,6 +3577,27 @@ export default function App() {
     }
   }, [daily.lastDay]);
 
+  // Виджет на рабочем столе показывает те же шаги и цель, что и приложение
+  useEffect(() => {
+    const send = async () => {
+      try {
+        const plugin = await loadPlugin();
+        await plugin.setWidgetData({ steps: Math.round(stepsRef.current), goal, day: localDay() });
+      } catch (error) {
+        /* не Android или старая версия плагина */
+      }
+    };
+    const timer = window.setTimeout(send, 800);
+    const onHide = () => {
+      if (document.visibilityState === "hidden") send();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [steps, goal]);
+
   // Напоминание ставится на телефоне и приходит даже при закрытом приложении
   useEffect(() => {
     (async () => {
@@ -3760,7 +3690,76 @@ export default function App() {
   const questsReady = quests.filter((quest) => quest.progress >= quest.target && !claimedIds.includes(quest.id)).length;
   const eventShown = activeEvent ? { emoji: activeEvent.definition.emoji, note: L(`ещё ${eventDaysLeft} дн.`, `${eventDaysLeft} d left`) }
     : upcomingEvent && upcomingEvent.days <= 7 ? { emoji: upcomingEvent.definition.emoji, note: L(`через ${upcomingEvent.days} дн.`, `in ${upcomingEvent.days} d`) } : null;
+  // ---------- Отметка огня ----------
+  const fireWeek = checkin.week === weekMonday ? checkin : { ...checkin, week: weekMonday, days: [], paid: [] };
+  const fireToday = fireWeek.days.includes(dayNow);
+  const markFire = () => {
+    if (fireToday) return;
+    const days = [...fireWeek.days, dayNow];
+    const prize = FIRE_PRIZES.find((item) => item.days === days.length && !fireWeek.paid.includes(item.days));
+    const freezeGift = prize && prize.freeze && freezes < FREEZE_MAX;
+    const coinsGain = FIRE_DAY_COINS + (prize ? prize.coins + (prize.freeze && !freezeGift ? 20 : 0) : 0);
+    setCheckin({
+      ...fireWeek,
+      days,
+      paid: prize ? [...fireWeek.paid, prize.days] : fireWeek.paid,
+      total: fireWeek.total + 1,
+      fullWeeks: fireWeek.fullWeeks + (days.length === 7 ? 1 : 0),
+    });
+    setCoins((value) => value + coinsGain);
+    if (prize?.xp) setBonusXp((value) => value + prize.xp);
+    if (freezeGift) setFreezes((count) => count + 1);
+    playSound(prize ? "winRare" : "coin");
+    buzz(prize ? [50, 40, 50, 40, 120] : 35);
+    showNotice(prize
+      ? L(`${prize.emoji} Приз недели! +${coinsGain} монет${prize.xp ? `, +${prize.xp} XP` : ""}${freezeGift ? ", ❄️ заморозка" : ""}`, `${prize.emoji} Weekly prize! +${coinsGain} coins${prize.xp ? `, +${prize.xp} XP` : ""}${freezeGift ? ", ❄️ freeze" : ""}`)
+      : L(`🔥 Огонь зажжён: +${coinsGain} монеты`, `🔥 Fire lit: +${coinsGain} coins`));
+  };
+  const fireCard = (
+    <div style={{ marginBottom: 14, padding: "16px 14px", borderRadius: 20, background: "linear-gradient(160deg,#3a1430,#8f2a1c)", color: "#fff" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <b style={{ fontSize: 14 }}>🔥 {L("Отметка огня", "Fire check-in")}</b>
+        <span style={{ fontSize: 11, color: "rgba(255,255,255,.75)" }}>{L(`всего: ${checkin.total}`, `total: ${checkin.total}`)}</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, marginTop: 12 }}>
+        {weekDays.map((day, index) => {
+          const marked = fireWeek.days.includes(day);
+          const today = day === dayNow;
+          return (
+            <div key={day} style={{ padding: "7px 0 6px", borderRadius: 12, textAlign: "center", background: marked ? "linear-gradient(180deg,#ffd75e,#ff8a2a)" : "rgba(255,255,255,.1)", border: today ? "2px solid #c9f25c" : "2px solid transparent", color: marked ? "#4a1c05" : "#fff" }}>
+              <div style={{ fontSize: 9, fontWeight: 800, opacity: 0.8 }}>{(lang === "ru" ? ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])[index]}</div>
+              <div style={{ marginTop: 3, fontSize: 17, lineHeight: 1.2, opacity: marked ? 1 : 0.35 }}>{marked ? "🔥" : day < dayNow ? "·" : "○"}</div>
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={markFire} disabled={fireToday} style={{ width: "100%", marginTop: 12, padding: "13px 10px", border: 0, borderRadius: 14, background: fireToday ? "rgba(255,255,255,.14)" : "#c9f25c", color: fireToday ? "rgba(255,255,255,.75)" : "#14214d", fontSize: 14, fontWeight: 800, cursor: fireToday ? "default" : "pointer" }}>
+        {fireToday ? L("✓ Сегодня отмечено — приходи завтра", "✓ Checked in — come back tomorrow") : L(`Зажечь огонь · +${FIRE_DAY_COINS} монеты`, `Light the fire · +${FIRE_DAY_COINS} coins`)}
+      </button>
+      <div style={{ marginTop: 12, fontSize: 11, fontWeight: 800, color: "#ffd75e" }}>{L("Призы этой недели", "This week's prizes")}</div>
+      {FIRE_PRIZES.map((prize) => {
+        const got = fireWeek.paid.includes(prize.days);
+        return (
+          <div key={prize.days} style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 7, padding: "9px 11px", borderRadius: 13, background: got ? "rgba(79,195,109,.3)" : "rgba(255,255,255,.1)" }}>
+            <span style={{ fontSize: 22 }}>{got ? "✅" : prize.emoji}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ display: "block", fontSize: 11 }}>{L(`${prize.days} ${prize.days > 4 ? "отметок" : "отметки"}`, `${prize.days} check-ins`)}</b>
+              <span style={{ display: "block", marginTop: 1, fontSize: 10, color: "rgba(255,255,255,.75)" }}>
+                +{prize.coins} {L("монет", "coins")}{prize.xp ? ` · +${prize.xp} XP` : ""}{prize.freeze ? L(" · ❄️ заморозка", " · ❄️ freeze") : ""}
+              </span>
+            </span>
+            <b style={{ fontSize: 11 }}>{Math.min(fireWeek.days.length, prize.days)}/{prize.days}</b>
+          </div>
+        );
+      })}
+      <div style={{ marginTop: 9, fontSize: 9, lineHeight: 1.4, color: "rgba(255,255,255,.6)" }}>
+        {L("Неделя идёт с понедельника по воскресенье. Дни не обязаны быть подряд.", "The week runs Monday to Sunday. Days don't have to be consecutive.")}
+      </div>
+    </div>
+  );
+
   const rewardTiles = [
+    { id: "fire", emoji: "🔥", name: L("Огонь", "Fire"), note: `${fireWeek.days.length}/7`, ready: !fireToday },
     { id: "quests", emoji: "📋", name: L("Задания", "Quests"), note: `${quests.filter((quest) => claimedIds.includes(quest.id)).length}/${quests.length}`, ready: questsReady > 0 },
     { id: "wheel", emoji: "🎡", name: L("Колесо", "Wheel"), note: wheelAvailable ? L("бесплатно", "free") : L("5 монет", "5 coins"), ready: wheelAvailable },
     { id: "chest", emoji: weekDoneCount >= 7 ? "👑" : "🎁", name: L("Сундук", "Chest"), note: chestOpened ? L("открыт", "opened") : `${weekDoneCount}/5`, ready: chestReady },
@@ -3788,7 +3787,7 @@ export default function App() {
       </div>
       {rewardOpen && (
         <div style={{ marginTop: 10 }}>
-          {rewardOpen === "quests" ? questsCard : rewardOpen === "wheel" ? fortuneCard : rewardOpen === "chest" ? chestCard : eventCard}
+          {rewardOpen === "fire" ? fireCard : rewardOpen === "quests" ? questsCard : rewardOpen === "wheel" ? fortuneCard : rewardOpen === "chest" ? chestCard : eventCard}
         </div>
       )}
     </div>
@@ -4828,9 +4827,60 @@ const home = (
       )}
 
       {collectionTab === "titles" && (
-        <div style={collectionGrid}>
-          {TITLES.map((item) => collectionItem("titles", item, <TitleBadge id={item.id} size={64} locked={!isAvailable("titles", item)} />))}
-        </div>
+        <>
+          <div style={{ margin: "0 0 12px", padding: "14px 16px", borderRadius: 20, background: "linear-gradient(135deg,#1f2f6e,#5b2f8f)", color: "#fff" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800 }}>
+              <span>{L("Открыто титулов", "Titles unlocked")}</span>
+              <span>{TITLES.filter((item) => isAvailable("titles", item)).length} / {TITLES.length}</span>
+            </div>
+            <div style={{ height: 8, marginTop: 8, borderRadius: 8, background: "rgba(255,255,255,.18)", overflow: "hidden" }}>
+              <div style={{ width: `${(TITLES.filter((item) => isAvailable("titles", item)).length / TITLES.length) * 100}%`, height: "100%", background: "#c9f25c" }} />
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+              {Object.entries(RARITY).map(([key, rarity]) => (
+                <span key={key} style={{ padding: "3px 8px", borderRadius: 999, background: rarity.color, fontSize: 9, fontWeight: 800 }}>
+                  {rarity.name[lang === "ru" ? 0 : 1]} {TITLES.filter((item) => item.rarity === key && isAvailable("titles", item)).length}/{TITLES.filter((item) => item.rarity === key).length}
+                </span>
+              ))}
+            </div>
+          </div>
+          {TITLE_GROUPS.map((group) => (
+            <div key={group.id}>
+              <div style={{ margin: "4px 2px 8px", fontSize: 13, fontWeight: 800, color: "#1d2735" }}>{group.emoji} {group.name[lang === "ru" ? 0 : 1]}</div>
+              <div style={collectionGrid}>
+                {TITLES.filter((item) => item.group === group.id).map((item) => {
+                  const rarity = RARITY[item.rarity];
+                  const available = isAvailable("titles", item);
+                  const equippedNow = activeTitle?.id === item.id;
+                  const have = item.need ? Math.min(needValue(item.need), item.need.value) : 0;
+                  return (
+                    <div key={item.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 9px 11px", borderRadius: 20, background: available ? rarity.soft : "#fff", border: equippedNow ? "2px solid #315da8" : `2px solid ${available ? rarity.color : "#e9edf2"}`, textAlign: "center", boxSizing: "border-box" }}>
+                      <div style={{ height: 86, display: "grid", placeItems: "center" }}><TitleBadge id={item.id} size={62} locked={!available} /></div>
+                      <div style={{ marginTop: 6, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".06em", color: rarity.text }}>{rarity.name[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ marginTop: 2, fontSize: 13, fontWeight: 800, color: "#1d2735" }}>{item.name[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ marginTop: 2, marginBottom: 8, fontSize: 10, lineHeight: 1.35, color: "#6b7a90" }}>{item.motto[lang === "ru" ? 0 : 1]}</div>
+                      <div style={{ width: "100%", marginTop: "auto" }}>
+                        {equippedNow ? (
+                          <button disabled style={{ width: "100%", padding: "9px 6px", border: 0, borderRadius: 11, fontSize: 10, fontWeight: 800, background: "#e6f7ea", color: "#3c9a5a" }}>{L("Надето", "Equipped")}</button>
+                        ) : available ? (
+                          <button onClick={() => equipItem("titles", item.id)} style={{ width: "100%", padding: "9px 6px", border: 0, borderRadius: 11, fontSize: 10, fontWeight: 800, background: "#315da8", color: "#fff", cursor: "pointer" }}>{L("Надеть", "Equip")}</button>
+                        ) : (
+                          <>
+                            <div style={{ height: 6, borderRadius: 6, background: "#edf0f5", overflow: "hidden" }}>
+                              <div style={{ width: `${(have / item.need.value) * 100}%`, height: "100%", background: rarity.color }} />
+                            </div>
+                            <div style={{ marginTop: 5, fontSize: 9, lineHeight: 1.3, color: "#8d98a7" }}>{needHint(item.need)}</div>
+                            <div style={{ fontSize: 9, fontWeight: 800, color: "#56657d" }}>{have.toLocaleString(locale)} / {item.need.value.toLocaleString(locale)}</div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </>
       )}
 
       {collectionTab === "cities" && (
