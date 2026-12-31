@@ -36,8 +36,8 @@ export const TITLES = [
 
   t("roll", "fire", "common", "На разгоне", "On a roll", { type: "streak", value: 3 }, "Искра есть", "The spark is on", "#ffb45e", "#e06a1c", "spark"),
   t("blazing", "fire", "rare", "Огненный", "Blazing", { type: "streak", value: 7 }, "Неделя в огне", "A week on fire", "#ff9a4a", "#c8321c", "flame"),
-  t("keeper", "fire", "rare", "Хранитель огня", "Flame Keeper", { type: "weeks", value: 1 }, "Полная неделя отметок", "A full week of check-ins", "#ff8a6a", "#8f1f4a", "lantern"),
-  t("torch", "fire", "epic", "Факелоносец", "Torchbearer", { type: "checkin", value: 30 }, "Свет на тридцать дней", "Thirty days of light", "#6a4fc0", "#1f1650", "torch"),
+  t("keeper", "fire", "rare", "Хранитель звёзд", "Star Keeper", { type: "weeks", value: 1 }, "Полная неделя отметок", "A full week of check-ins", "#ff8a6a", "#8f1f4a", "lantern"),
+  t("torch", "fire", "epic", "Звездочёт", "Stargazer", { type: "checkin", value: 30 }, "Тридцать звёзд в копилке", "Thirty stars collected", "#6a4fc0", "#1f1650", "torch"),
   t("phoenix", "fire", "legendary", "Феникс", "Phoenix", { type: "streak", value: 30 }, "Месяц без единого пропуска", "A month without a miss", "#ff5a4a", "#7a0f3c", "phoenix"),
 
   t("drop", "water", "common", "Капелька", "Droplet", { type: "water", value: 3 }, "Первые полные дни", "First full days", "#8fd3ff", "#2f7fd0", "drop"),
