@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { CROSSWORDS } from "./crosswords";
 
-const DAY_LIMIT = 25;
-const STEPS_PER_GAME = 2000;
+// играть можно сколько угодно: за вход платят монетами, за победу получают приз
+const CROSS_PRICE = 5;
 const CROSS_REWARD = 10;
 const HINT_PRICE = 2;
+const PUZZLE_PRICE = { 3: 3, 4: 4 };
 const PUZZLE_REWARD = { 3: 5, 4: 8 };
 const KEYS = ["ЙЦУКЕНГШЩЗХЪ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ"];
 
@@ -21,7 +22,7 @@ const load = () => {
 
 const button = (background, color) => ({ border: 0, borderRadius: 14, padding: "12px 10px", background, color, fontSize: 13, fontWeight: 800 });
 
-export default function Rest({ lang, day, steps, coins, onCoins, cities, renderCard, onWin, onTap }) {
+export default function Rest({ lang, coins, onCoins, cities, renderCard, onWin, onTap }) {
   const ru = lang === "ru";
   const L = (a, b) => (ru ? a : b);
   const [saved, setSaved] = useState(load);
@@ -38,12 +39,13 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
     }
   }, [saved]);
 
-  const today = saved.day === day ? saved : { ...saved, day, used: 0, earned: 0 };
-  const total = 1 + Math.floor(Math.max(0, steps) / STEPS_PER_GAME);
-  const left = Math.max(0, total - (today.used || 0));
-  const earned = today.earned || 0;
-  const toNext = STEPS_PER_GAME - (Math.max(0, steps) % STEPS_PER_GAME);
-  const reward = (base) => Math.max(0, Math.min(base, DAY_LIMIT - earned));
+  const today = saved;
+  // не хватает монет на вход — поиграть всё равно можно, но без приза
+  const enter = (price) => {
+    if (coins < price) return false;
+    onCoins(-price);
+    return true;
+  };
 
   const cross = today.cross || null;
   const puzzle = today.puzzle || null;
@@ -52,9 +54,8 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
   const startCross = () => {
     onTap?.();
     if (!cross) {
-      if (!left) return;
       const solved = today.solved || 0;
-      setSaved({ ...today, used: (today.used || 0) + 1, cross: { id: solved % CROSSWORDS.length, letters: {} } });
+      setSaved({ ...today, cross: { id: solved % CROSSWORDS.length, letters: {}, paid: enter(CROSS_PRICE) } });
     }
     setPick({ word: 0, pos: 0 });
     setScreen("cross");
@@ -73,8 +74,8 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
       setSaved({ ...today, cross: { ...cross, letters: map } });
       return;
     }
-    const gain = reward(CROSS_REWARD);
-    setSaved({ ...today, cross: null, earned: earned + gain, solved: (today.solved || 0) + 1 });
+    const gain = cross.paid === false ? 0 : CROSS_REWARD;
+    setSaved({ ...today, cross: null, solved: (today.solved || 0) + 1 });
     if (gain) onCoins(gain);
     onWin?.(L(`🧩 Кроссворд разгадан! +${gain} монет`, `🧩 Crossword solved! +${gain} coins`));
     setScreen("");
@@ -120,7 +121,6 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
   // ---------- пазл ----------
   const startPuzzle = (city, size) => {
     onTap?.();
-    if (!left) return;
     const order = Array.from({ length: size * size }, (_, i) => i);
     do {
       for (let i = order.length - 1; i > 0; i -= 1) {
@@ -129,7 +129,7 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
       }
     } while (order.filter((piece, i) => piece === i).length > 1);
     setChosen(-1);
-    setSaved({ ...today, used: (today.used || 0) + 1, puzzle: { city, size, order } });
+    setSaved({ ...today, puzzle: { city, size, order, paid: enter(PUZZLE_PRICE[size]) } });
     setScreen("puzzle");
   };
   const tapPiece = (place) => {
@@ -142,8 +142,8 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
     [order[chosen], order[place]] = [order[place], order[chosen]];
     setChosen(-1);
     if (order.every((piece, i) => piece === i)) {
-      const gain = reward(PUZZLE_REWARD[puzzle.size]);
-      setSaved({ ...today, puzzle: null, earned: earned + gain, album: [...new Set([...(today.album || []), puzzle.city])] });
+      const gain = puzzle.paid === false ? 0 : PUZZLE_REWARD[puzzle.size];
+      setSaved({ ...today, puzzle: null, album: [...new Set([...(today.album || []), puzzle.city])] });
       if (gain) onCoins(gain);
       onWin?.(L(`🖼 Открытка собрана! +${gain} монет`, `🖼 Postcard completed! +${gain} coins`));
       setScreen("done:" + puzzle.city);
@@ -163,10 +163,10 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
   );
 
   const status = (
-    <div style={{ fontSize: 11, color: "#6b7a90", lineHeight: 1.5 }}>
-      {L(`Игр сегодня: ${left} из ${total} · монеты: ${earned}/${DAY_LIMIT}`, `Games left: ${left} of ${total} · coins: ${earned}/${DAY_LIMIT}`)}
+    <div style={{ fontSize: 12, color: "#6b7a90", lineHeight: 1.5 }}>
+      {L("Играйте сколько хотите: платите за вход, за победу получаете приз.", "Play as much as you like: pay to enter, win a prize.")}
       <br />
-      {L(`Ещё ${toNext.toLocaleString("ru-RU")} шагов — и будет новая игра 👟`, `${toNext.toLocaleString("en-US")} more steps unlock a game 👟`)}
+      {L("Нет монет на вход — игра бесплатная, но без приза.", "No coins? The game is free, but without a prize.")}
     </div>
   );
 
@@ -178,9 +178,9 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
         {status}
         <div style={{ marginTop: 12, padding: 14, borderRadius: 18, background: "#fff", border: "1px solid #e9edf2" }}>
           <b style={{ fontSize: 15, color: "#1d2735" }}>🧩 {L("Кроссворд по истории", "History crossword")}</b>
-          <div style={{ margin: "4px 0 10px", fontSize: 12, color: "#6b7a90" }}>{L(`8 слов · награда ${CROSS_REWARD} монет`, `8 words · in Russian · ${CROSS_REWARD} coins`)}</div>
-          <button onClick={startCross} disabled={!cross && !left} style={{ ...button(cross || left ? "#c9f25c" : "#eef2f7", cross || left ? "#1d2735" : "#8a96a8"), width: "100%" }}>
-            {cross ? L("Продолжить", "Continue") : left ? L("Разгадывать", "Play") : L("Пройдите ещё немного", "Walk a bit more")}
+          <div style={{ margin: "4px 0 10px", fontSize: 12, color: "#6b7a90" }}>{L(`8 слов · вход ${CROSS_PRICE} 🪙 · приз ${CROSS_REWARD} 🪙`, `8 words · in Russian · entry ${CROSS_PRICE} 🪙 · prize ${CROSS_REWARD} 🪙`)}</div>
+          <button onClick={startCross} style={{ ...button("#c9f25c", "#1d2735"), width: "100%" }}>
+            {cross ? L("Продолжить", "Continue") : coins >= CROSS_PRICE ? L(`Разгадывать за ${CROSS_PRICE} 🪙`, `Play for ${CROSS_PRICE} 🪙`) : L("Играть без приза", "Play without a prize")}
           </button>
         </div>
         <div style={{ marginTop: 10, padding: 14, borderRadius: 18, background: "#fff", border: "1px solid #e9edf2" }}>
@@ -188,7 +188,8 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
           <div style={{ display: "flex", gap: 7, margin: "8px 0" }}>
             {[3, 4].map((n) => (
               <button key={n} onClick={() => setSize(n)} style={{ ...button(size === n ? "#315da8" : "#eef2f7", size === n ? "#fff" : "#1d2735"), flex: 1, padding: "9px 6px" }}>
-                {n * n} {L("частей", "pieces")} · {PUZZLE_REWARD[n]} 🪙
+                {n * n} {L("частей", "pieces")}
+                <span style={{ display: "block", marginTop: 2, fontSize: 11, fontWeight: 600 }}>{L(`вход ${PUZZLE_PRICE[n]} · приз ${PUZZLE_REWARD[n]} 🪙`, `entry ${PUZZLE_PRICE[n]} · prize ${PUZZLE_REWARD[n]} 🪙`)}</span>
               </button>
             ))}
           </div>
@@ -197,7 +198,7 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
             {cities.map((city) => (
-              <button key={city.id} onClick={() => startPuzzle(city.id, size)} disabled={!left} style={{ position: "relative", padding: 0, border: 0, borderRadius: 12, overflow: "hidden", background: "#eef2f7", aspectRatio: "1", opacity: left ? 1 : 0.55 }}>
+              <button key={city.id} onClick={() => startPuzzle(city.id, size)} style={{ position: "relative", padding: 0, border: 0, borderRadius: 12, overflow: "hidden", background: "#eef2f7", aspectRatio: "1" }}>
                 {renderCard(city.id)}
                 {(today.album || []).includes(city.id) && <span style={{ position: "absolute", right: 4, top: 3, fontSize: 15 }}>✅</span>}
               </button>
@@ -270,7 +271,7 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
         <div style={{ marginTop: 10, fontSize: 12, color: "#6b7a90", textAlign: "center" }}>{L("Нажмите два кусочка, чтобы поменять их местами", "Tap two pieces to swap them")}</div>
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button onClick={() => setPeek(!peek)} style={{ ...button("#c9f25c", "#1d2735"), flex: 1 }}>{peek ? L("Вернуться к пазлу", "Back to puzzle") : L("👁 Посмотреть образец", "👁 Show the picture")}</button>
-          <button onClick={() => { setSaved({ ...today, puzzle: null }); setScreen("menu"); }} style={{ ...button("#eef2f7", "#1d2735"), flex: 1 }}>{L("Другая открытка", "Another one")}</button>
+          <button onClick={() => { setSaved({ ...today, puzzle: null }); setScreen("menu"); }} style={{ ...button("#eef2f7", "#1d2735"), flex: 1 }}>{L("Бросить пазл", "Give up")}</button>
         </div>
       </>
     );
@@ -290,7 +291,7 @@ export default function Rest({ lang, day, steps, coins, onCoins, cities, renderC
         <span style={{ fontSize: 30 }}>⛺</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <b style={{ display: "block", fontSize: 14 }}>{L("Привал: кроссворд и пазлы", "Rest stop: crossword and puzzles")}</b>
-          <span style={{ display: "block", marginTop: 2, fontSize: 11, opacity: 0.85 }}>{L(`Доступно игр: ${left} · монеты за сегодня: ${earned}/${DAY_LIMIT}`, `Games: ${left} · coins today: ${earned}/${DAY_LIMIT}`)}</span>
+          <span style={{ display: "block", marginTop: 2, fontSize: 11, opacity: 0.85 }}>{L("Играйте сколько хотите и выигрывайте монеты", "Play any time and win coins")}</span>
         </span>
         <span style={{ fontSize: 22 }}>›</span>
       </button>
