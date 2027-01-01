@@ -3,9 +3,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import "./styles.css";
 import WeekChart from "./components/WeekChart";
 import PetStage3D from "./components/PetStage3D";
+import CityScene from "./components/CityScenes";
+import Rest from "./components/Rest";
+import Postcard from "./components/Postcards";
 import DateSigns from "./components/DateSigns";
 import IntroSplash from "./components/IntroSplash";
-import { GoalArt, MemoryLayer, CITY_MEMORIES } from "./components/Scenes";
+import { GoalArt, CITY_MEMORIES } from "./components/Scenes";
 import { TITLES, TITLE_GROUPS, RARITY, TitleBadge } from "./components/Titles";
 import PetScene, { PET_DECOR } from "./components/PetScene";
 import { SEASONS, seasonFor, SeasonParticles, SeasonTop, SeasonHat } from "./components/Season";
@@ -934,40 +937,69 @@ function SeasideHotel({ size = 170 }) {
   );
 }
 
-// Киев: монумент «Родина-мать» — меч в поднятой руке и щит с украинским гербом (тризубом)
+// Киев: монумент «Родина-мать» — обе руки подняты: в правой меч, в левой щит с украинским гербом (тризубом)
 function KyivMotherland({ size = 170 }) {
+  const line = "#5f6f88";
   return (
-    <svg viewBox="0 -4 120 164" width={size} height={size * 1.367} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 8px 8px rgba(0,0,0,.35))" }}>
+    <svg viewBox="0 0 140 214" width={size} height={size * 1.529} aria-hidden="true" style={{ display: "block", filter: "drop-shadow(0 8px 8px rgba(0,0,0,.35))" }}>
       <defs>
         <linearGradient id="kyiv-steel" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#f2f6fb" />
-          <stop offset=".55" stopColor="#b9c5d6" />
-          <stop offset="1" stopColor="#7d8ba1" />
+          <stop offset="0" stopColor="#8d9db6" />
+          <stop offset=".3" stopColor="#f7faff" />
+          <stop offset=".62" stopColor="#bcc8da" />
+          <stop offset="1" stopColor="#6d7c95" />
         </linearGradient>
         <linearGradient id="kyiv-stone" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#c8c2b6" />
+          <stop offset="0" stopColor="#ded8cc" />
           <stop offset="1" stopColor="#8f897d" />
         </linearGradient>
       </defs>
-      <path d="M26 156 H94 L90 138 H30Z" fill="url(#kyiv-stone)" />
-      <path d="M36 138 H84 L80 112 H40Z" fill="url(#kyiv-stone)" stroke="#7b766b" strokeWidth="1" />
-      <path d="M46 112 Q47 74 54 62 H68 Q75 74 76 112Z" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
-      <path d="M52 112 Q54 84 56 66 M60 112 L61 70 M69 112 Q67 84 65 66" stroke="#6f7d93" strokeWidth="1" fill="none" opacity=".7" />
-      <path d="M56 62 Q61 56 66 62 L68 70 H54Z" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
-      <circle cx="61" cy="52" r="7" fill="url(#kyiv-steel)" stroke="#6f7d93" strokeWidth="1" />
-      <path d="M68 48 Q82 50 84 66 Q76 58 66 58Z" fill="#a4b1c4" stroke="#6f7d93" strokeWidth=".8" />
-      <path d="M66 66 L82 42" stroke="url(#kyiv-steel)" strokeWidth="7" strokeLinecap="round" />
-      <path d="M66 66 L82 42" stroke="#6f7d93" strokeWidth=".8" strokeLinecap="round" opacity=".5" />
-      <path d="M80 44 L84 -2 L88 44Z" fill="#e6edf6" stroke="#7d8ba1" strokeWidth="1" strokeLinejoin="round" />
-      <rect x="75" y="42" width="18" height="4" rx="2" fill="#c9a43a" stroke="#8a6d1c" strokeWidth=".8" />
-      <path d="M54 70 L44 84" stroke="url(#kyiv-steel)" strokeWidth="6" strokeLinecap="round" />
-      <path d="M20 70 H48 V96 Q48 112 34 118 Q20 112 20 96Z" fill="#2a6fd6" stroke="#dfe6f0" strokeWidth="2.4" strokeLinejoin="round" />
-      <g stroke="#ffd23f" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M34 76 V108" />
-        <path d="M26 78 V90 Q26 97 34 97 Q42 97 42 90 V78" />
-        <path d="M30 104 H38" />
+      {/* постамент-музей со ступенями и вечным огнём */}
+      <path d="M8 212H132L126 204H14Z" fill="#a8a296" />
+      <path d="M16 204H124L118 196H22Z" fill="url(#kyiv-stone)" />
+      <path d="M26 196H114L104 176H36Z" fill="url(#kyiv-stone)" stroke="#7b766b" />
+      <path d="M36 182H104M31 189H109" stroke="#7b766b" strokeWidth=".8" />
+      {[44, 54, 64, 74, 84, 94].map((x) => <rect key={x} x={x - 2} y="184" width="4" height="10" rx="2" fill="#5a5348" />)}
+      <path d="M48 176H92L87 158H53Z" fill="url(#kyiv-stone)" stroke="#7b766b" />
+      <path d="M52 166H88" stroke="#7b766b" strokeWidth=".8" />
+      {/* платье: развевающиеся складки */}
+      <path d="M58 82Q54 104 55 120Q50 142 47 158H95Q88 140 86 122Q88 104 82 82Z" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M62 104Q58 132 54 157M68 108Q67 134 63 157M73 106Q74 132 74 157M78 104Q82 132 84 157M84 124Q90 144 95 158" fill="none" stroke={line} strokeWidth=".9" />
+      <path d="M65 110Q62 136 59 156M76 110Q79 136 79 156" fill="none" stroke="#fff" strokeWidth="1" opacity=".8" />
+      <path d="M82 118Q98 132 104 156L95 158Q88 142 84 132Z" fill="url(#kyiv-steel)" stroke={line} strokeWidth=".8" />
+      {/* торс, пояс, воротник */}
+      <path d="M57 68Q70 61 83 68L82 84Q78 94 80 102H60Q62 94 58 84Z" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M60 101H80L79 107H61Z" fill="#9dacc4" stroke={line} />
+      <path d="M63 66Q70 76 77 66M62 80Q66 86 70 80Q74 86 78 80M66 88Q70 96 68 101" fill="none" stroke={line} strokeWidth=".8" />
+      {/* шея, голова, лицо, волосы на ветру */}
+      <path d="M66 58H74V67H66Z" fill="url(#kyiv-steel)" stroke={line} strokeWidth=".8" />
+      <path d="M61 50Q60 38 70 38Q81 38 80 50Q88 52 92 62Q84 58 78 60Q76 56 78 50Z" fill="#9dacc4" stroke={line} strokeWidth=".8" />
+      <ellipse cx="69.5" cy="50" rx="8" ry="10" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M62 47Q66 40 72 41Q77 43 78 48Q72 45 62 47Z" fill="#9dacc4" stroke={line} strokeWidth=".6" />
+      <path d="M64.5 49.5H67.5M72 49.5H75M69.8 50V54.5M67 57.5H72.5" stroke={line} strokeWidth=".9" strokeLinecap="round" />
+      {/* правая рука с мечом */}
+      <path d="M81 69Q95 66 101 52L106 36L113 39L109 56Q102 76 83 81Z" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M84 74Q97 70 104 55" fill="none" stroke="#fff" strokeWidth="1.2" opacity=".8" />
+      <path d="M106.5 31L110 2L113.5 2.5L113 32Z" fill="#eef4fc" stroke={line} strokeWidth=".9" strokeLinejoin="round" />
+      <path d="M111 5L109.6 30" stroke="#9dacc4" strokeWidth=".8" />
+      <path d="M100 30L120 33L119.5 36.5L99.5 33.500Z" fill="#c9a43a" stroke="#8a6d1c" strokeWidth=".8" />
+      <circle cx="109.5" cy="37" r="5" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M108.5 41.5L108 46" stroke="#c9a43a" strokeWidth="3" strokeLinecap="round" />
+      {/* левая рука со щитом */}
+      <path d="M59 69Q45 66 39 52L35 40L28 43L32 57Q39 77 58 81Z" fill="url(#kyiv-steel)" stroke={line} />
+      <path d="M55 74Q43 70 36 55" fill="none" stroke="#fff" strokeWidth="1.2" opacity=".8" />
+      {/* щит с Малым гербом Украины — официальные пропорции тризуба (вектор из открытого пакета coat-of-arms, лицензия MIT) */}
+      <g transform="translate(27 1) scale(.285)">
+        <path d="M-81.25 1.25H81.25V173.75A31.25 31.25 0 0 1 62.672 202.315L0 228.867L-62.672 201.065A31.25 31.25 0 0 1-81.25 172.5Z" fill="#005bbb" stroke="#ffd500" strokeWidth="5" strokeLinejoin="round" />
+        <g fill="#ffd500">
+          <path d="M5.986 78.824a104.1 104.1 0 0 0 14.053 56.017A55 55 0 0 1 6.82 205.478 20 20 0 0 0 0 212.5a20 20 0 0 0-6.82-7.022 55 55 0 0 1-13.22-70.637A104.1 104.1 0 0 0-5.985 78.824l-1.6-45.26A30.1 30.1 0 0 1 0 12.5a30.1 30.1 0 0 1 7.585 21.063zM5 193.624a45 45 0 0 0 6.396-53.754A114 114 0 0 1 0 112.734a114 114 0 0 1-11.396 27.136A45 45 0 0 0-5 193.625V162.5H5z" />
+          {[1, -1].map((side) => (
+            <path key={side} transform={`scale(${side} 1)`} d="M27.78 75.175A62.65 62.65 0 0 1 60 27.5v145H0l-5-10a22.5 22.5 0 0 1 17.561-21.951l14.634-3.293a10 10 0 1 0-4.427-19.504zm5.998 34.354a20 20 0 0 1-4.388 37.483l-14.634 3.293A12.5 12.5 0 0 0 5 162.5h45V48.265a52.65 52.65 0 0 0-12.284 28.038zM42 122.5h10v10H42z" />
+          ))}
+        </g>
       </g>
-      <path d="M34 73 L31.5 79 H36.5Z M26 75 L23.8 80.5 H28.2Z M42 75 L39.8 80.5 H44.2Z" fill="#ffd23f" />
+      {/* блики на стали */}
+      <path d="M58 156Q62 130 64 112" fill="none" stroke="#fff" strokeWidth="2" opacity=".7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -1609,7 +1641,7 @@ function SpbScene({ lift = 0 }) {
 // Рисованные достопримечательности (справа) и дальний план (слева); у остальных городов — эмодзи
 const JOURNEY_ART = {
   odesa: { right: 10, bottom: 86, art: <SeasideHotel size={128} /> },
-  kyiv: { right: 16, bottom: 88, art: <KyivMotherland size={104} /> },
+  kyiv: { right: 10, bottom: 88, art: <KyivMotherland size={120} /> },
   minsk: { right: 14, bottom: 88, art: <MinskLibrary size={134} /> },
   moscow: { right: 10, bottom: 88, art: <MoscowTower size={104} /> },
   spb: { right: 8, bottom: 88, art: <SpbCathedral size={104} /> },
@@ -1655,8 +1687,6 @@ const JOURNEY_SCENE = {
   nyc: ["#6a8aff", "#ffc08a", "#1f2a4a"], rio: ["#5fe0ff", "#ffe08a", "#2a7a4a"], cape: ["#ff9a6b", "#6ad0ff", "#3a5a4a"],
   cairo: ["#ffcf6b", "#ffe9b0", "#a0702a"], finish: ["#ffe27a", "#ff9ec0", "#7a4a1a"],
 };
-// Дополнительные детали на заднем плане сцены (например, корабль в море)
-const JOURNEY_EXTRA = { odesa: "🚢", kyiv: "⛪", helsinki: "⛴️", stockholm: "⛵", sydney: "⛵", rio: "⛵", berlin: "🚲", rome: "🛵", athens: "⛵", istanbul: "⛴️", dubai: "🐪", delhi: "🐘", bangkok: "🛺", singapore: "🌴", beijing: "🏮", tokyo: "🌸", la: "🚗", nyc: "🚕", cape: "🐧", cairo: "🐪", finish: "🎉" };
 // Сувениры: за каждый город маршрута — предмет в коллекцию
 const JOURNEY_SOUVENIRS = {
   odesa: ["⚓", "Якорь", "Anchor"], kyiv: ["🌰", "Каштан", "Chestnut"], minsk: ["🧵", "Льняная нить", "Linen thread"],
@@ -1728,29 +1758,55 @@ function CityCard({ index, lang = "ru", locked = false, stepsLeft = 0, width = "
   );
 }
 
-// Окно пройденного города: картинка с цыплёнком и что мы там делали
-function CityMemoryView({ index, lang }) {
+// Большая картинка города с настоящим птенцом: экран путешествия и окно пройденного города
+function CityBanner({ stop: here, petStage, petOutfit, petX, artId, radius = 26, children }) {
+  const [photo, setPhoto] = useState("");
+  // чем больше вырос птенец, тем выше полоса земли: он не закрывает собой здания
+  const groundUp = [0, 0, 10, 24, 48][Math.max(1, petStage)] || 0;
+  const scene = JOURNEY_SCENE[here.id] || ["#6c91da", "#e6efff", "#315da8"];
+  return (
+    <div style={{ position: "relative", height: 310 + groundUp, borderRadius: radius, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
+      {/* фото из public/cities, если есть, иначе нарисованная картина города */}
+      <img key={here.id} src={`/cities/${here.id}.jpg`} alt="" onLoad={() => setPhoto(here.id)} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      {photo !== here.id && (here.id === "spb" ? (
+        <>
+          <SpbScene lift={groundUp} />
+          <span id={artId} style={{ display: "none" }}>{JOURNEY_ART.spb.art}</span>
+        </>
+      ) : (
+        <CityScene id={here.id} lift={groundUp} art={JOURNEY_ART[here.id].art} artId={artId} back={JOURNEY_BACK[here.id]?.art} />
+      ))}
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 34%)" }} />
+      {here.id === "odesa" && (
+        <span aria-hidden="true" style={{ position: "absolute", right: 20, bottom: 12, fontSize: 46, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
+      )}
+      {here.id === "paris" && (
+        <span aria-hidden="true" style={{ position: "absolute", right: 18, bottom: 14, fontSize: 50, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))" }}>🥐</span>
+      )}
+      {children}
+      <div style={{ position: "absolute", left: `${petX}%`, bottom: 4, width: 150, transition: "left .8s" }}>
+        <PetStage3D stage={Math.max(1, petStage)} mood="happy" outfit={petOutfit} active wander={false} facing={0.7} width={150} height={130} fallback={<PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />} />
+      </div>
+    </div>
+  );
+}
+
+// Окно пройденного города: та же большая картинка и что мы там делали
+function CityMemoryView({ index, lang, petStage, petOutfit }) {
   const stop = JOURNEY[index];
-  const scene = JOURNEY_SCENE[stop.id];
   const memory = CITY_MEMORIES[stop.id];
   const ru = lang === "ru" ? 0 : 1;
   const name = stop.id === "finish" ? (ru ? "Around the world!" : "Кругосветка!") : stop.name[ru].replace(/ \(.*\)/, "");
-  const spb = stop.id === "spb";
   return (
-    <div style={{ borderRadius: 22, overflow: "hidden", background: "#fff", textAlign: "left", boxShadow: "0 16px 34px rgba(0,0,0,.35)" }}>
-      <div style={{ position: "relative", height: 270, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})` }}>
-        <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 56, width: "100%", height: 62, opacity: 0.3 }}>
-          <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
-        </svg>
-        {!spb && JOURNEY_BACK[stop.id] && <span style={{ position: "absolute", left: "8%", bottom: 56 }}>{JOURNEY_BACK[stop.id].art}</span>}
-        <span id="wiw-city-art" style={{ position: "absolute", right: 8, bottom: 54, visibility: spb ? "hidden" : "visible" }}>{JOURNEY_ART[stop.id].art}</span>
-        {spb ? <SpbScene /> : <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 58, background: `linear-gradient(180deg,${scene[2]},${scene[2]}d9)` }} />}
-        <MemoryLayer city={stop.id} />
-        <div style={{ position: "absolute", left: 12, top: 10, color: "#fff", fontSize: 20, fontWeight: 800, textShadow: "0 2px 8px rgba(0,0,0,.55)" }}>{JOURNEY_INFO[stop.id].flag} {name}</div>
-      </div>
+    <div style={{ borderRadius: 24, overflow: "hidden", background: "#fff", textAlign: "left", boxShadow: "0 16px 34px rgba(0,0,0,.35)" }}>
+      <CityBanner stop={stop} petStage={petStage} petOutfit={petOutfit} petX={6} artId="wiw-city-art" radius={0}>
+        <div style={{ position: "absolute", left: 16, top: 14, right: 16, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,.45)" }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.9 }}>{ru ? "WE WERE HERE" : "МЫ ЗДЕСЬ БЫЛИ"}</div>
+          <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[stop.id].flag} {name}</div>
+        </div>
+      </CityBanner>
       <div style={{ padding: "11px 14px 13px" }}>
-        <div style={{ fontSize: 10, fontWeight: 800, color: "#8d98a7" }}>{ru ? "WHAT WE DID HERE" : "ЧТО МЫ ЗДЕСЬ ДЕЛАЛИ"}</div>
-        <div style={{ marginTop: 3, fontSize: 16, fontWeight: 800, color: "#1d2735" }}>{memory.title[ru]}</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: "#1d2735" }}>{memory.prop} {memory.title[ru]}</div>
         <div style={{ marginTop: 3, fontSize: 13, lineHeight: 1.45, color: "#44546b" }}>{memory.text[ru]}</div>
       </div>
     </div>
@@ -2113,7 +2169,6 @@ export default function App() {
   });
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyCity, setJourneyCity] = useState("");
-  const [journeyPhoto, setJourneyPhoto] = useState("");
   const [cityView, setCityView] = useState("");
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem("wiw_sound") !== "0");
   const [vibrationOn, setVibrationOn] = useState(() => localStorage.getItem("wiw_vibration") !== "0");
@@ -4454,6 +4509,20 @@ const home = (
         ))}
       </div>
       {rewardsCard}
+      <Rest
+        lang={lang}
+        day={dayNow}
+        steps={realSteps}
+        coins={coins}
+        onCoins={(delta) => setCoins((value) => Math.max(0, value + delta))}
+        cities={JOURNEY.filter((stop, index) => lifetimeSteps >= stop.steps || index <= journeyReached)}
+        renderCard={(id) => {
+          const index = JOURNEY.findIndex((stop) => stop.id === id);
+          return <Postcard id={id} index={index} flag={JOURNEY_INFO[id].flag} title={id === "finish" ? (lang === "ru" ? "Кругосветка" : "Around the world") : JOURNEY[index].name[lang === "ru" ? 0 : 1].replace(/ \(.*\)/, "")} art={JOURNEY_ART[id].art} back={JOURNEY_BACK[id]?.art} />;
+        }}
+        onWin={(message) => { playSound("winRare"); buzz([50, 40, 50, 40, 120]); showNotice(message); }}
+        onTap={() => buzz(12)}
+      />
       {duelCard}
       {journeyCard}
       {levelCard}
@@ -5601,7 +5670,7 @@ const home = (
         return (
           <div onClick={() => setCityView("")} style={{ position: "fixed", inset: 0, zIndex: 75, display: "grid", placeItems: "center", padding: 24, background: "rgba(12,22,50,.72)", backdropFilter: "blur(3px)" }}>
             <div onClick={(event) => event.stopPropagation()} style={{ width: "min(320px, 100%)", maxHeight: "88vh", overflowY: "auto", textAlign: "center", animation: "wiw-pop .4s ease-out" }}>
-              <CityMemoryView index={index} lang={lang} />
+              <CityMemoryView index={index} lang={lang} petStage={petStage} petOutfit={petOutfit} />
               <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 18, background: "#fff", fontSize: 13, lineHeight: 1.45, color: "#33425b", textAlign: "left" }}>💡 {JOURNEY_INFO[cityView].fact[lang === "ru" ? 0 : 1]}</div>
               <button
                 onClick={async () => {
@@ -6077,34 +6146,7 @@ const home = (
               const petX = 2 + Math.min(100, Math.max(0, journeyFinished ? 100 : legPercent)) * (here.id === "odesa" || here.id === "paris" ? 0.38 : 0.5);   // там, где справа на земле якорь или круассан, птенец останавливается раньше
               return (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ position: "relative", height: 310 + groundUp, borderRadius: 26, overflow: "hidden", background: `linear-gradient(180deg,${scene[0]},${scene[1]})`, boxShadow: "0 12px 26px rgba(40,60,120,.3)" }}>
-                    {/* слои сцены идут по порядку: небо → дальний город → достопримечательности → земля → питомец, чтобы ничего не перекрывало друг друга */}
-                    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 92 + groundUp, width: "100%", height: 64, opacity: 0.32 }}>
-                      <path d="M0 60V40h10V25h12v20h10V15h8v30h15V30h13v20h12V20h12v22h8v18z" fill={scene[2]} />
-                    </svg>
-                    <img src={`/cities/${here.id}.jpg`} alt="" onLoad={() => setJourneyPhoto(here.id)} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 218, width: "100%", objectFit: "cover" }} />
-                    <div aria-hidden="true" style={{ display: journeyPhoto === here.id || here.id === "spb" ? "none" : "block" }}>
-                      {JOURNEY_BACK[here.id] && (
-                        <span style={{ position: "absolute", left: JOURNEY_BACK[here.id].left, bottom: JOURNEY_BACK[here.id].bottom + groundUp }}>{JOURNEY_BACK[here.id].art}</span>
-                      )}
-                      {JOURNEY_ART[here.id] ? (
-                        <span style={{ position: "absolute", right: JOURNEY_ART[here.id].right, bottom: JOURNEY_ART[here.id].bottom + groundUp }}>{JOURNEY_ART[here.id].art}</span>
-                      ) : (
-                        <span style={{ position: "absolute", right: 14, bottom: 90, fontSize: 100, lineHeight: 1, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.3))" }}>{here.emoji}</span>
-                      )}
-                      {JOURNEY_EXTRA[here.id] && (
-                        <span className="pet-anim" style={{ position: "absolute", left: "24%", bottom: (here.id === "odesa" ? 84 : 92) + groundUp, fontSize: 56, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.25))", animation: "wiw-bob 3.4s ease-in-out infinite" }}>{JOURNEY_EXTRA[here.id]}</span>
-                      )}
-                    </div>
-                    <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 34%)" }} />
-                    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 92 + groundUp, background: `linear-gradient(180deg,${scene[2]},${scene[2]}d9)`, boxShadow: "0 -3px 8px rgba(0,0,0,.18)" }} />
-                    {here.id === "spb" && <SpbScene lift={groundUp} />}
-                    {here.id === "odesa" && (
-                      <span aria-hidden="true" style={{ position: "absolute", right: 20, bottom: 12, fontSize: 46, lineHeight: 1, filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 4px rgba(0,0,0,.35))", transform: "rotate(-12deg)" }}>⚓</span>
-                    )}
-                    {here.id === "paris" && (
-                      <span aria-hidden="true" style={{ position: "absolute", right: 18, bottom: 14, fontSize: 50, lineHeight: 1, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))" }}>🥐</span>
-                    )}
+                  <CityBanner stop={here} petStage={petStage} petOutfit={petOutfit} petX={petX}>
                     <div style={{ position: "absolute", left: 16, top: 14, right: 16, color: "#fff", textShadow: "0 2px 8px rgba(0,0,0,.45)" }}>
                       <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, opacity: 0.9 }}>{L("ТЫ СЕЙЧАС ЗДЕСЬ", "YOU ARE HERE")}</div>
                       <div style={{ marginTop: 4, fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{JOURNEY_INFO[here.id].flag} {here.id === "finish" ? L("Одесса, финиш!", "Odesa, finish!") : here.name[lang === "ru" ? 0 : 1]}</div>
@@ -6112,10 +6154,7 @@ const home = (
                         {journeyFinished ? L("Кругосветка завершена!", "Journey complete!") : L(`Дальше: ${nextStop.name[0]}`, `Next: ${nextStop.name[1]}`)}
                       </div>
                     </div>
-                    <div style={{ position: "absolute", left: `${petX}%`, bottom: 4, width: 150, transition: "left .8s" }}>
-                      <PetStage3D stage={Math.max(1, petStage)} mood="happy" outfit={petOutfit} active wander={false} facing={0.7} width={150} height={130} fallback={<PetArt stage={Math.max(1, petStage)} mood="happy" size={124} active outfit={petOutfit} />} />
-                    </div>
-                  </div>
+                  </CityBanner>
                   <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 20, background: "#fff", border: "1px solid #e9edf2" }}>
                     {!journeyFinished && (
                       <>
